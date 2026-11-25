@@ -1216,6 +1216,23 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
 - **Play the intro through in the browser on the testnet** (X41).
 - **A real phone's keyboard over the dialogs** (T7) hasn't been checked.
 - **The zoom at phone size** in the rebuilt top right (X5's clipped "−" was the old rail).
+- **The body-storage (freezing) scene glitches on some browsers** (Koda, 2026-11-24; not yet
+  reproduced). It looked badly broken on Koda's phone, and on a friend's Linux machine in Brave. It
+  looks right in Chrome and Firefox on Koda's PC and in the Polkadot App. We don't have screenshots,
+  the phone's browser, or exactly what "glitched" looked like (flicker, black or white blocks, parts
+  missing, stutter); get those first. Suspects in `intro/intro-freeze.vue`, most likely first:
+  1. The whole SVG scales for 11 s (`.room`'s `push` animation), so every frame repaints all of it.
+     Weak GPUs, and Linux browsers with GPU acceleration off (common with Brave), may tear or flicker.
+  2. The frost crystals are a `<pattern>` tiled in very small units (0.34 × 0.3) under the glass's
+     isometric matrix. Patterns under skews and fractional scales are where Chromium-based browsers
+     differ most.
+  3. Each smoke puff runs its own CSS transform on an SVG `<circle>` (`transform-box: fill-box`, over
+     a gradient fill). Many layers come and go at once.
+  4. The glass layers' opacity fades stack on top of each other.
+
+  Ways to narrow it down: try it with `prefers-reduced-motion` on, which turns off the push and slows
+  the puffs; if that fixes it, suspect 1 or 3. Look at `brave://gpu`. To test a fix for 1, scale a
+  wrapper `<div>` instead of the SVG, or draw the room once into an image.
 - **R12:** a scan the pilot declined to record isn't offered again until the page reloads (harmless).
 - The UI plan's own open items are in `ui-plan.md` section 15; the Polkadot ones in
   `polkadot-direction.md`, "Still open".
