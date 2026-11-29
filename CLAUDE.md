@@ -70,6 +70,8 @@ asking him); and it gives where things stand, how to run and see the game, and w
 - `docs/ui-plan.md`: the UI plan from Koda's 2026-11-21 direction, with its build log.
 - `docs/expansion-plan.md` (belts, drones, bays; built) and `docs/industry-plan.md` (autofactories,
   drones that build, cargo ships; design only, open questions).
+- `newsroom/`: the news and information portal (design only, 2026-11-29): a system on Koda's machines that
+  watches the contracts and publishes news as static files, read by a portal in Minerva's console. Start with its README.
 - `docs/archive/`: finished briefs and historical documents, kept for the record.
 - `UPGRADE_NOTES.md`: the client's modernization history (older; some of it describes the old contracts).
 - `orbiter-client/dev/harness/README.md`: the screenshot and play harness.

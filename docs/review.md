@@ -1244,7 +1244,7 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
     (`cell` is indexed). Keep those whose ship is still there, most recent first, and show the
     first N (pick N, maybe 12), with a count of the rest ("+ 340 more"). Always include you, the
     star's keeper, and anyone in a siege here.
-  - Fix for the leaderboard: the static data feed (the news portal idea, 2026-11-29) could publish it.
+  - Fix for the leaderboard: the static data feed (`newsroom/`, 2026-11-29) could publish it.
     Without the feed, cap the in-client read.
 - **R12:** a scan the pilot declined to record isn't offered again until the page reloads (harmless).
 - The UI plan's own open items are in `ui-plan.md` section 15; the Polkadot ones in
