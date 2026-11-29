@@ -1233,6 +1233,19 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   Ways to narrow it down: try it with `prefers-reduced-motion` on, which turns off the push and slows
   the puffs; if that fixes it, suspect 1 or 3. Look at `brave://gpu`. To test a fix for 1, scale a
   wrapper `<div>` instead of the SVG, or draw the room once into an image.
+- **Limits for a crowded galaxy** (Koda, 2026-11-29: "say 20,000 people started playing"). A star
+  can't show every pilot in it. Earlier demos showed only those with the most recent activity; do
+  that again. Today nothing is capped, and the reads grow with every pilot who ever registered:
+  - Each system load calls `pilotOf` once for *every* registered pilot (`client.js` `loadSystem` →
+    `contracts.js` `shipsAt(cell, pilots)`). At 20,000 pilots that is 20,000 calls per jump, and the
+    system then draws every ship that is there.
+  - The leaderboard and the call-sign check (`client.js`, near the end) read every pilot too (R10).
+  - Fix for a system: take the pilots who arrived there from the `Arrived(cell, pilot, from)` logs
+    (`cell` is indexed). Keep those whose ship is still there, most recent first, and show the
+    first N (pick N, maybe 12), with a count of the rest ("+ 340 more"). Always include you, the
+    star's keeper, and anyone in a siege here.
+  - Fix for the leaderboard: the static data feed (the news portal idea, 2026-11-29) could publish it.
+    Without the feed, cap the in-client read.
 - **R12:** a scan the pilot declined to record isn't offered again until the page reloads (harmless).
 - The UI plan's own open items are in `ui-plan.md` section 15; the Polkadot ones in
   `polkadot-direction.md`, "Still open".
