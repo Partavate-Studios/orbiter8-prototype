@@ -4,7 +4,7 @@
        every moving part is its own small layer moved with CSS transforms, so the browser moves them on
        the GPU without repainting anything. Positions are in scene units (--u): 1600 x 900 of them fit
        any screen, centered. -->
-  <div class="title-scene" :class="{ sunrise: introRunning }" aria-hidden="true">
+  <div class="title-scene" aria-hidden="true">
     <canvas ref="backdrop" class="backdrop"></canvas>
 
     <div ref="sun" class="anchor sun">
@@ -40,13 +40,6 @@
         <g v-for="slot in stayingSlots" :key="slot" :transform="'rotate(' + slot + ') translate(112 0) rotate(180)'">
           <fleet-ship type="orbiter8" transform="scale(1.6)" />
         </g>
-      </svg>
-    </div>
-
-    <!-- The intro's fly-past: an Orbiter 8 climbs between the rising sun and the planet. -->
-    <div v-if="introRunning" class="anchor riser">
-      <svg viewBox="-30 -30 60 60">
-        <fleet-ship type="orbiter8" engines flame="engineTrailGradient" transform="scale(1.6)" />
       </svg>
     </div>
 
@@ -124,8 +117,6 @@ const STATION_PATH =
   'M291 0l61 35 15 -25 139 80 -15 25 61 36 0 71 28 0 0 160 -28 0 0 70 -63 36 14 24 -139 80 -14 -24 -59 34 -63 -37 -15 26 -139 -80 15 -26 -59 -33 0 -73 -30 0 0 -160 30 0 0 -68 62 -36 -15 -26 139 -81 15 27 60 -35zm83 196c47,36 64,100 42,155l-98 -57 56 -98zm22 188c-36,47 -99,63 -154,42l56 -99 98 57zm-188 22c-46,-36 -63,-100 -41,-154l98 56 -57 98zm-22 -188c37,-46 100,-63 155,-41l-57 98 -98 -57z'
 
 const STARS = 260
-/** How long the sunrise intro lasts, in seconds (the `.sunrise` animations below). */
-const INTRO_S = 12
 // Shuttles run along each docked ship's tube, one each way, from inside the station to the middle of the
 // ship: drawn behind both, they show only in the tube. In scene units from the
 // station's center; the port's viewBox is 260 of its units across 280 scene units.
@@ -135,23 +126,13 @@ const SHUTTLE_FROM = 28
 export default {
   name: 'TitleScene',
   components: { FleetShip, StoryPlanet },
-  props: {
-    /**
-     * Open with the sunrise (from Enterprise Circuit's window scene): the sun comes up from behind the
-     * planet, a ship climbs between them, then sun and planet slide apart to their places. Off, the
-     * scene starts as it always has.
-     */
-    intro: { type: Boolean, default: false }
-  },
-  emits: ['intro-done'],
   data() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     return {
       stationPath: STATION_PATH,
       TUBE,
       runnerSlot: null,
-      reduceMotion,
-      introRunning: this.intro && !reduceMotion
+      reduceMotion
     }
   },
   computed: {
@@ -196,16 +177,6 @@ export default {
     this.flames = this.$refs.runner.querySelector('.flames')
     this.visitorFlames = this.$refs.visitor.querySelector('.flames')
     this.stopFrames = onFrame(() => this.fly())
-    if (this.introRunning) {
-      // The sun has moved to its place: plan the departing ship's loop from there.
-      this.introTimer = setTimeout(() => {
-        this.introRunning = false
-        this.$nextTick(() => this.measure())
-        this.$emit('intro-done')
-      }, INTRO_S * 1000)
-    } else if (this.intro) {
-      this.$emit('intro-done')
-    }
     this.onResize = () => {
       cancelAnimationFrame(this.resizeFrame)
       this.resizeFrame = requestAnimationFrame(() => {
@@ -222,7 +193,6 @@ export default {
     this.stopRatioWatch?.()
     window.removeEventListener('resize', this.onResize)
     cancelAnimationFrame(this.resizeFrame)
-    clearTimeout(this.introTimer)
     this.stopFrames()
   },
   methods: {
@@ -378,107 +348,6 @@ export default {
   --x: 0;
   --y: 0;
   --size: 60;
-}
-
-.riser {
-  --x: 0;
-  --y: 0;
-  --size: 60;
-  opacity: 0;
-}
-
-/* The sunrise intro (12 s, INTRO_S): for 60% of it the sun climbs from behind the planet, which fills
-   the bottom of the screen and sinks; then they slide apart to their places above, and the port comes out from behind the planet. Only transforms
-   and opacity move. */
-.sunrise::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #06030f;
-  animation: intro-dark 5s ease-out both;
-  pointer-events: none;
-}
-.sunrise .sun {
-  animation: intro-sun 12s both;
-}
-.sunrise .planet {
-  animation: intro-planet 12s both;
-}
-.sunrise .riser {
-  animation: intro-riser 12s both;
-}
-.sunrise .planet {
-  z-index: 1;
-}
-.sunrise .port {
-  animation: intro-arrive 12s both;
-}
-.sunrise .runner {
-  visibility: hidden;
-}
-@keyframes intro-dark {
-  from {
-    opacity: 0.85;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes intro-sun {
-  0% {
-    transform: translate(calc(var(--u) * 560), calc(var(--u) * 560));
-    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
-  }
-  60% {
-    transform: translate(calc(var(--u) * 560), calc(var(--u) * 130));
-    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes intro-planet {
-  0% {
-    transform: translate(calc(var(--u) * -720), calc(var(--u) * 150)) scale(2.4);
-    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
-  }
-  60% {
-    transform: translate(calc(var(--u) * -720), calc(var(--u) * 330)) scale(2.7);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
-  }
-  100% {
-    transform: none;
-  }
-}
-@keyframes intro-riser {
-  0%,
-  22% {
-    opacity: 1;
-    transform: translateY(calc(var(--u) * 520)) scale(3);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
-  }
-  62% {
-    opacity: 1;
-    transform: translateY(calc(var(--u) * -620)) scale(3);
-  }
-  63%,
-  100% {
-    opacity: 0;
-    transform: translateY(calc(var(--u) * -620)) scale(3);
-  }
-}
-/* The port waits behind the planet and comes out from behind its limb as the two part. */
-@keyframes intro-arrive {
-  0% {
-    transform: translate(calc(var(--u) * -520), calc(var(--u) * 560)) scale(0.6);
-  }
-  60% {
-    transform: translate(calc(var(--u) * -520), calc(var(--u) * 640)) scale(0.6);
-    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
-  }
-  100% {
-    transform: none;
-  }
 }
 
 .turn-slow {

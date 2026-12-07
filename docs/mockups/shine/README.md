@@ -101,7 +101,7 @@ layout.
 Not a static mock any more: the try-out runs on the game's real title scene, at **`#/title-lab`** in a dev
 build (`npm run local`, then http://localhost:8080/#/title-lab; the game's own title has a way back).
 `orbiter-client/src/components/title/title-lab.vue`. Nothing in it is wired to the game, and the game's
-title screen still opens as before. Stills: `title-1-splash.png` … `title-5-display.png` (`title-4b` is the display mid switch-on, from the earlier pass), `title-phone.png`.
+title screen still opens as before. Stills: `title-1-splash.png`, `title-2-title.png`, `title-3-switching-on.png`, `title-4-display.png`, `title-phone.png`.
 
 How it got here (all Koda, 2026-12-06): the first version (git 844f705) drew the logo as a blue planet
 ("doesn't really complement the logo"); the second (602ed29, `title.html`, kept for the record) was a
@@ -111,13 +111,12 @@ had them", fly an Orbiter 8 up between planet and sun, use the game's art for th
 take the logo off the title and give it a splash, make Minerva's button a console, and switch the
 display on like an old television on the glass.
 
-1. **Splash** (2.2 s): the logo alone on the dark. Then the dark lifts and the logo goes small into the
-   top left corner, where it stays.
-2. **Sunrise** (12 s, `title-scene.vue`'s new `intro` prop; off by default): Earth fills the bottom of the
-   screen and sinks while the sun climbs from behind it; an Orbiter 8 with its engines lit climbs
-   between them. Then the sun slides to the top left and Earth to the bottom right, where they are
-   today; the port comes out from behind Earth as they part, and the scene runs as it always has (ships round the sun, the
-   one that slingshots away and flies past, docked ships, shuttles, the visitor).
+1. **Splash** (about 3.5 s): a black screen; the logo's arc wipes across, its name rises, it holds, the
+   logo fades, and the black lifts quickly off the title. On the title the logo is small, top left.
+2. **The scene is the title's own, as it always was**: no intro animation. (A 12 s sunrise from Enterprise
+   Circuit's window scene, with an Orbiter 8 climbing between planet and sun, was tried and taken out
+   on 2026-12-06: Koda didn't like it as an intro, though "the ship flyby is great". It's in git at
+   5817f02 if wanted again.)
 3. **The screen is a pane of glass**: a thin lit frame round the edge with two faint streaks. Settings
    and Network are gems top right; the link (network, account, block) is bottom left.
 4. **Minerva's console** stands at the bottom center: a stand, a sloped top with her face and one lit

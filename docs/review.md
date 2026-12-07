@@ -1189,10 +1189,9 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
 - **A new title screen, as a dev lab page** (`#/title-lab`, 2026-12-06; stills and the story so far in
-  `docs/mockups/shine/README.md`). From Koda's notes over three versions: a logo splash; then his
-  sunrise from Enterprise Circuit on the real title scene (an optional `intro` on `title-scene.vue`),
-  with an Orbiter 8 climbing between planet and sun, ending in today's positions; the logo small in a
-  corner; Minerva's console at the bottom; the pilot's display switching on like an old television on
+  `docs/mockups/shine/README.md`). From Koda's notes over several versions: a black screen where the
+  logo wipes in, then a quick fade to the real title scene, unchanged (a sunrise intro was tried and
+  removed); the logo small in a corner; Minerva's console at the bottom; the pilot's display switching on like an old television on
   the glass. Not wired to the game. **Changed on today's title too:** Earth is now the star map's planet
   art (Koda: "the planet should be right from game art"), which fixes its land spilling past the disc;
   its halo rings are gone. To consider, not built: the connect screen's ping-pong dot in this scheme.

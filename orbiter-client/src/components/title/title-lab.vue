@@ -1,14 +1,19 @@
 <template>
-  <!-- A dev-only try-out of a new title screen (docs/mockups/shine/README.md): the real title scene opening
-       with its sunrise, and over it the lit glass look: the logo, Settings and Network in a corner, and
+  <!-- A dev-only try-out of a new title screen (docs/mockups/shine/README.md): a logo splash, then the real title
+       scene, and over it the lit glass look: the logo, Settings and Network in a corner, and
        one button that opens the pilot's display. Nothing here is wired to the game. Reached at
        #/title-lab in dev builds. The frames' styles are copied from the mock; they aren't the game's yet. -->
   <div class="title-lab" :class="['s-' + state, { open, ready, shut: wasOpen && !open }]">
-    <title-scene v-if="started" :key="run" intro @intro-done="ready = true" />
+    <title-scene />
     <i class="pane"></i>
-    <!-- The splash: the logo alone, then it steps aside into the corner as the sunrise begins. -->
-    <i class="splash" :class="{ gone: started }"></i>
-    <orbiter8-logo class="logo" :class="{ docked: started }" role="img" aria-label="Orbiter 8" />
+    <!-- The splash: black, the logo wipes in, the logo goes, and the black lifts quickly off the title. -->
+    <div :key="run" class="splash" :class="phase">
+      <span class="mark">
+        <orbiter8-logo class="arc" />
+        <orbiter8-logo class="word" />
+      </span>
+    </div>
+    <orbiter8-logo class="logo" role="img" aria-label="Orbiter 8" />
 
     <div class="chrome">
       <div class="fr pillbar"><span class="ok"></span><b>Local Dev Chain</b><code>0x7099…79c8</code><span>#1,204</span></div>
@@ -103,7 +108,7 @@
     </div>
     <div class="ctl">
       <button v-for="s in states" :key="s.id" type="button" :class="{ on: state === s.id }" @click="state = s.id">{{ s.label }}</button>
-      <button type="button" @click="replay">Replay the sunrise</button>
+      <button type="button" @click="replay">Replay the splash</button>
       <router-link to="/">Back to the title</router-link>
     </div>
   </div>
@@ -123,7 +128,7 @@ export default {
       minerva,
       ship,
       run: 0,
-      started: false,
+      phase: 'show',
       ready: false,
       open: false,
       wasOpen: false,
@@ -142,9 +147,16 @@ export default {
     clearTimeout(this.splashTimer)
   },
   methods: {
-    /** Holds on the logo for a moment, then lets the scene begin under it. */
+    /** The logo wipes in and holds; then it goes, and the title fades up. */
     splash() {
-      this.splashTimer = setTimeout(() => (this.started = true), 2200)
+      this.phase = 'show'
+      this.splashTimer = setTimeout(() => {
+        this.phase = 'out'
+        this.splashTimer = setTimeout(() => {
+          this.phase = 'done'
+          this.ready = true
+        }, 550)
+      }, 2900)
     },
     toggle() {
       this.open = !this.open
@@ -152,7 +164,7 @@ export default {
     },
     replay() {
       clearTimeout(this.splashTimer)
-      this.started = this.ready = this.open = this.wasOpen = false
+      this.ready = this.open = this.wasOpen = false
       this.run++
       this.splash()
     }
@@ -524,19 +536,24 @@ body { padding: 16px; }
   transition: border-color 0.5s 0.25s, box-shadow 0.5s 0.25s; }
 /* lit at the edge only: the glass stays clear */
 .open .pane { border-color: #e2d8ff; box-shadow: 0 0 0 8px #150f2b, 0 0 0 9.5px #b9a0ff, inset 0 0 14px #cdbfff99; }
-/* the splash: the logo alone on the dark; then the dark lifts and the logo goes to its corner */
-.splash { position: absolute; inset: 0; background: #06030f; opacity: 1; transition: opacity 1.6s ease-in-out; pointer-events: none; }
-.splash.gone { opacity: 0; }
-.logo { position: absolute; left: 50%; top: 50%; width: 520px; height: auto; margin: -116px 0 0 -260px;
-  filter: drop-shadow(0 0 12px #b9a0ffaa); transform-origin: 0 0; animation: logo-in 1.2s ease-out both;
-  transition: transform 1.5s cubic-bezier(0.5, 0, 0.2, 1); }
-.logo.docked { transform: translate(calc(-50vw + 260px + 30px), calc(-50vh + 116px + 24px)) scale(0.27); }
-@keyframes logo-in { from { opacity: 0; } }
-.chrome, .console, .bubble { opacity: 0; transition: opacity 0.8s ease-out 0.4s; }
+/* the splash: black; the logo's arc wipes across and its name rises; the logo goes; the black lifts */
+.splash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; pointer-events: none; transition: opacity 0.45s ease-out; }
+.splash.done { opacity: 0; }
+.splash .mark { position: relative; width: min(520px, 76vw); aspect-ratio: 1253 / 560; transition: opacity 0.5s ease-in; }
+.splash.out .mark, .splash.done .mark { opacity: 0; }
+.splash svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash .arc { clip-path: inset(0 0 30% 0); filter: drop-shadow(0 0 10px #b9a0ffaa); animation: wipe 1.2s cubic-bezier(0.3, 0, 0.2, 1) 0.35s both; }
+.splash .word { clip-path: inset(70% 0 0 0); filter: drop-shadow(0 0 8px #b9a0ff88); animation: rise 0.8s ease-out 1.3s both; }
+@keyframes wipe { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+/* on the title it's small, in the corner */
+.logo { position: absolute; left: 30px; top: 24px; width: 140px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
+.ready .logo { opacity: 1; }
+.chrome, .console, .bubble { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
 /* Minerva's words, beside her at the console */
 .bubble { left: 50%; bottom: 140px; margin-left: -214px; width: 350px; --r: 16px; --k: 14px; padding: 9px 14px 10px; line-height: 1.3;
-  transform: translateY(10px) scale(0.96); transform-origin: 20% 100%; transition: opacity 0.4s ease-out 1.4s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.4s; }
+  transform: translateY(10px) scale(0.96); transform-origin: 20% 100%; transition: opacity 0.4s ease-out 1.1s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.1s; }
 .bubble .tail { position: absolute; left: 30px; bottom: -7px; width: 12px; height: 12px; transform: rotate(45deg); background: #0f0a22; border-right: 1.5px solid #b9a0ffb8; border-bottom: 1.5px solid #b9a0ffb8; }
 .bubble b { display: block; font-size: 14px; font-weight: 500; }
 .bubble small { color: var(--text2); font-size: 12px; }
@@ -662,8 +679,7 @@ body { padding: 16px; }
 .ctl button.on { color: var(--text); border-color: var(--lav); }
 /* phones: the same parts, smaller; the pilot's display is not laid out for them yet */
 @media (max-width: 720px) {
-  .logo { width: 300px; margin: -67px 0 0 -150px; }
-  .logo.docked { transform: translate(calc(-50vw + 150px + 18px), calc(-50vh + 67px + 18px)) scale(0.36); }
+  .logo { left: 18px; top: 18px; width: 110px; }
   .you { zoom: 0.54; }
   .console { zoom: 0.8; }
   .beams { display: none; }
