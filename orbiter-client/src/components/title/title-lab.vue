@@ -3,7 +3,7 @@
        scene, and over it the lit glass look: the logo, Settings and Network in a corner, and
        one button that opens the pilot's display. Nothing here is wired to the game. Reached at
        #/title-lab in dev builds. The frames' styles are copied from the mock; they aren't the game's yet. -->
-  <div class="title-lab" :class="['s-' + state, { open, ready, shut: wasOpen && !open }]">
+  <div class="title-lab" :class="['s-' + state, { open, ready, beaming, shut: wasOpen && !open }]">
     <title-scene />
     <i class="pane"></i>
     <!-- The room: the wall is the pane's outer shadow; this is its polished floor. -->
@@ -26,17 +26,19 @@
       <span class="version">Version 3.2.1</span>
     </div>
 
-    <!-- The projector's light: faint lines from the console to the display's corners. -->
-    <svg class="beams up" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="beam-up" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#cdbfff" stop-opacity="0.34" /><stop offset="1" stop-color="#cdbfff" stop-opacity="0.07" /></linearGradient></defs>
-      <path d="M50 100L0 0M50 100L100 0" stroke="url(#beam-up)" />
-    </svg>
-    <svg class="beams low" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <defs><linearGradient id="beam-low" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#cdbfff" stop-opacity="0.34" /><stop offset="1" stop-color="#cdbfff" stop-opacity="0.16" /></linearGradient></defs>
-      <path d="M50 100L0 0M50 100L100 0" stroke="url(#beam-low)" />
+    <!-- The projector's light: faint lines from the console to the display's corners. They follow the
+         display as it switches on and off (trackBeams). In screen pixels. -->
+    <svg ref="beams" class="beams" aria-hidden="true">
+      <defs>
+        <linearGradient id="beam" ref="beamFade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1" y2="0">
+          <stop offset="0" stop-color="#cdbfff" stop-opacity="0.34" />
+          <stop offset="1" stop-color="#cdbfff" stop-opacity="0.08" />
+        </linearGradient>
+      </defs>
+      <path ref="beamPath" stroke="url(#beam)" />
     </svg>
 
-  <div class="you">
+  <div ref="you" class="you">
     <div class="rowy">
       <!-- a ship: its card, dealt face up -->
       <div class="fr pcard deal" data-s="ship"><i class="glint" style="right:14px;top:1px"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff" /></svg></i><i class="glint g2" style="left:22px;bottom:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff" /></svg></i><i class="edge"></i><i class="jewel"></i><i class="edge b"></i>
@@ -90,7 +92,7 @@
 
     <div class="console" role="button" tabindex="0" @click="toggle" @keydown.enter="toggle">
       <i class="stand"></i>
-      <div class="top">
+      <div ref="consoleTop" class="top">
         <span class="screen">
           <span class="her"><img :src="minerva" alt=""></span>
           <span class="txt" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
@@ -127,6 +129,7 @@ export default {
       ready: false,
       open: false,
       wasOpen: false,
+      beaming: false,
       state: 'ship',
       states: [
         { id: 'ship', label: 'Has a ship' },
@@ -137,9 +140,12 @@ export default {
   },
   mounted() {
     this.splash()
+    window.addEventListener('resize', this.onResize)
   },
   unmounted() {
     clearTimeout(this.splashTimer)
+    cancelAnimationFrame(this.beamFrame)
+    window.removeEventListener('resize', this.onResize)
   },
   methods: {
     /** The logo wipes in and holds; then it goes, and the title fades up. */
@@ -156,10 +162,43 @@ export default {
     toggle() {
       this.open = !this.open
       this.wasOpen = true
+      this.trackBeams()
+    },
+    /**
+     * Draws the projector's lines from the console to the display's four corners, every frame while the
+     * display switches on or off (its box is read as the animation has it), and once more when it settles.
+     */
+    trackBeams() {
+      cancelAnimationFrame(this.beamFrame)
+      clearTimeout(this.beamTimer)
+      this.beaming = true
+      const until = performance.now() + (this.open ? 650 : 460)
+      const draw = () => {
+        const box = this.$refs.you.getBoundingClientRect()
+        const top = this.$refs.consoleTop.getBoundingClientRect()
+        const x = top.left + top.width / 2
+        const y = top.top
+        const corners = [
+          [box.left, box.top],
+          [box.right, box.top],
+          [box.left, box.bottom],
+          [box.right, box.bottom]
+        ]
+        this.$refs.beamPath.setAttribute('d', corners.map(([cx, cy]) => `M${x} ${y}L${cx} ${cy}`).join(''))
+        this.$refs.beamFade.setAttribute('y1', y)
+        this.$refs.beamFade.setAttribute('y2', box.top)
+        if (performance.now() < until) this.beamFrame = requestAnimationFrame(draw)
+        else if (!this.open) this.beaming = false
+      }
+      // Next frame, once the animation has begun.
+      this.beamFrame = requestAnimationFrame(draw)
+    },
+    onResize() {
+      if (this.open) this.trackBeams()
     },
     replay() {
       clearTimeout(this.splashTimer)
-      this.ready = this.open = this.wasOpen = false
+      this.ready = this.open = this.wasOpen = this.beaming = false
       this.run++
       this.splash()
     }
@@ -571,11 +610,10 @@ body { padding: 16px; }
 .chrome, .console { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
 /* the projector's light */
-.beams { position: absolute; left: 50%; width: 664px; margin-left: -332px; overflow: visible; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-.beams.up { top: calc(50% - 185px); height: calc(50% + 185px - 150px); }
-.beams.low { top: calc(50% + 125px); height: calc(50% - 125px - 150px); }
-.beams path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
-.open .beams { opacity: 1; transition-delay: 0.35s; animation: beam 3.4s ease-in-out 0.6s infinite alternate; }
+.beams { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.beams path { fill: none; stroke-width: 1.2; }
+.beaming .beams { opacity: 1; }
+.open .beams { animation: beam 3.4s ease-in-out 0.8s infinite alternate; }
 @keyframes beam { from { opacity: 1; } to { opacity: 0.55; } }
 /* the chain, and Settings and Network, sit on the window's bottom edge: half over the glass, half below,
    as more of the console. Each is centered in the space beside Minerva's console. */

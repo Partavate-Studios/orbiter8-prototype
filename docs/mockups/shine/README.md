@@ -131,7 +131,8 @@ display on like an old television on the glass.
 5. **The pilot's display** switches on like an old television: a dot, a white line, then the picture, with
    faint scan lines; off in reverse. While it's on, the window's frame is lit at its edge (the glass
    itself stays clear, never frosted), the floor catches its light, and four faint lines run from the
-   console to the display's corners, as if it were projecting it. Its contents are the earlier mock's:
+   console to the display's corners, as if it were projecting it; the lines follow the picture's edges as it
+   switches on and off, opening from a point and closing back to one. Its contents are the earlier mock's:
    the ship's card and the pilot's block, or the steps for a newcomer.
 
 Changed in the game itself, and visible on today's title: **Earth is now the star map's own planet art**
