@@ -134,7 +134,9 @@ is "on the fence" about it).
 Not done: wiring (the display's numbers are made up); the phone beyond shrinking the parts; the "still
 looking for you" state; the frames' styles live in the lab file, copied from the mock, not in `kit.css`.
 
-**To consider: the ping-pong dot** (Koda, 2026-12-06). The connect screen's picture of three boxes (the
+**To consider: the ping-pong dot** (Koda, 2026-12-06). It's at the top of Enterprise Circuit's connect
+wallet screen: `~/dev/enterprise-circuit/client/src/components/ui/widgets/connectionIndicator.svg.vue`,
+used by `ui/MenuConnect.svg.vue`. That screen's picture of three boxes (the
 game, the wallet, the chain) joined by dashed lines, with a dot bouncing along the leg that's being
 waited on, "was good" at showing where communication is happening and that the wallet wants the
 player. Ideas for this scheme, none built: on the console's screen, as three small lamps (you, wallet,
