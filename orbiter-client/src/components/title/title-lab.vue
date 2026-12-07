@@ -557,7 +557,7 @@ body { padding: 16px; }
 @keyframes wipe { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 /* on the title it's small, in the corner */
-.logo { position: absolute; left: 40px; top: auto; bottom: 12px; width: 108px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
+.logo { position: absolute; left: 50%; top: 42px; width: 108px; margin-left: -54px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
 .ready .logo { opacity: 1; }
 .chrome, .console { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
@@ -680,14 +680,15 @@ body { padding: 16px; }
 
 
 
-.ctl { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: flex; gap: 6px; font-size: 11.5px; opacity: 0.7; white-space: nowrap; }
+/* the lab's own buttons, out of the way on the floor */
+.ctl { position: absolute; left: 36px; bottom: 12px; display: flex; gap: 6px; font-size: 11.5px; opacity: 0.7; white-space: nowrap; }
 .ctl button, .ctl a { font: inherit; color: var(--text2); background: #1b1531; border: 1px solid #5a4c8c; border-radius: 12px; padding: 3px 10px; cursor: pointer; text-decoration: none; }
 .ctl button.on { color: var(--text); border-color: var(--lav); }
 /* phones: the same parts, smaller; the pilot's display is not laid out for them yet */
 @media (max-width: 720px) {
   .pane { inset: 12px 12px 78px 12px; border-radius: 26px; }
   .floor { height: 68px; }
-  .logo { display: none; }
+  .logo { top: 52px; width: 96px; margin-left: -48px; }
   .tools .med { width: 38px; height: 38px; }
   .you { zoom: 0.52; }
   .console { zoom: 0.7; bottom: 30px; }
@@ -695,7 +696,7 @@ body { padding: 16px; }
   /* no room beside the console: they go to the window's top edge instead */
   .pillbar { left: 24px; top: -5px; bottom: auto; transform: none; } .pillbar code { display: none; }
   .tools { left: auto; right: 26px; top: -8px; bottom: auto; transform: none; zoom: 0.8; }
-  .ctl { top: 70px; flex-wrap: wrap; justify-content: center; width: 86%; }
+  .ctl { left: 7%; bottom: auto; top: 130px; flex-wrap: wrap; justify-content: center; width: 86%; }
   .version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .title-lab * { animation: none !important; transition: none !important; } }
