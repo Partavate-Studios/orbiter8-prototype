@@ -11,11 +11,11 @@
     <!-- The splash: black, the logo wipes in, the logo goes, and the black lifts quickly off the title. -->
     <div :key="run" class="splash" :class="phase">
       <span class="mark">
-        <orbiter8-logo class="arc" />
-        <orbiter8-logo class="word" />
+        <i class="glow"><orbiter8-logo class="arc" /></i>
+        <i class="glow"><orbiter8-logo class="word" /></i>
       </span>
     </div>
-    <orbiter8-logo class="logo" role="img" aria-label="Orbiter 8" />
+    <span class="logo" role="img" aria-label="Orbiter 8"><orbiter8-logo /></span>
 
     <div class="chrome">
       <div class="fr pillbar"><span class="ok"></span><b>Local Dev Chain</b><code>0x7099…79c8</code><span>#1,204</span></div>
@@ -552,12 +552,14 @@ body { padding: 16px; }
 .splash .mark { position: relative; width: min(520px, 76vw); aspect-ratio: 1253 / 560; transition: opacity 0.5s ease-in; }
 .splash.out .mark, .splash.done .mark { opacity: 0; }
 .splash svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.splash .arc { clip-path: inset(0 0 30% 0); filter: drop-shadow(0 0 10px #b9a0ffaa); animation: wipe 1.2s cubic-bezier(0.3, 0, 0.2, 1) 0.35s both; }
-.splash .word { clip-path: inset(70% 0 0 0); filter: drop-shadow(0 0 8px #b9a0ff88); animation: rise 0.8s ease-out 1.3s both; }
+/* The glow is on a wrapper: a filter on the clipped logo itself gets cut off with it, at hard edges. */
+.splash .glow { position: absolute; inset: 0; filter: drop-shadow(0 0 10px #b9a0ffaa); }
+.splash .arc { clip-path: inset(0 0 30% 0); animation: wipe 1.2s cubic-bezier(0.3, 0, 0.2, 1) 0.35s both; }
+.splash .word { clip-path: inset(70% 0 0 0); animation: rise 0.8s ease-out 1.3s both; }
 @keyframes wipe { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 /* on the title it's small, in the corner */
-.logo { position: absolute; left: 50%; top: 42px; width: 108px; margin-left: -54px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
+.logo { position: absolute; left: 50%; top: 42px; width: 108px; margin-left: -54px; aspect-ratio: 1253 / 560; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
 .ready .logo { opacity: 1; }
 .chrome, .console { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
@@ -700,4 +702,6 @@ body { padding: 16px; }
   .version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .title-lab * { animation: none !important; transition: none !important; } }
+/* the small logo: its art reaches the edge of its box, so the svg must not clip the glow */
+.logo svg { display: block; width: 100%; height: 100%; overflow: visible; }
 </style>
