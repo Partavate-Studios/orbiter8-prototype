@@ -66,3 +66,43 @@ for key in sorted(desk_subs, key=len, reverse=True):
     desk = desk.replace(key, desk_subs[key])
 (out.parent / 'desktop.html').write_text(desk)
 print('wrote desktop.html', len(desk), 'bytes')
+
+
+# the title screen shares the desktop's styles, and uses the game's own logo
+import re, math
+logo_vue = (repo / 'orbiter-client/src/components/assets/Orbiter8Logo.svg.vue').read_text()
+logo_svg = re.search(r'<svg.*?</svg>', logo_vue, re.S).group(0)
+logo_uri = 'data:image/svg+xml;base64,' + base64.b64encode(logo_svg.encode()).decode()
+desk_tpl = (here / 'template-desktop.html').read_text()
+dstyle = desk_tpl.split('<style>')[1].split('</style>')[0].replace('@@STYLE@@', style)
+rnd = random.Random(11)
+city = ''
+for _ in range(70):
+    a, d = rnd.uniform(0, 6.283), rnd.uniform(0, 250) ** 1.0
+    x, y = d * math.cos(a), d * math.sin(a) * 0.9 + 30
+    city += f'<circle cx="{x:.0f}" cy="{y:.0f}" r="{rnd.choice([0.8, 1, 1.3])}" opacity="{rnd.uniform(0.25, 0.8):.2f}"/>'
+rays = ''.join(f'<ellipse rx="300" ry="6" transform="rotate({i * 40})"/>' for i in range(9))
+rays2 = ''.join(f'<ellipse rx="{190 + (i % 4) * 34}" ry="5" transform="rotate({i * 40})"/>' for i in range(9))
+def tool(icon, label):
+    return f'<a><span class="med"><i class="wash"></i>{icon}</span>{label}</a>'
+I = dict(
+    settings='<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>',
+    network='<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M11 7 6 16M13 7l5 9M7.5 18h9"/></svg>',
+    person='<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff"/><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff"/></svg>',
+    gem='<svg viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99"/><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85"/><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9"/></svg>',
+    key='<svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="12" r="3.5"/><path d="M10.5 12H21M17 12v3.5"/></svg>',
+)
+title = (here / 'template-title.html').read_text()
+title_subs = dict(desk_subs)
+title_subs.update({
+    '@@DSTYLE@@': dstyle, '@@LOGO@@': logo_uri, '@@CITY@@': city, '@@RAYS@@': rays, '@@RAYS2@@': rays2,
+    '@@STARS_T@@': stars(17, 360, 1440, 900),
+    '@@GLINTS_T@@': glints([(1180, 210, 6, '#b9a0ff'), (300, 520, 5, '#9db4ff'), (1010, 110, 3.5, '#ffffff'),
+                            (160, 700, 4, '#d9ccff'), (1300, 560, 3, '#ffffff')]),
+    '@@TOOL_SETTINGS@@': tool(I['settings'], 'Settings'), '@@TOOL_NETWORK@@': tool(I['network'], 'Network'),
+    '@@I_PERSON@@': I['person'], '@@I_GEM@@': I['gem'], '@@I_KEY@@': I['key'],
+})
+for key in sorted(title_subs, key=len, reverse=True):
+    title = title.replace(key, title_subs[key])
+(out.parent / 'title.html').write_text(title)
+print('wrote title.html', len(title), 'bytes')

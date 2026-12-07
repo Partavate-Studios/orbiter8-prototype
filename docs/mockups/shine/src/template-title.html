@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8 title screen</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+@@DSTYLE@@
+/* ── the title (notes in ../README.md): the logo is the planet, and the screen says who it found ── */
+.ttl { background:
+    radial-gradient(46% 52% at 12% 6%, #fff1c42e, transparent 70%),
+    radial-gradient(46% 40% at 24% 30%, #4a22a055, transparent 72%),
+    radial-gradient(44% 40% at 90% 36%, #1f4bb03d, transparent 72%),
+    radial-gradient(40% 34% at 70% 92%, #9a2a8a26, transparent 72%),
+    linear-gradient(#120c26, #08060f); }
+.ttl .world { position: absolute; inset: 0; }
+.spin { transform-origin: 0 0; animation: spin 240s linear infinite; }
+.spin.back { animation-duration: 320s; animation-direction: reverse; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* the logo: its arc is the planet's sunlit edge, its name lies across the night side */
+.logo { position: absolute; left: 440px; top: 64px; width: 560px; height: 250.3px; }
+.logo i { position: absolute; inset: 0; background: url("@@LOGO@@") 0 0 / 100% 100% no-repeat; }
+.logo .arc { clip-path: inset(0 0 30% 0); filter: drop-shadow(0 0 10px #9fd0ffcc); }
+.logo .word { clip-path: inset(70% 0 0 0); filter: drop-shadow(0 0 8px #b9a0ff88); }
+.logo .pass { position: absolute; left: 0; right: 0; top: 74%; bottom: -2%; overflow: hidden; -webkit-mask: url("@@LOGO@@") 0 100% / 100% 385% no-repeat; mask: url("@@LOGO@@") 0 100% / 100% 385% no-repeat; }
+.logo .pass::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 90px; transform: translateX(-140px) skewX(-22deg); background: linear-gradient(90deg, transparent, #cfe6ff, transparent); animation: wordpass 9s ease-in-out 3.2s infinite; }
+@keyframes wordpass { 0% { transform: translateX(-140px) skewX(-22deg); } 22%, 100% { transform: translateX(700px) skewX(-22deg); } }
+
+.pillbar { left: 16px; top: 16px; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
+.pillbar .ok { width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; }
+.pillbar b { color: var(--text); font-weight: 500; }
+.pillbar code { font-family: 'Ubuntu Mono', ui-monospace, monospace; font-size: 12px; }
+.ttl .tools { left: auto; right: 16px; top: 16px; width: auto; gap: 14px; padding: 0; }
+.version { position: absolute; left: 18px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
+.galaxy-line { position: absolute; right: 18px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
+
+.you { position: absolute; left: 388px; top: 458px; width: 664px; }
+.you .fr { position: relative; right: auto; bottom: auto; }
+.you .co { width: 100%; }
+.you .rowy { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; }
+.you .pcard { flex: none; width: 222px; height: 310px; --c: #9b6cff; }
+.you .pcard .banner { color: #1b0f3d; border-color: #ece4ff; background: linear-gradient(180deg, #e2d6ff, #a887ff 45%, #7c39cd); box-shadow: 0 0 10px #8b5cf688; }
+.you .pcard .banner .fact { background: radial-gradient(circle at 35% 28%, #fff, #e2d6ff 45%, #a887ff); }
+.you .pcard .art { height: 118px; border-color: #c9b8ff99; }
+.you .pcard .typeline { border-color: #8b5cf688; background: linear-gradient(180deg, #3a2478, #251650); }
+.you .pcard .typeline .cap { --c: #e2d6ff; }
+.pcard .mine { color: var(--yellow2); font-weight: 700; }
+/* nothing on file: the card face down */
+.cback { flex: none; width: 222px; height: 310px; --r: 16px; --k: 36px; padding: 12px; transform: rotate(-3deg); }
+.cback .pat { position: absolute; inset: 12px; border-radius: 9px; border: 1px solid #b9a0ff66; overflow: hidden;
+  background:
+    repeating-linear-gradient(60deg, #b9a0ff14 0 2px, transparent 2px 16px),
+    repeating-linear-gradient(-60deg, #b9a0ff14 0 2px, transparent 2px 16px),
+    radial-gradient(circle, #3a2478, #150f2b 78%); }
+.cback .seal { position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px solid #cdbfff; background: radial-gradient(circle, #2a1d5a, #120c26 75%); box-shadow: 0 0 18px #8b5cf688, inset 0 0 14px #8b5cf655; }
+.cback .seal img { width: 96px; height: 96px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
+.cback .q { position: absolute; left: 0; right: 0; bottom: 26px; text-align: center; color: var(--text2); font-size: 11.5px; letter-spacing: 1.4px; text-transform: uppercase; }
+/* a name, no ship: the place a card will go */
+.slot { flex: none; position: relative; width: 222px; height: 310px; border-radius: 16px; border: 2px dashed #8f84c4aa; background: #130d2766; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; }
+.slot img { width: 118px; opacity: 0.2; transform: rotate(-35deg); }
+.slot b { font-size: 16px; font-weight: 500; }
+.slot small { color: var(--text2); font-size: 12px; max-width: 160px; }
+
+.who2 { flex: 1; height: 310px; padding: 14px 14px 14px; display: flex; flex-direction: column; }
+.who2 .hd { display: flex; align-items: center; gap: 12px; }
+.who2 .hd .med { width: 44px; height: 44px; }
+.who2 .hd b { display: block; font-size: 23px; font-weight: 500; line-height: 1.1; }
+.who2 .pair { margin-top: 12px; }
+.who2 .well { margin-top: 10px; padding: 8px 12px; font-size: 12.5px; line-height: 1.5; }
+.who2 .well dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 10px; }
+.who2 .well dt { color: var(--text3); }
+.who2 .well dd { margin: 0; text-align: right; font-weight: 500; }
+.steps { margin-top: 14px; display: flex; flex-direction: column; gap: 9px; font-size: 13.5px; }
+.steps span { display: flex; align-items: center; gap: 10px; color: var(--text2); }
+.steps i { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #8f84c4; }
+.steps .done { color: var(--text); }
+.steps .done i { border-color: var(--yellow); background: radial-gradient(circle, var(--yellow) 0 38%, transparent 44%); box-shadow: 0 0 8px #ccff0088; }
+.steps .next i { border-color: #fff; box-shadow: 0 0 8px var(--lav); }
+.who2 .grow { flex: 1; }
+.who2 .caps { margin: 0 12px; }
+.who2 .main { height: 54px; font-size: 19px; }
+.who2 .main > span { display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.alt { margin-top: 9px; text-align: center; color: var(--text2); font-size: 12px; }
+.alt u { color: var(--lav); text-decoration: none; border-bottom: 1px solid #b9a0ff66; }
+
+/* which of the three it found */
+.s-new [data-s]:not([data-s~="new"]), .s-named [data-s]:not([data-s~="named"]), .s-ship [data-s]:not([data-s~="ship"]) { display: none !important; }
+
+/* ── the way in: sunrise on the planet's edge, the name, then who you are ── */
+.play .sky { animation: fadein 1.4s ease-out both; }
+.play .sunlight { animation: fadein 1.6s ease-out 0.3s both; }
+.play .planet { animation: fadein 1.2s ease-out 0.5s both; }
+.play .logo .arc { animation: limb 1.3s cubic-bezier(0.3, 0, 0.2, 1) 0.9s both; }
+.play .logo .word { animation: rise 0.9s ease-out 1.9s both; }
+.play .traffic { animation: fadein 1.2s ease-out 2.3s both; }
+.play .chrome { animation: fadein 0.7s ease-out 2.9s both; }
+.play .you .co { animation: up 0.6s ease-out 2.7s both; }
+.play .you .who2 { animation: up 0.6s ease-out 3s both; }
+.play .you .deal { animation: deal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 3.1s both; }
+@keyframes fadein { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes up { from { opacity: 0; transform: translateY(26px); } }
+@keyframes limb { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
+@keyframes deal { from { opacity: 0; transform: translate(-120px, 160px) rotate(-22deg); } }
+.cback.deal { animation-name: dealback !important; }
+@keyframes dealback { from { opacity: 0; transform: translate(-120px, 160px) rotate(-26deg); } to { transform: rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .play * { animation: none !important; } }
+
+.ctl { max-width: 1440px; margin: 14px auto 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
+.ctl button { font: inherit; color: var(--text); background: #1b1531; border: 1px solid #5a4c8c; border-radius: 16px; padding: 6px 14px; cursor: pointer; }
+.ctl button.on { border-color: var(--lav); box-shadow: 0 0 10px #8b5cf688; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Orbiter 8, the title screen</h1>
+  <p>A mock, not the game. The logo is the planet; under it, the screen shows who it found. Use the buttons under the picture to see each case and to replay the way in.</p>
+</div>
+<div class="fitd"><div class="phone desk ttl s-ship play" id="title">
+  <svg class="world" viewBox="0 0 1440 900" aria-hidden="true">
+    <defs>
+      <radialGradient id="sun"><stop offset="0" stop-color="#fff"/><stop offset="0.22" stop-color="#fff6d6"/><stop offset="0.5" stop-color="#fff1c4" stop-opacity="0.4"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+      <radialGradient id="ray"><stop offset="0" stop-color="#fff1c4" stop-opacity="0.7"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+      <radialGradient id="night" cx="38%" cy="18%" r="95%"><stop offset="0" stop-color="#1b2f7a"/><stop offset="0.4" stop-color="#101a4d"/><stop offset="1" stop-color="#070818"/></radialGradient>
+      <radialGradient id="air"><stop offset="0.86" stop-color="#3d9bff" stop-opacity="0"/><stop offset="0.93" stop-color="#3d9bff" stop-opacity="0.36"/><stop offset="1" stop-color="#3d9bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="moon" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#cdbfff"/><stop offset="1" stop-color="#5a4c8c"/></radialGradient>
+      <clipPath id="face"><circle r="266"/></clipPath>
+      <path id="lane" d="M-560 96 C -300 250, 300 250, 560 96"/>
+    </defs>
+    <g class="sky">@@STARS_T@@ @@GLINTS_T@@</g>
+    <!-- the sun, beyond the planet's shoulder -->
+    <g class="sunlight" transform="translate(232 128)">
+      <g class="spin"><g fill="url(#ray)" opacity="0.5">@@RAYS@@</g></g>
+      <g class="spin back"><g fill="url(#ray)" opacity="0.35" transform="rotate(20)">@@RAYS2@@</g></g>
+      <circle r="150" fill="url(#sun)"/><circle r="30" fill="#fffdf2"/>
+    </g>
+    <!-- the planet: Earth at night. The logo's arc is its sunlit edge. -->
+    <g class="planet" transform="translate(720 335)">
+      <circle r="312" fill="url(#air)"/>
+      <circle r="266" fill="url(#night)"/>
+      <g clip-path="url(#face)">
+        <g fill="#5fd27e" opacity="0.045"><rect x="-250" y="-150" width="210" height="34" rx="17"/><rect x="-60" y="-96" width="290" height="34" rx="17"/><rect x="-230" y="30" width="230" height="34" rx="17"/><rect x="-20" y="90" width="230" height="34" rx="17"/><rect x="-160" y="150" width="210" height="34" rx="17"/></g>
+        <g fill="#ffe9a8">@@CITY@@</g>
+      </g>
+    </g>
+    <!-- what flies past: the station, the Moon, and Orbiter 8s on their way round -->
+    <g class="traffic" transform="translate(720 335)">
+      <path d="M-560 96 C -300 250, 300 250, 560 96" fill="none" stroke="#b9a0ff" stroke-width="5" opacity="0.08"/>
+      <path d="M-560 96 C -300 250, 300 250, 560 96" fill="none" stroke="#e2d8ff" stroke-width="1.2" stroke-dasharray="5 9" opacity="0.5"/>
+      <g transform="translate(372 -118)"><g class="spin" style="animation-duration:90s"><g transform="scale(0.62)">
+        <circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.2 3.2"/><circle r="21" fill="#f4eefc"/><circle r="12.5" fill="#1b1531"/>
+        <path d="M-8.4 -8.4 L8.4 8.4 M-8.4 8.4 L8.4 -8.4" stroke="#f4eefc" stroke-width="4.2" stroke-linecap="round"/></g></g></g>
+      <circle cx="-446" cy="-84" r="11" fill="url(#moon)"/>
+      <g><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" begin="-9s"><mpath href="#lane"/></animateMotion><g transform="rotate(90)"><path d="M0 22 l-3 34 h6z" fill="#b9a0ff" opacity="0.35"/><image href="@@SHIP@@" x="-17" y="-13" width="34" height="26"/></g></g>
+      <g><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" begin="-31s"><mpath href="#lane"/></animateMotion><g transform="rotate(90)"><path d="M0 18 l-2.500 28 h5z" fill="#b9a0ff" opacity="0.35"/><image href="@@SHIP@@" x="-13" y="-10" width="26" height="20"/></g></g>
+    </g>
+  </svg>
+
+  <div class="logo" role="img" aria-label="Orbiter 8"><i class="arc"></i><i class="word"></i><span class="pass"></span></div>
+
+  <div class="chrome">
+    <div class="fr pillbar"><span class="ok"></span><b>Local Dev Chain</b><code>0x7099…79c8</code><span>#1,204</span></div>
+    <div class="tools">@@TOOL_SETTINGS@@@@TOOL_NETWORK@@</div>
+    <span class="version">Version 3.2.1</span>
+    <span class="galaxy-line">1 pilot · 1 star system charted</span>
+  </div>
+
+  <div class="you">
+    <div class="fr co"><i class="edge"></i>
+      <span class="her"><img src="@@MINERVA@@" alt=""></span>
+      <span class="says" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
+      <span class="says" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
+      <span class="says" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
+      <span class="key" data-s="ship named">@@I_KEY@@No session</span>
+    </div>
+    <div class="rowy">
+      <!-- a ship: its card, dealt face up -->
+      <div class="fr pcard deal" data-s="ship"><i class="glint" style="right:14px;top:1px">@@G@@</i><i class="glint g2" style="left:22px;bottom:0">@@G@@</i><i class="edge"></i><i class="jewel"></i><i class="edge b"></i>
+        <b class="badge">★</b>
+        <div class="banner"><span>Hauler</span><span class="fact" title="Ship number">1</span><i class="sheen late"></i></div>
+        <div class="art"><svg viewBox="0 0 202 118" preserveAspectRatio="xMidYMid slice">
+          <defs><radialGradient id="sky2" cx="70%" cy="20%" r="100%"><stop offset="0" stop-color="#4a2a9a"/><stop offset="0.5" stop-color="#22124f"/><stop offset="1" stop-color="#0a0718"/></radialGradient>
+          <linearGradient id="burn" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9a0ff" stop-opacity="0"/><stop offset="1" stop-color="#e2d8ff" stop-opacity="0.7"/></linearGradient></defs>
+          <rect width="202" height="118" fill="url(#sky2)"/>
+          <g fill="#fff"><circle cx="18" cy="16" r="0.8"/><circle cx="52" cy="96" r="0.7" opacity="0.7"/><circle cx="176" cy="22" r="0.9"/><circle cx="188" cy="88" r="0.6" opacity="0.7"/><circle cx="120" cy="10" r="0.6"/><circle cx="30" cy="60" r="0.5" opacity="0.6"/><circle cx="150" cy="104" r="0.7"/></g>
+          <g transform="translate(108 58) rotate(-28)">
+            <rect x="-92" y="-10" width="70" height="4" rx="2" fill="url(#burn)"/><rect x="-92" y="6" width="70" height="4" rx="2" fill="url(#burn)"/><rect x="-104" y="-2" width="82" height="4" rx="2" fill="url(#burn)"/>
+            <circle r="42" fill="#ccff00" opacity="0.07"/><circle r="42" fill="none" stroke="#ccff00" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.8"/>
+            <g transform="rotate(90)"><image href="@@SHIP@@" x="-34" y="-26" width="68" height="52"/></g>
+          </g></svg><i class="foil"></i></div>
+        <div class="typeline"><span class="cap">Starship · Orbiter 8</span><span class="mine">Yours</span></div>
+        <div class="well"><dl><dt>Captain</dt><dd>Trader1</dd><dt>Holds</dt><dd>5 of 7 used</dd><dt>Carrying</dt><dd><b style="color:#74cf84">ORG</b> 5</dd><dt>At</dt><dd>Sol</dd></dl></div>
+        <div class="foot"><span>SHIP · No. 1</span><span>ORBITER 8</span></div>
+      </div>
+      <!-- a name, no ship: where its card will go -->
+      <div class="slot deal" data-s="named"><img src="@@SHIP@@" alt=""><b>No ship yet</b><small>Yours is waiting at the end of your story.</small></div>
+      <!-- nobody: a card face down -->
+      <div class="fr cback deal" data-s="new"><span class="pat"></span><span class="seal"><img src="@@MINERVA@@" alt=""></span><span class="q">Your ship</span></div>
+
+      <div class="fr who2"><i class="edge"></i>
+        <div class="hd" data-s="ship named"><span class="med" style="--c:#ccff00">@@I_PERSON@@</span><span><span class="cap" style="--c:#ebff99">Pilot</span><b>Trader1</b></span></div>
+        <div class="hd" data-s="new"><span class="med">@@I_PERSON@@</span><span><span class="cap">New pilot</span><b>No name on file</b></span></div>
+
+        <div class="pair" data-s="ship">
+          <div class="fr tile" style="--c:#ccff00"><span class="med" style="--c:#ccff00">@@I_GEM@@</span><span class="words"><span class="cap" style="--c:#ebff99">Credits</span><b class="lit" style="--c:#ccff00">545¢</b></span></div>
+          <div class="fr tile"><span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M3 15c4 2 14 0 18-6"/></svg></span><span class="words"><span class="cap">Planets</span><b>None yet</b></span></div>
+        </div>
+        <div class="well" data-s="ship"><dl><dt>Last seen</dt><dd>Docked at the I.S.S., Earth</dd><dt>Standing</dt><dd>1st of 1 pilot</dd></dl></div>
+
+        <div class="steps" data-s="named"><span class="done"><i></i>Name filed with Minerva</span><span class="next"><i></i>Take your ship</span><span><i></i>Make your first jump</span></div>
+        <div class="steps" data-s="new"><span class="next"><i></i>File your name with Minerva</span><span><i></i>Take your ship</span><span><i></i>Make your first jump</span></div>
+
+        <span class="grow"></span>
+        <div class="caps"><i class="jewel l"></i><i class="jewel r"></i>
+          <div class="main"><i class="sheen"></i>
+            <span data-s="ship">Launch<small>Back to the I.S.S.</small></span>
+            <span data-s="named">Continue your story<small>From where you left it</small></span>
+            <span data-s="new">Begin<small>A short story, then the galaxy</small></span></div>
+        </div>
+        <p class="alt" data-s="new">Flown before? <u>Connect your wallet</u></p>
+      </div>
+    </div>
+  </div>
+</div></div>
+<div class="ctl"><span>Show:</span>
+  <button data-set="ship" class="on">A returning pilot with a ship</button><button data-set="named">A name, no ship</button><button data-set="new">A first visit</button><button id="replay">Replay the way in</button></div>
+<script>
+const screen = document.getElementById('title')
+function fit() {
+  const scale = Math.min(1, (window.innerWidth - 32) / 1440)
+  const box = document.querySelector('.fitd')
+  box.style.width = 1440 * scale + 'px'
+  box.style.height = 900 * scale + 'px'
+  screen.style.transform = scale < 1 ? 'scale(' + scale + ')' : ''
+}
+fit()
+addEventListener('resize', fit)
+function replay() { screen.classList.remove('play'); void screen.offsetWidth; screen.classList.add('play') }
+function show(state) {
+  screen.classList.remove('s-ship', 's-named', 's-new'); screen.classList.add('s-' + state)
+  for (const b of document.querySelectorAll('[data-set]')) b.classList.toggle('on', b.dataset.set === state)
+}
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { show(b.dataset.set); replay() }
+document.getElementById('replay').onclick = replay
+window.__show = show
+</script>
+</body>
+</html>

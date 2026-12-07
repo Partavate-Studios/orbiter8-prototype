@@ -1188,6 +1188,16 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
+- **The title screen, redesigned** (mock, 2026-12-06: `docs/mockups/shine/title.png`, `title-named.png`,
+  `title-new.png`, live in `title.html`; notes in that folder's README). The logo becomes the planet (its
+  arc is Earth's sunlit edge) in place of the dark band; under it the screen shows who it found: Minerva's
+  line, a card (your ship face up, an empty place, or a card face down) and a block about you, with one
+  button ("Launch", "Continue your story", "Begin"). A 3.5 s way in. Guesses: the button words, the three
+  steps, the standing line. Not drawn: the phone, and the "still looking for you" state. Koda also
+  pointed at Enterprise Circuit's station-window scene to borrow from; where it is is in the README.
+- **The particle trail covers a planet's whole family** (Koda, 2026-12-06; noted in the style guide's
+  section 11, not built): the planet, its moons and its stations each leave dots, whichever part is
+  selected, and a dot starts smaller than its body.
 - **The style guide** (`docs/style-guide.md`, 2026-12-06): the lit glass look as a design language:
   eleven principles, the corners, the frame, controls and their states, the card as a collectible,
   icons, motion, Minerva, and what's cheap to draw. Its section 15 lists the eight things it would

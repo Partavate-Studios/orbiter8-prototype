@@ -254,10 +254,19 @@ A green dot above a body is as today (something there is yours or open to you).
 - **Orbit lines** glow by being drawn twice: the line, and a wider one under it at 10–14% opacity.
 - **The selection ring** is today's dashed ring, lit the same way, with four small jewels on it.
 - **You** are yellow: a dashed yellow ring round your ship, a soft yellow disc under it.
-- **A trail** follows the selected object: about once a second it leaves a dot where it is; the dot
-  stays put on the map and shrinks to nothing over 8 seconds, then is removed. So the selected thing
-  always shows where it has been. (Koda's earlier effect, brought back.) Dots are the selection's
-  color, at most 4 px, at most 8 alive at once.
+- **A particle trail** follows the selection: about once a second each body in it leaves a dot where
+  it is; the dot stays put on the map and shrinks to nothing over 8 seconds, then is removed. So the
+  selection always shows where it has been. (Koda's earlier effect, brought back; he called it a
+  particle effect, and "particle trail" is the usual name: each dot is a particle with a lifetime, and
+  the body is its emitter. Trails drawn as a line are "ribbon trails"; map people say "breadcrumbs".)
+  - **A planet's selection is the whole planet** (Koda, 2026-12-06): the planet and everything attached
+    to it (moons, stations) each leave their own trail. Selecting a station selects that part of the
+    planet, so the same family leaves dots; the moons and stations draw loops round the planet's path.
+  - **A dot starts smaller than its body**, not at the body's size: Koda tried full size and smaller
+    "looked a little better". Proposed: about 60% of the body's width (to tune by eye), in the
+    selection's color.
+  - At most 8 dots alive per body. A ship or a star leaves one trail.
+  - Not built: the mock (`mockups/shine/desktop.html`) trails only the station, in fixed white dots.
 - **Glints:** a handful of four-point stars in the sky twinkle slowly. No more than six in view.
 
 ## 12. Motion
@@ -270,7 +279,7 @@ A green dot above a body is as today (something there is yours or open to you).
 | **Foil** | The card's picture | A wide, faint band of blue and violet drifts across in 9 s, then rests. |
 | **Hover shine** | Any control under the pointer | One pass in 0.7 s; not again until the pointer leaves and returns. |
 | **Twinkle** | Glints | Grows, turns 18° and fades over 3–5 s, each on its own clock. |
-| **Trail** | The selected object | A dot a second, each shrinking for 8 s. |
+| **Particle trail** | The selection: a planet with its moons and stations, or a ship | A dot a second from each body, each shrinking for 8 s from a little under the body's size. |
 | **Edge run** | A frame Minerva is working in | The edge light travels round the border, one lap in 1.6 s, until she's done. |
 
 Rules:
@@ -309,7 +318,8 @@ The look is built from what a browser draws once and then only moves.
 | `filter: drop-shadow` on a few small, still things (lit corners, glints) | Any `filter` on something that moves or is large |
 | `mask` with plain gradients (the lit corners) | Patterns under skews; many layers fading at once (the freezing scene's lesson, `review.md`) |
 
-Budgets: at most 8 trail dots; at most 6 glints in the sky and 2 per frame; one sheen at a time. Measure
+Budgets: at most 8 trail dots per body (a planet with a station and three moons is 40; if that's too
+many on a phone, leave dots less often before dropping bodies); at most 6 glints in the sky and 2 per frame; one sheen at a time. Measure
 on a phone before each release: the harness's traces (`orbiter-client/dev/harness/README.md`), and the
 phones where the freezing scene glitched.
 
@@ -347,5 +357,7 @@ Each step gets a mockup first where it changes a screen Koda made, and a check a
 - A star's card: how plain? It has a keeper, not an owner.
 - Where a second pilot's ship card goes when you're comparing (today: one card at a time).
 - The trail on a phone: worth the dots on a small screen?
+- The trail's starting size (about 60% of the body proposed), and whether moons' dots should be fainter
+  than the planet's so the planet's path stays the clearest.
 - Whether the foil on a card should be rarer for common things and richer for rare ones (a collector's
   touch that would need a notion of rarity).
