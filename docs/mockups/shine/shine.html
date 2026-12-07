@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8 shine study</title>
+<link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* A mock, not game code (docs/mockups/shine/README.md). Every glow here is a gradient or a box-shadow on
+   an HTML box, never an SVG filter; the only things that move are a few transforms and opacities. */
+:root {
+  --space: #130e24; --deep: #0b0916;
+  --s1: #1b1531; --s2: #251d40; --s3: #302651;
+  --text: #f1eefa; --text2: #bdb5d4; --text3: #9088aa;
+  --brand: #7b4fe6; --brand4: #8b5cf6; --lav: #b9a0ff;
+  --yellow: #ccff00; --yellow2: #ebff99; --pink: #e1177c;
+  --earth: #3d9bff;
+}
+* { box-sizing: border-box; }
+html { background: #07050f; }
+body { margin: 0; padding: 20px 16px 40px; background: #07050f; color: var(--text2); font: 14px/1.4 Ubuntu, 'Segoe UI', system-ui, sans-serif; }
+.intro { max-width: 820px; margin: 0 auto 18px; }
+.intro h1 { margin: 0 0 4px; color: var(--text); font-size: 20px; font-weight: 500; }
+.intro p { margin: 0; }
+.screens { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; color: var(--text3); font-size: 12.5px; text-align: center; }
+.fit { width: 390px; height: 844px; }
+.phone {
+  position: relative; width: 390px; height: 844px; overflow: hidden; transform-origin: 0 0;
+  color: var(--text);
+  background:
+    radial-gradient(58% 34% at 14% 30%, #4a22a055, transparent 72%),
+    radial-gradient(52% 30% at 92% 52%, #1f4bb040, transparent 72%),
+    radial-gradient(44% 26% at 66% 12%, #9a2a8a2e, transparent 72%),
+    radial-gradient(70% 40% at 40% 78%, #3a1d6e44, transparent 72%),
+    linear-gradient(#150f2a, #0b0916);
+}
+.world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tw { animation: twinkle 3.6s ease-in-out infinite; transform-origin: 0 0; }
+.t1 { animation-delay: -0.9s; } .t2 { animation-delay: -1.9s; animation-duration: 4.6s; } .t3 { animation-delay: -2.7s; animation-duration: 2.9s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(18deg); } }
+
+/* ── the frame: our soft corners, with the borrowed parts: a lit double border, brighter corners,
+      a light along the top edge, a jewel where the edge meets it, and a sheen across the glass ── */
+.fr {
+  --c: var(--lav); --r: 18px; --k: 22px;
+  position: absolute; border-radius: var(--r);
+  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2b), #130d27 55%, #0d0920);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 14px color-mix(in srgb, var(--c) 42%, transparent),
+    inset 0 0 0 1px #0a071880,
+    inset 0 0 20px color-mix(in srgb, var(--c) 16%, transparent);
+}
+.fr::before { /* the inner hairline */
+  content: ''; position: absolute; inset: 3px; border-radius: calc(var(--r) - 3px); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+}
+.fr::after { /* the corners, lit */
+  content: ''; position: absolute; inset: -2.5px; border-radius: calc(var(--r) + 1.5px); pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--c) 55%, #ffffff);
+  filter: drop-shadow(0 0 3px var(--c));
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+}
+.fr > * { position: relative; z-index: 1; }
+/* a light along an edge, and the jewel on it */
+.edge { position: absolute !important; left: 22%; right: 22%; top: -2px; height: 2px; z-index: 2 !important; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 40%, #fff) 50%, transparent); }
+.edge.b { top: auto; bottom: -2px; }
+.jewel { position: absolute !important; left: 50%; top: -5px; width: 8px; height: 8px; z-index: 3 !important; pointer-events: none;
+  transform: translateX(-50%) rotate(45deg); border-radius: 1.5px;
+  background: linear-gradient(135deg, #ffffff, color-mix(in srgb, var(--c) 60%, #fff));
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 80%, transparent); }
+.jewel.b { top: auto; bottom: -5px; }
+.jewel.l { left: -1px; top: 50%; transform: translate(-50%, -50%) rotate(45deg); }
+.jewel.r { left: auto; right: -1px; top: 50%; transform: translate(50%, -50%) rotate(45deg); }
+
+/* a four-point star that twinkles on a corner */
+.glint { position: absolute !important; z-index: 4 !important; width: 22px; height: 22px; margin: -11px; pointer-events: none; filter: drop-shadow(0 0 4px var(--c)); }
+.glint svg { width: 100%; height: 100%; animation: twinkle 3.8s ease-in-out infinite; transform-origin: 50% 50%; }
+.glint.g2 svg { animation-delay: -1.7s; animation-duration: 4.7s; }
+/* a round gem that holds an icon */
+.med {
+  --c: var(--lav); flex: none; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--c) 80%, #fff);
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 62%, #1b1531), #140e2a 78%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.med::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 34%, transparent); }
+.med svg, .med img { width: 58%; height: 58%; }
+svg.ic { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.cap { color: var(--c, var(--lav)); font-size: 9.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+.lit { text-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--lav)) 70%, transparent); }
+
+/* ── the pilot's plate, as one bar of readouts with lit dividers ── */
+.plate { left: 8px; right: 8px; top: 8px; height: 60px; --c: var(--brand4); display: flex; align-items: center; padding: 0 12px 0 10px; gap: 10px; }
+.plate .who { flex: 1; min-width: 0; }
+.plate .who b { display: block; font-size: 16px; font-weight: 500; line-height: 1.15; }
+.plate .who small { color: var(--text2); font-size: 11.5px; }
+.cell { display: flex; align-items: center; gap: 7px; padding-left: 11px; height: 38px; position: relative; }
+.cell::before { content: ''; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1.5px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 70%, #fff), transparent); }
+.cell b { display: block; font-size: 16px; font-weight: 500; line-height: 1.1; }
+.pips { display: flex; gap: 2.5px; margin-top: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 2px; background: #74cf84; box-shadow: 0 0 5px #74cf84aa; }
+.pips i.e { background: #2a2145; box-shadow: inset 0 0 0 1px #5a4c8c; }
+.gem { width: 20px; height: 20px; }
+
+/* ── Minerva ── */
+.minerva { left: 8px; top: 78px; width: 108px; height: 46px; --r: 23px; --k: 17px; display: flex; align-items: center; padding: 0 12px 0 8px; gap: 8px; }
+.minerva img { width: 48px; height: 48px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
+.minerva .bar { width: 1.5px; height: 26px; background: linear-gradient(180deg, transparent, var(--lav), transparent); }
+.minerva svg { width: 18px; height: 18px; stroke: var(--text2); }
+
+/* ── the star system ── */
+.system { right: 8px; top: 78px; width: 150px; height: 160px; padding: 8px 10px; }
+.system .name { text-align: right; line-height: 1.1; }
+.system .name b { display: block; font-size: 19px; font-weight: 500; }
+.system .map { position: absolute; left: 9px; bottom: 20px; width: 94px; height: 94px; border-radius: 10px; border: 1px solid #5a4c8c;
+  background: radial-gradient(circle, #24184a, #0d0920 75%); box-shadow: inset 0 0 12px #000a; }
+.system .rail { position: absolute; right: 9px; bottom: 20px; width: 28px; height: 94px; border-radius: 14px; border: 1px solid #5a4c8c; background: #0d0920;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; color: #fff; font-size: 17px; line-height: 1; }
+.system .rail i { position: absolute; left: 4px; right: 4px; top: 36px; height: 10px; border-radius: 5px; background: linear-gradient(#fff, #cdbfff); box-shadow: 0 0 8px #b9a0ff; }
+.system .chev { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; color: var(--text2); font-size: 10px; }
+
+/* ── the strip of bodies ── */
+.strip { left: 8px; right: 8px; top: 462px; height: 38px; --r: 19px; --k: 15px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px; }
+.strip .arrow { color: var(--text2); font-size: 15px; }
+.body { position: relative; width: 17px; height: 17px; border-radius: 50%; }
+.body.sel::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 8px var(--earth), inset 0 0 6px var(--earth); }
+.body .dot { position: absolute; left: 50%; top: -9px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 5px #74cf84; }
+.strip .list { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; border: 1px solid #5a4c8c; background: #0d0920; }
+.strip .list svg { width: 14px; height: 14px; }
+
+/* ── the card ── */
+.card { left: 8px; right: 8px; top: 510px; height: 252px; --c: var(--earth); --r: 20px; --k: 30px; padding: 9px 10px 10px; }
+.tabs { display: flex; height: 26px; border-radius: 13px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 70%, #fff);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent); font-size: 14px; font-weight: 700; }
+.tabs span { flex: 1; display: grid; place-items: center; color: #cfe6ff; background: #17305c; }
+.tabs span.on { flex: 1.5; color: #081a33; position: relative; overflow: hidden;
+  background: linear-gradient(180deg, #bfe0ff, #5fb0ff 45%, #2f7fd9); }
+.pair { display: flex; gap: 8px; margin-top: 9px; }
+.tile { --c: var(--lav); --r: 14px; --k: 16px; position: relative !important; flex: 1; height: 54px; display: flex; align-items: center; gap: 9px; padding: 0 8px 0 9px; }
+.tile .med { width: 36px; height: 36px; }
+.tile .words { flex: 1; min-width: 0; line-height: 1.2; }
+.tile .words b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.tile .go { color: var(--c); font-size: 17px; }
+.rowc { display: flex; gap: 8px; margin-top: 9px; height: 136px; }
+.drawer { flex: none; width: 44px; display: flex; flex-direction: column; justify-content: space-between; }
+.pill { display: grid; place-items: center; width: 44px; height: 38px; border-radius: 12px; border: 1px solid #4a3f75; background: #120c26; }
+.pill.on { border: 1.5px solid #cfe6ff; box-shadow: 0 0 9px var(--earth), inset 0 0 8px #3d9bff66; background: #142445; }
+.pill i { width: 20px; height: 20px; border-radius: 50%; }
+.face { flex: 1; min-width: 0; border-radius: 12px; border: 1px solid #3f3566; background: linear-gradient(180deg, #100b22, #0b0819); padding: 6px 9px 4px; font-size: 10.5px; line-height: 1.3; }
+.face .hd { display: flex; justify-content: space-between; padding-bottom: 3px; border-bottom: 1px solid #ffffff22; }
+.face dl { margin: 3px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+.face dt { color: var(--text3); }
+.face dd { margin: 0; text-align: right; font-weight: 700; }
+.codes { letter-spacing: 1.5px; }
+.prices { margin-top: 4px; padding-top: 4px; border-top: 1px solid #ffffff14; display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; font-size: 9.5px; line-height: 1.32; }
+.prices span { display: flex; justify-content: space-between; }
+.prices b { font-weight: 700; }
+.side { flex: none; width: 116px; display: flex; flex-direction: column; gap: 8px; }
+.side .tile { flex: none; height: 46px; }
+.side .tile .med { width: 30px; height: 30px; }
+.here { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px; border: 1px solid #ccff0066; background: #ccff0010; color: var(--yellow2); font-size: 10.5px; line-height: 1.2;
+  box-shadow: 0 0 10px #ccff0022; }
+.here i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 7px var(--yellow); }
+.badge { position: absolute !important; right: -7px; top: -9px; z-index: 4 !important; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: #1b1531; font-size: 12px;
+  box-shadow: 0 0 10px #ccff00aa; }
+
+/* ── the dock ── */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px;
+  background: linear-gradient(180deg, #1a1236ee, #0d0920); border-top: 1.5px solid #8b5cf6aa; box-shadow: 0 -6px 18px #7b4fe633; }
+.dock .edge { --c: var(--lav); left: 30%; right: 30%; }
+.dock .jewel { --c: var(--lav); }
+.dock a { display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--text2); font-size: 11px; position: relative; }
+.dock .med { width: 42px; height: 42px; }
+.count { position: absolute; left: 30px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font-size: 10px; color: #fff;
+  background: #251d40; border: 1px solid var(--lav); box-shadow: 0 0 6px #b9a0ff88; }
+
+/* ── the main action: still our purple pill, now lit, with a sheen that crosses it now and then ── */
+.main { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; border-radius: 25px; overflow: hidden;
+  border: 1.5px solid #e2d8ff; color: #fff; font-size: 17px; font-weight: 700;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow: 0 0 18px #8b5cf6aa, 0 0 0 1px #0a0718, inset 0 1px 0 #ffffffaa, inset 0 -8px 14px #3a1f9088; }
+.main small { display: block; color: #e6dcf5; font-size: 11px; font-weight: 400; }
+.main .gain { color: var(--yellow2); }
+.sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 46px; transform: translateX(-80px) skewX(-22deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ffffff55, transparent); animation: sheen 5.5s ease-in-out infinite; }
+.sheen.late { animation-delay: -2.4s; }
+@keyframes sheen { 0%, 62% { transform: translateX(-80px) skewX(-22deg); } 100% { transform: translateX(430px) skewX(-22deg); } }
+.caps { position: relative; margin: 0 14px; }
+.caps .jewel { --c: #c9b8ff; }
+
+/* ── the menu: Port of Trade ── */
+.dim { position: absolute; inset: 0; background: #07050fb0; }
+.sheet { left: 8px; right: 8px; top: 78px; bottom: 64px; --r: 22px; --k: 30px; padding: 12px 12px 10px; }
+.sheet .head { display: flex; align-items: center; gap: 11px; }
+.sheet .head .nm { display: block; font-size: 22px; font-weight: 500; line-height: 1.1; }
+.sheet .head small { color: var(--text2); font-size: 12px; }
+.sheet .pair { margin-top: 12px; }
+.sheet .tile { height: 56px; }
+.sheet .tile b { font-size: 17px; }
+.goods { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+.good { --g: #a9b3c1; display: grid; grid-template-columns: 26px 34px 1fr auto 22px; align-items: center; column-gap: 7px; height: 58px; padding: 0 9px 14px; position: relative;
+  border-radius: 12px; border: 1px solid #3f3566; background: linear-gradient(180deg, #1c1535, #130d27); font-size: 13px; }
+.good.on { border-color: color-mix(in srgb, var(--g) 70%, #fff); box-shadow: 0 0 10px color-mix(in srgb, var(--g) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--g) 16%, transparent); }
+.good .gm { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--g);
+  background: radial-gradient(circle at 34% 26%, #ffffff77 0 8%, #fff0 36%), radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--g) 70%, #1b1531), #140e2a 80%);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--g) 60%, transparent); }
+.good .code { color: var(--g); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; }
+.good .deal { color: var(--text2); font-size: 11.5px; white-space: nowrap; }
+.good .deal b { color: var(--text); font-weight: 500; }
+.good .held { text-align: right; font-weight: 700; }
+.track { position: absolute; left: 44px; right: 40px; bottom: 11px; height: 5px; border-radius: 3px; background: #0b0819; box-shadow: inset 0 0 0 1px #4a3f75; }
+.track u { position: absolute; left: 50%; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand), var(--lav)); box-shadow: 0 0 8px var(--brand4); }
+.track i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; transform: rotate(45deg); border-radius: 2px; background: #fff; box-shadow: 0 0 8px 1px var(--lav); }
+.track i.rest { left: 50%; background: #6d629a; box-shadow: none; }
+.sheet .caps { margin-top: 14px; }
+.after { margin: 12px 0 0; text-align: center; color: var(--text2); font-size: 12px; }
+.after b { color: var(--text); font-weight: 500; }
+.close { position: absolute; left: 50%; bottom: 12px; width: 150px; height: 40px; margin-left: -75px; border-radius: 12px; display: grid; place-items: center;
+  border: 1.5px solid #8f84c4; background: linear-gradient(180deg, #2a2150, #1b1531); box-shadow: 0 0 12px #7b4fe655; }
+.close svg { width: 26px; height: 14px; stroke-width: 3; }
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>Orbiter 8, with more shine</h1>
+  <p>A mock, not the game. Two phone screens: the HUD with a station selected, and its Port of Trade menu. Same layout, colors and art as today; the frames, buttons and icons are relit.</p>
+</div>
+
+<div class="screens">
+
+<!-- ═════════════ the HUD ═════════════ -->
+<figure>
+<div class="fit"><div class="phone" id="hud">
+  <svg class="world" viewBox="0 0 390 844" aria-hidden="true">
+    <defs>
+      <radialGradient id="earth" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="#c9f1ff"/><stop offset="0.35" stop-color="#3d9bff"/><stop offset="0.8" stop-color="#1a2a6e"/><stop offset="1" stop-color="#0d1440"/></radialGradient>
+      <radialGradient id="halo"><stop offset="0.55" stop-color="#3d9bff" stop-opacity="0.5"/><stop offset="0.75" stop-color="#3d9bff" stop-opacity="0.14"/><stop offset="1" stop-color="#3d9bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="moon" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#cdbfff"/><stop offset="1" stop-color="#5a4c8c"/></radialGradient>
+      <radialGradient id="ring"><stop offset="0.7" stop-color="#b9a0ff" stop-opacity="0"/><stop offset="0.93" stop-color="#b9a0ff" stop-opacity="0.2"/><stop offset="1" stop-color="#b9a0ff" stop-opacity="0"/></radialGradient>
+      <clipPath id="disc"><circle r="48"/></clipPath>
+    </defs>
+    <circle cx="88.4" cy="812.2" r="0.6" fill="#ffffff" opacity="0.71"/><circle cx="33.2" cy="208.8" r="1.2" fill="#ffffff" opacity="0.51"/><circle cx="11.8" cy="411.4" r="0.9" fill="#b9a0ff" opacity="0.62"/><circle cx="350.0" cy="339.9" r="0.9" fill="#ffffff" opacity="0.74"/><circle cx="273.5" cy="439.0" r="0.9" fill="#b9a0ff" opacity="0.72"/><circle cx="258.6" cy="82.0" r="0.5" fill="#b9a0ff" opacity="0.65"/><circle cx="147.1" cy="557.8" r="0.7" fill="#ffffff" opacity="0.70"/><circle cx="194.1" cy="548.4" r="0.6" fill="#9db4ff" opacity="0.78"/><circle cx="236.6" cy="455.5" r="0.5" fill="#b9a0ff" opacity="0.71"/><circle cx="57.8" cy="726.1" r="0.9" fill="#9db4ff" opacity="0.82"/><circle cx="111.4" cy="301.1" r="0.9" fill="#ffffff" opacity="0.35"/><circle cx="234.5" cy="448.8" r="0.7" fill="#d9ccff" opacity="0.87"/><circle cx="329.0" cy="425.1" r="0.6" fill="#d9ccff" opacity="0.35"/><circle cx="206.2" cy="430.3" r="0.5" fill="#9db4ff" opacity="0.84"/><circle cx="212.5" cy="290.5" r="0.5" fill="#d9ccff" opacity="0.47"/><circle cx="104.1" cy="357.4" r="0.9" fill="#d9ccff" opacity="0.79"/><circle cx="347.7" cy="147.9" r="0.9" fill="#ffffff" opacity="0.36"/><circle cx="258.6" cy="822.8" r="0.6" fill="#ffffff" opacity="0.45"/><circle cx="5.2" cy="645.1" r="0.7" fill="#ffffff" opacity="0.62"/><circle cx="353.0" cy="117.3" r="1.2" fill="#b9a0ff" opacity="0.51"/><circle cx="31.3" cy="59.1" r="0.5" fill="#ffffff" opacity="0.31"/><circle cx="41.5" cy="439.7" r="0.7" fill="#ffffff" opacity="0.78"/><circle cx="196.9" cy="597.7" r="1.2" fill="#ffffff" opacity="0.37"/><circle cx="355.9" cy="287.6" r="1.2" fill="#ffffff" opacity="0.73"/><circle cx="137.1" cy="814.4" r="0.5" fill="#b9a0ff" opacity="0.39"/><circle cx="341.3" cy="28.0" r="1.2" fill="#ffffff" opacity="0.37"/><circle cx="378.2" cy="372.6" r="0.5" fill="#ffffff" opacity="0.64"/><circle cx="193.9" cy="399.4" r="0.6" fill="#b9a0ff" opacity="0.33"/><circle cx="226.5" cy="382.1" r="0.6" fill="#b9a0ff" opacity="0.58"/><circle cx="35.3" cy="783.7" r="1.2" fill="#b9a0ff" opacity="0.78"/><circle cx="177.6" cy="43.0" r="0.5" fill="#b9a0ff" opacity="0.32"/><circle cx="82.4" cy="3.9" r="1.2" fill="#9db4ff" opacity="0.84"/><circle cx="255.5" cy="699.9" r="1.2" fill="#ffffff" opacity="0.89"/><circle cx="292.1" cy="506.6" r="1.2" fill="#ffffff" opacity="0.58"/><circle cx="126.4" cy="324.2" r="1.2" fill="#ffffff" opacity="0.25"/><circle cx="239.1" cy="767.1" r="0.7" fill="#b9a0ff" opacity="0.40"/><circle cx="115.6" cy="462.0" r="0.7" fill="#d9ccff" opacity="0.59"/><circle cx="243.8" cy="807.8" r="0.7" fill="#ffffff" opacity="0.38"/><circle cx="144.3" cy="809.0" r="0.7" fill="#ffffff" opacity="0.44"/><circle cx="239.1" cy="711.2" r="1.2" fill="#d9ccff" opacity="0.78"/><circle cx="235.9" cy="305.7" r="0.9" fill="#ffffff" opacity="0.57"/><circle cx="206.3" cy="707.4" r="0.7" fill="#ffffff" opacity="0.29"/><circle cx="285.9" cy="228.6" r="0.9" fill="#ffffff" opacity="0.66"/><circle cx="321.7" cy="832.8" r="0.7" fill="#9db4ff" opacity="0.42"/><circle cx="388.2" cy="533.6" r="0.6" fill="#d9ccff" opacity="0.41"/><circle cx="96.7" cy="426.0" r="0.9" fill="#ffffff" opacity="0.40"/><circle cx="316.3" cy="443.3" r="0.6" fill="#d9ccff" opacity="0.57"/><circle cx="41.2" cy="94.2" r="0.5" fill="#ffffff" opacity="0.76"/><circle cx="387.3" cy="776.9" r="0.6" fill="#ffffff" opacity="0.65"/><circle cx="267.2" cy="73.5" r="0.9" fill="#b9a0ff" opacity="0.81"/><circle cx="353.1" cy="781.0" r="0.5" fill="#ffffff" opacity="0.64"/><circle cx="337.4" cy="550.9" r="0.7" fill="#ffffff" opacity="0.79"/><circle cx="32.7" cy="115.9" r="0.7" fill="#ffffff" opacity="0.78"/><circle cx="282.6" cy="506.2" r="0.7" fill="#ffffff" opacity="0.44"/><circle cx="139.4" cy="275.8" r="1.2" fill="#ffffff" opacity="0.85"/><circle cx="237.7" cy="366.8" r="0.6" fill="#d9ccff" opacity="0.83"/><circle cx="58.0" cy="614.3" r="0.5" fill="#ffffff" opacity="0.60"/><circle cx="32.0" cy="780.7" r="0.7" fill="#ffffff" opacity="0.32"/><circle cx="19.8" cy="469.1" r="0.6" fill="#ffffff" opacity="0.61"/><circle cx="127.4" cy="744.3" r="1.2" fill="#b9a0ff" opacity="0.32"/><circle cx="280.1" cy="70.0" r="0.6" fill="#ffffff" opacity="0.40"/><circle cx="85.0" cy="146.8" r="0.6" fill="#b9a0ff" opacity="0.29"/><circle cx="346.1" cy="494.2" r="1.2" fill="#d9ccff" opacity="0.52"/><circle cx="365.2" cy="488.1" r="0.7" fill="#9db4ff" opacity="0.89"/><circle cx="191.0" cy="309.4" r="1.2" fill="#ffffff" opacity="0.45"/><circle cx="265.3" cy="401.6" r="0.6" fill="#d9ccff" opacity="0.57"/><circle cx="378.9" cy="450.4" r="1.2" fill="#d9ccff" opacity="0.77"/><circle cx="221.7" cy="329.7" r="0.6" fill="#b9a0ff" opacity="0.67"/><circle cx="48.5" cy="332.6" r="0.5" fill="#d9ccff" opacity="0.58"/><circle cx="115.5" cy="316.6" r="0.5" fill="#9db4ff" opacity="0.90"/><circle cx="323.8" cy="12.2" r="0.6" fill="#b9a0ff" opacity="0.63"/><circle cx="49.7" cy="814.0" r="0.9" fill="#9db4ff" opacity="0.66"/><circle cx="376.4" cy="91.2" r="1.2" fill="#ffffff" opacity="0.89"/><circle cx="279.1" cy="311.2" r="0.7" fill="#ffffff" opacity="0.87"/><circle cx="253.6" cy="402.3" r="0.6" fill="#ffffff" opacity="0.56"/><circle cx="224.8" cy="787.2" r="0.9" fill="#d9ccff" opacity="0.73"/><circle cx="261.4" cy="619.9" r="0.7" fill="#ffffff" opacity="0.27"/><circle cx="90.7" cy="304.3" r="0.7" fill="#b9a0ff" opacity="0.61"/><circle cx="117.7" cy="546.1" r="0.5" fill="#b9a0ff" opacity="0.73"/><circle cx="227.8" cy="220.1" r="0.7" fill="#d9ccff" opacity="0.51"/><circle cx="193.9" cy="554.1" r="0.5" fill="#b9a0ff" opacity="0.83"/><circle cx="171.1" cy="114.6" r="0.5" fill="#d9ccff" opacity="0.72"/><circle cx="260.1" cy="305.3" r="1.2" fill="#b9a0ff" opacity="0.38"/><circle cx="204.1" cy="498.0" r="0.6" fill="#9db4ff" opacity="0.79"/><circle cx="34.5" cy="669.4" r="0.7" fill="#ffffff" opacity="0.35"/><circle cx="156.3" cy="799.9" r="0.6" fill="#ffffff" opacity="0.26"/><circle cx="172.8" cy="699.7" r="0.7" fill="#d9ccff" opacity="0.27"/><circle cx="2.1" cy="14.0" r="0.6" fill="#9db4ff" opacity="0.45"/><circle cx="121.1" cy="37.3" r="0.6" fill="#d9ccff" opacity="0.46"/><circle cx="36.5" cy="197.9" r="0.5" fill="#ffffff" opacity="0.59"/><circle cx="79.0" cy="773.1" r="0.9" fill="#ffffff" opacity="0.53"/><circle cx="57.6" cy="123.2" r="0.7" fill="#9db4ff" opacity="0.53"/><circle cx="19.4" cy="345.9" r="0.6" fill="#ffffff" opacity="0.44"/><circle cx="300.2" cy="265.9" r="0.6" fill="#ffffff" opacity="0.29"/><circle cx="322.7" cy="261.0" r="0.7" fill="#9db4ff" opacity="0.43"/><circle cx="8.4" cy="670.7" r="0.6" fill="#ffffff" opacity="0.32"/><circle cx="301.0" cy="836.3" r="0.9" fill="#ffffff" opacity="0.72"/><circle cx="122.7" cy="551.6" r="0.5" fill="#b9a0ff" opacity="0.47"/><circle cx="197.4" cy="747.5" r="0.9" fill="#b9a0ff" opacity="0.82"/><circle cx="378.6" cy="521.2" r="1.2" fill="#ffffff" opacity="0.55"/><circle cx="86.3" cy="672.3" r="1.2" fill="#ffffff" opacity="0.61"/><circle cx="367.4" cy="359.3" r="1.2" fill="#ffffff" opacity="0.47"/><circle cx="50.1" cy="653.5" r="0.5" fill="#b9a0ff" opacity="0.46"/><circle cx="222.8" cy="557.8" r="1.2" fill="#b9a0ff" opacity="0.80"/><circle cx="359.5" cy="336.9" r="0.7" fill="#ffffff" opacity="0.33"/><circle cx="264.4" cy="780.6" r="0.9" fill="#b9a0ff" opacity="0.64"/><circle cx="190.1" cy="462.5" r="0.6" fill="#ffffff" opacity="0.74"/><circle cx="368.4" cy="512.5" r="1.2" fill="#d9ccff" opacity="0.49"/><circle cx="188.8" cy="490.1" r="1.2" fill="#ffffff" opacity="0.32"/><circle cx="389.5" cy="232.9" r="1.2" fill="#ffffff" opacity="0.38"/>
+    <g transform="translate(46 262)"><g class="tw t0"><circle r="4.5" fill="#b9a0ff" opacity="0.18"/><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" transform="scale(5)" fill="#ffffff"/></g></g><g transform="translate(352 420)"><g class="tw t1"><circle r="3.6" fill="#9db4ff" opacity="0.18"/><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" transform="scale(4)" fill="#ffffff"/></g></g><g transform="translate(282 268)"><g class="tw t2"><circle r="2.7" fill="#ffffff" opacity="0.18"/><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" transform="scale(3)" fill="#ffffff"/></g></g><g transform="translate(120 455)"><g class="tw t3"><circle r="3.15" fill="#d9ccff" opacity="0.18"/><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" transform="scale(3.5)" fill="#ffffff"/></g></g><g transform="translate(330 330)"><g class="tw t0"><circle r="2.25" fill="#ffffff" opacity="0.18"/><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" transform="scale(2.5)" fill="#ffffff"/></g></g>
+    <!-- Earth's own orbit, and the orbits round it -->
+    <path d="M-30 520 C 120 420, 250 250, 290 60" fill="none" stroke="#7fb4e6" stroke-width="5" opacity="0.1"/>
+    <path d="M-30 520 C 120 420, 250 250, 290 60" fill="none" stroke="#9fd0ff" stroke-width="1" opacity="0.55"/>
+    <g transform="translate(72 296)">
+      <circle r="150" fill="none" stroke="#b9a0ff" stroke-width="5" opacity="0.1"/>
+      <circle r="150" fill="none" stroke="#e2d8ff" stroke-width="1.6" stroke-dasharray="5 8" opacity="0.8"/>
+      <circle r="268" fill="none" stroke="#b9a0ff" stroke-width="0.8" stroke-dasharray="7 9" opacity="0.4"/>
+      <!-- Earth -->
+      <circle r="78" fill="url(#halo)"/>
+      <circle r="48" fill="url(#earth)"/>
+      <g clip-path="url(#disc)" fill="#5fd27e" opacity="0.72">
+        <rect x="-50" y="-22" width="52" height="9" rx="4.5"/><rect x="-14" y="-8" width="60" height="9" rx="4.5"/><rect x="-44" y="7" width="48" height="9" rx="4.5"/><rect x="-6" y="21" width="44" height="9" rx="4.5"/><rect x="-30" y="-36" width="40" height="8" rx="4"/>
+      </g>
+      <path d="M-34 -34 A48 48 0 0 1 20 -43.6" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.8" stroke-linecap="round"/>
+      <text y="74" text-anchor="middle" fill="#9088aa" font-size="15">Earth</text>
+      <circle cx="232" cy="-134" r="9" fill="url(#moon)"/><circle cx="232" cy="-134" r="14" fill="none" stroke="#cdbfff" stroke-width="3" opacity="0.14"/>
+    </g>
+    <!-- the station, selected: our dashed ring, lit, with four jewels on it -->
+    <g transform="translate(214 372)">
+      <circle r="76" fill="url(#ring)"/>
+      <circle r="66" fill="none" stroke="#b9a0ff" stroke-width="5" opacity="0.14"/>
+      <circle r="66" fill="none" stroke="#e2d8ff" stroke-width="1.5" stroke-dasharray="2.5 5"/>
+      <g fill="#ffffff"><path d="M0 -71 l4 5 l-4 5 l-4 -5z"/><path d="M0 61 l4 5 l-4 5 l-4 -5z"/><path d="M-71 0 l5 -4 l5 4 l-5 4z"/><path d="M61 0 l5 -4 l5 4 l-5 4z"/></g>
+      <g fill="#b9a0ff" opacity="0.45"><circle cy="-66" r="7"/><circle cy="66" r="7"/><circle cx="-66" r="7"/><circle cx="66" r="7"/></g>
+      <g transform="rotate(-12) scale(1.5)">
+        <circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.2 3.2"/>
+        <circle r="21" fill="#f4eefc"/>
+        <circle r="12.5" fill="#1b1531"/>
+        <path d="M-8.4 -8.4 L8.4 8.4 M-8.4 8.4 L8.4 -8.4" stroke="#f4eefc" stroke-width="4.2" stroke-linecap="round"/>
+        <g fill="#f4eefc"><rect x="24" y="-2.2" width="9" height="4.4" rx="2"/><rect x="31" y="-8" width="3.6" height="16" rx="1.8"/><rect x="34" y="-8" width="9" height="3.2" rx="1.6"/><rect x="34" y="4.8" width="9" height="3.2" rx="1.6"/></g>
+      </g>
+      <!-- you, docked -->
+      <g transform="translate(-44 50) rotate(28) scale(1.35)">
+        <circle r="17" fill="#ccff00" opacity="0.1"/><circle r="17" fill="none" stroke="#ccff00" stroke-width="1" stroke-dasharray="2 3" opacity="0.9"/>
+        <image href="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgd2lkdGg9IjQ2LjA1ODRtbSIgaGVpZ2h0PSIzNS40NzQ0bW0iIHZlcnNpb249IjEuMSIgc3R5bGU9InNoYXBlLXJlbmRlcmluZzpnZW9tZXRyaWNQcmVjaXNpb247IHRleHQtcmVuZGVyaW5nOmdlb21ldHJpY1ByZWNpc2lvbjsgaW1hZ2UtcmVuZGVyaW5nOm9wdGltaXplUXVhbGl0eTsgZmlsbC1ydWxlOmV2ZW5vZGQ7IGNsaXAtcnVsZTpldmVub2RkIg0Kdmlld0JveD0iMCAwIDQ2MDYgMzU0NyINCiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+DQogPGRlZnM+DQogIDxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+DQogICA8IVtDREFUQVsNCiAgICAuZmlsMCB7ZmlsbDp3aGl0ZX0NCiAgIF1dPg0KICA8L3N0eWxlPg0KIDwvZGVmcz4NCiA8ZyBpZD0iTGF5ZXJfeDAwMjBfMSI+DQogIDxwYXRoIGNsYXNzPSJmaWwwIiBkPSJNMjMwMyAwYzAsMCAwLDAgMCwwIDIzMywwIDQ0MywxMDIgNTk4LDI1OSAxNTEsMTUyIDI0OSwzNTUgMjQ5LDU4OCAwLDMzMiAwLDY2MyAwLDk5NWwwIDEwMGMxNzAsMzcgMzQwLDg0IDUxMCwxMzggMTIsLTEwOSA2MywtMjA0IDEzNywtMjc5IDg3LC04OCAyMDQsLTE0NiAzMzUsLTE0NiAwLDAgMCwwIDAsMCAxMzAsMCAyNDcsNTggMzM0LDE0NiA4NSw4NSAxNDAsMTk4IDE0MCwzMjggMCwxMTcgMCwyMzQgMCwzNTEgMCwxMTcgMCwyMzQgMCwzNTEgLTY3LDI3IC0xMzUsNTAgLTIwMiw2OGwxMiA3MmM0LDI3IDgsNTMgMTIsNzkgOSw1MSAxNywxMDEgMjUsMTUwIC01MywyNyAtMTA2LDUwIC0xNjEsNjIgLTUzLDEzIC0xMDcsMTcgLTE2MCwxNyAtNTQsMCAtMTA4LC00IC0xNjEsLTE3IC01NCwtMTIgLTEwNywtMzUgLTE2MSwtNjIgOCwtNDkgMTcsLTk5IDI1LC0xNTEgNCwtMjUgOCwtNTEgMTMsLTc4IDMsLTI0IDcsLTQ4IDExLC03MiAtNjcsLTE4IC0xMzQsLTQxIC0yMDEsLTY4IDAsLTExNyAwLC0yMzQgMCwtMzUxbDAgLTk2Yy0xNzAsLTU0IC0zMzksLTEwMCAtNTA4LC0xMzdsMCA1ODljLTEzNSw1NiAtMjY5LDEwMiAtNDA0LDEzNmwxMyA4MWM2LDQyIDEzLDg0IDIwLDEyNSAxMyw4MiAyNywxNjMgNDAsMjQzIC04Niw0MiAtMTcxLDc5IC0yNTgsOTkgLTg1LDIwIC0xNzIsMjcgLTI1OCwyNyAtODYsMCAtMTczLC03IC0yNTgsLTI3IC04NywtMjAgLTE3MywtNTcgLTI1OCwtOTkgMTMsLTgwIDI2LC0xNjEgNDAsLTI0MyA3LC00MSAxMywtODMgMjAsLTEyNSA0LC0yNyA4LC01NCAxMywtODEgLTEzNSwtMzQgLTI2OSwtODEgLTQwNCwtMTM2bDAgLTU4OWMtMTY5LDM3IC0zMzgsODMgLTUwOCwxMzdsMCA5NmMwLDExNyAwLDIzNCAwLDM1MSAtNjcsMjcgLTEzNCw1MCAtMjAxLDY4bDExIDcyYzQsMjcgOCw1MyAxMyw3OSA4LDUxIDE2LDEwMSAyNSwxNTAgLTU0LDI3IC0xMDcsNTAgLTE2MSw2MiAtNTMsMTMgLTEwNywxNyAtMTYxLDE3IC01NCwwIC0xMDgsLTQgLTE2MSwtMTcgLTU0LC0xMiAtMTA3LC0zNSAtMTYxLC02MiA5LC00OSAxNywtOTkgMjYsLTE1MSA0LC0yNSA4LC01MSAxMiwtNzggNCwtMjQgOCwtNDggMTEsLTcyIC02NywtMTggLTEzNCwtNDEgLTIwMSwtNjggMCwtMTE3IDAsLTIzNCAwLC0zNTEgMCwtMTE3IDAsLTIzNCAwLC0zNTEgMCwtMTMwIDU1LC0yNDMgMTM5LC0zMjggODcsLTg4IDIwNSwtMTQ2IDMzNSwtMTQ2IDAsMCAwLDAgMCwwIDEzMCwwIDI0OCw1OCAzMzUsMTQ2IDc0LDc1IDEyNSwxNzAgMTM3LDI3OSAxNzAsLTU0IDM0MCwtMTAxIDUxMCwtMTM4bDAgLTEwMGMwLC0zMzIgMCwtNjYzIDAsLTk5NSAwLC0yMzMgOTcsLTQzNiAyNDksLTU4OSAxNTUsLTE1NiAzNjUsLTI1OCA1OTgsLTI1OHoiLz4NCiA8L2c+DQo8L3N2Zz4NCg==" x="-13" y="-10" width="26" height="20"/>
+      </g>
+    </g>
+  </svg>
+
+  <div class="fr plate"><i class="glint g2" style="left:64px;top:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="edge b"></i><i class="jewel b"></i>
+    <span class="med" style="--c:#8b5cf6"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff"/><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff"/></svg></span>
+    <span class="who"><b>Trader1</b><small>Hauler</small></span>
+    <span class="cell"><svg class="gem" viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99"/><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85"/><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9"/></svg>
+      <span><b class="lit" style="--c:#ccff00">545¢</b><span class="cap" style="--c:#bdb5d4">Credits</span></span></span>
+    <span class="cell"><span><b>5<small style="font-size:11px;color:var(--text2)"> / 7</small></b><span class="pips"><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i></span></span></span>
+  </div>
+
+  <div class="fr minerva"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii02MCAtNjAgMTIwIDEyMCI+CjwhLS0gTWluZXJ2YSdzIGZhY2UgYXQgcmVzdDogaGVyIG93bCBlbWJsZW0gaW4gaXRzIGVpZ2h0IHBhcnRzIHdpdGggaGVyIGV5ZXMgKHJvdW5kIGlyaXNlcyB3aXRoIHNlZS10aHJvdWdoIHB1cGlscykgaW4gdGhlaXIgc29ja2V0cywgYmVoaW5kIHRoZSBwYXJ0cyAoT3JiaXRlciA4IGFydCwgMTIwIHVuaXRzIHNxdWFyZSwgY2VudGVyZWQ7IGFuaW1hdGVkIGJ5IGNvbXBvbmVudHMvbWluZXJ2YS9taW5lcnZhLWZhY2UudnVlKSAtLT4KPGRlZnM+PGNsaXBQYXRoIGlkPSJtaW5lcnZhLWZhY2UtbGlkcyI+PHJlY3QgeD0iLTMwIiB5PSItNC4yODQiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMC41ODQiLz48L2NsaXBQYXRoPjwvZGVmcz4KPGcgdHJhbnNmb3JtPSJzY2FsZSgwLjY0KSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTI4LjYgMi42KSByb3RhdGUoMTQpIiBjbGlwLXBhdGg9InVybCgjbWluZXJ2YS1mYWNlLWxpZHMpIj48cGF0aCBkPSJNNi4zLDBBNi4zLDYuMyAwIDEgMCAtNi4zLDBBNi4zLDYuMyAwIDEgMCA2LjMsMFogTTMuNSwwQTMuNSwzLjUgMCAxIDAgLTMuNSwwQTMuNSwzLjUgMCAxIDAgMy41LDBaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNmZmZmZmYiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjguNiAyLjYpIHJvdGF0ZSgtMTQpIiBjbGlwLXBhdGg9InVybCgjbWluZXJ2YS1mYWNlLWxpZHMpIj48cGF0aCBkPSJNNi4zLDBBNi4zLDYuMyAwIDEgMCAtNi4zLDBBNi4zLDYuMyAwIDEgMCA2LjMsMFogTTMuNSwwQTMuNSwzLjUgMCAxIDAgLTMuNSwwQTMuNSwzLjUgMCAxIDAgMy41LDBaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNmZmZmZmYiLz48L2c+PGcgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEwOCAtMTA4KSI+PHBhdGggZD0iTTY5LjIsMTA3LjE3NGMtMC4zOTYtMS42MjYtMC41MzgtMy4xOTUtMC41NjgtNC40NzdjLTguOTAyLTQuNzY2LTIwLjg4OC04LjUxMy0yMC44ODgtOC41MTNsLTAuMDU2LTAuMDQyIGwtMC45LDguNDAxYzAsMC0wLjM0OSwyLjg3OC0wLjU3Myw2LjI2N0M1NC45NTgsMTA0Ljk3Miw2Ni4yMjYsMTA2LjYzNiw2OS4yLDEwNy4xNzR6Ii8+PHBhdGggZD0iTTcyLjg2OSwxMTcuOTk1YzAuNzk4LTAuODQ3LDEuODM3LTEuODg0LDEuODkzLTIuODk1Yy0yLjIzNy0xLjI3MS0zLjM5Ny0yLjcyMS00LjMxMy00LjcyNSBjLTIwLjY0OC0wLjkzOS0yNC4wNzMsNC45MjctMjQuMzU1LDUuNDk0YzAuMjU3LDQuOTA4LDAuOTMzLDEwLjMxOCwwLjkzMywxMC4zMThzLTAuMjM4LDIuODY2LDIuNjI3LDUuMjUxIGMwLjgxMywwLjY3OSw0LjE4MiwyLjc3OCw5LjA0OCw1LjQ4QzYwLjc3NywxMjguNzk1LDcxLjI0OCwxMTkuNzE4LDcyLjg2OSwxMTcuOTk1eiIvPjxwYXRoIGQ9Ik03OS4yOTUsMTE2LjU4Yy0yLjA2OCwyLjUzNS03LjIxMyw4Ljc3Ni0xMS40OTIsMTMuNDI4Yy0zLjA2OSwzLjMzNi0zLjQ1NCw3LjI3MS0zLjE5NSwxMC4wOSBjNS4xNDcsMi42ODcsMTEuMTYxLDUuNjA1LDE3LjMxNCw4LjIwNGMtMC40NjctOS4wMDksMy40MzctMjkuNDU5LDMuNzY1LTMxLjc0QzgzLjcyOSwxMTYuNzY3LDgwLjgwNiwxMTYuNzk4LDc5LjI5NSwxMTYuNTh6Ii8+PHBhdGggZD0iTTE2OS43ODQsMTA4LjgxMWMtMC4yMjYtMy4zODgtMC41NzMtNi4yNjctMC41NzMtNi4yNjdsLTAuODk5LTguNDAxbC0wLjA1NSwwLjA0MiBjMCwwLTExLjk4OSwzLjc0Ny0yMC44OTIsOC41MTNjLTAuMDMsMS4yODEtMC4xNjgsMi44NS0wLjU2NCw0LjQ3N0MxNDkuNzczLDEwNi42MzYsMTYxLjA0MiwxMDQuOTcyLDE2OS43ODQsMTA4LjgxMXoiLz48cGF0aCBkPSJNMTQ1LjU0OSwxMTAuMzc2Yy0wLjkxNiwyLjAwNC0yLjA3NSwzLjQ1My00LjMxMiw0LjcyNWMwLjA1NCwxLjAxMSwxLjA5NSwyLjA0OCwxLjg5MywyLjg5NSBjMS42MjEsMS43MjMsMTIuMDkzLDEwLjgsMTQuMTY4LDE4LjkyNWM0Ljg2NS0yLjcwMiw4LjIzNS00LjgwMiw5LjA0OS01LjQ4YzIuODY0LTIuMzg1LDIuNjI1LTUuMjUxLDIuNjI1LTUuMjUxIHMwLjY3OS01LjQxLDAuOTM1LTEwLjMxOEMxNjkuNjIsMTE1LjMwMywxNjYuMjAxLDEwOS40MzcsMTQ1LjU0OSwxMTAuMzc2eiIvPjxwYXRoIGQ9Ik0xMzYuNzA0LDExNi41OGMtMS41MTIsMC4yMTgtNC40MzQsMC4xODctNi4zOTItMC4wMTljMC4zMjgsMi4yODEsNC4yMzEsMjIuNzMxLDMuNzY3LDMxLjc0IGM2LjE1LTIuNTk5LDEyLjE2NS01LjUxOCwxNy4zMTItOC4yMDRjMC4yNTYtMi44MTktMC4xMjYtNi43NTQtMy4xOTQtMTAuMDlDMTQzLjkxNiwxMjUuMzU2LDEzOC43NzIsMTE5LjExNSwxMzYuNzA0LDExNi41OHoiLz48cGF0aCBkPSJNMTkzLjU2OCw2MC41MTNjLTI2Ljk4NSw2LjY4Ni00MC44MzgsMjMuODgxLTQwLjgzOCwyMy44ODFjLTEuNDMxLTIuMTQ5LTMuMTAzLTEwLjUwNi0zLjEwMy0xMC41MDYgcy02LjIwOCw0LjUzNy0xNC44MDYsMTAuOTg2Yy04LjU5Nyw2LjQ0NS0xOS4xMDUsNDIuOTg1LTIyLjQ0OCw1My4wMTVjLTEuOTE0LDUuNzQzLTMuNDI5LDguMTg4LTQuMzc1LDkuMjMgYy0wLjk0NC0xLjA0Mi0yLjQ1OS0zLjQ4Ny00LjM3My05LjIzYy0zLjM0My0xMC4wMjktMTMuODUyLTQ2LjU3LTIyLjQ0OS01My4wMTVjLTguNTk3LTYuNDQ5LTE0LjgwNS0xMC45ODYtMTQuODA1LTEwLjk4NiBzLTEuNjcyLDguMzU3LTMuMTA1LDEwLjUwNmMwLDAtMTMuODUyLTE3LjE5NS00MC44MzgtMjMuODgxYzAsMC01LjQ5My0wLjk1NC0xLjkxLDEuOTEyQzI0LjEsNjUuMjksMzguMTksNzcuMjMsNDguOTM4LDgyLjQ4NCBsLTAuNjc4LDYuMzE2YzAuMTQ3LDAuMDQ0LDAuMjg0LDAuMDgzLDAuNDM4LDAuMTI5YzExLjcwMSwzLjU4Myw0MC4xMiwxOC4zODgsNDAuMTIsMTguMzg4czIuMjMsMi4zMTgsMC40NzksMTMuMTM4IGMtMi4zNzksMTQuNjkyLTEuMTAzLDI1LjI3MSwwLjA0NCwzMC43NzNjNS44NCwyLjEzMiwxMy4zOTIsMy43NTgsMTguNjUsNC40MDd2MC4wMDNjMC4wMDIsMCwwLjAwNiwwLDAuMDA4LDAgYzAuMDAzLDAsMC4wMDcsMCwwLjAwOSwwdi0wLjAwM2M1LjI1OS0wLjY0OSwxMi44MTEtMi4yNzUsMTguNjUyLTQuNDA3YzEuMTQ1LTUuNTAzLDIuNDItMTYuMDgxLDAuMDQyLTMwLjc3MyBjLTEuNzUxLTEwLjgyLDAuNDc4LTEzLjEzOCwwLjQ3OC0xMy4xMzhTMTU1LjYsOTIuNTE0LDE2Ny4zLDg4LjkzYzAuMTUyLTAuMDQ2LDAuMjktMC4wODUsMC40MzktMC4xMjlsLTAuNjc2LTYuMzE2IGMxMC43NDUtNS4yNTQsMjQuODM0LTE3LjE5NCwyOC40Mi0yMC4wNkMxOTkuMDY0LDU5LjU1OSwxOTMuNTY4LDYwLjUxMywxOTMuNTY4LDYwLjUxM3oiLz48cGF0aCBkPSJNMTA3LjY0NiwxMTcuNDczYzEuMjQsMCw1LjY5MywyLjYyNSw1LjY5MywyLjYyNWwxLjYzNC01LjE5N2MwLDAtNC43NjItMy40MzMtNy4xNjUtMy40MzMgYy0yLjQwMiwwLTcuMTY1LDMuNDMzLTcuMTY1LDMuNDMzbDEuNDQ0LDUuMTk3QzEwMi4wODcsMTIwLjA5OCwxMDYuNDA1LDExNy40NzMsMTA3LjY0NiwxMTcuNDczeiIvPjwvZz48L2c+Cjwvc3ZnPgo=" alt=""><span class="bar"></span>
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="12" r="3.5"/><path d="M10.5 12H21M17 12v3.5"/></svg></div>
+
+  <div class="fr system"><i class="edge"></i><i class="jewel"></i>
+    <div class="name"><span class="cap" style="--c:#bdb5d4">Star system 0</span><b class="lit">Sol</b></div>
+    <div class="map"><svg viewBox="-47 -47 94 94" width="94" height="94"><g fill="none" stroke="#6d5fa8" stroke-width="0.5"><circle r="8"/><circle r="14"/><circle r="20"/><circle r="27"/><circle r="34"/><circle r="41"/></g>
+      <circle r="4" fill="#fff1c4"/><circle r="7" fill="#fff1c4" opacity="0.25"/><circle cx="8" r="1.4" fill="#cdbfff"/><circle cx="-10" cy="10" r="1.6" fill="#b0566a"/><circle cx="14" cy="14" r="2" fill="#3d9bff"/><circle cx="14" cy="14" r="4.5" fill="none" stroke="#ccff00" stroke-width="1"/>
+      <circle cx="-22" cy="-15" r="1.6" fill="#e5823e"/><circle cx="-30" cy="16" r="2" fill="#e58fb5"/><circle cx="38" cy="-15" r="2" fill="#e58fb5"/></svg></div>
+    <div class="rail"><span>+</span><i></i><span>−</span></div>
+    <div class="chev">︿</div>
+  </div>
+
+  <div class="fr strip">
+    <span class="arrow">‹</span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#fff,#fff1c4 60%);box-shadow:0 0 10px #fff1c4"></span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#fff,#9a8fb2 55%,#352d4f)"><i class="dot"></i></span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#b0566a,#5a1424 55%,#1c0618)"></span>
+    <span class="body sel" style="background:radial-gradient(circle at 35% 30%,#c9f1ff,#3d9bff 55%,#1a2a6e)"></span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#ffe0b0,#e5823e 55%,#5e2440)"><i class="dot"></i></span>
+    <span class="body" style="border:2.5px dashed #cdbb9c;background:none"><i class="dot"></i></span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#ffe4c4,#e58fb5 55%,#5e2a78)"><i class="dot"></i></span>
+    <span class="body" style="background:radial-gradient(circle at 35% 30%,#ffe4c4,#e58fb5 55%,#5e2a78)"><i class="dot"></i></span>
+    <span class="arrow">›</span>
+    <span class="list"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4v16M5 6h5M5 12h5M5 18h5M14 6h6M14 12h6M14 18h6"/></svg></span>
+  </div>
+
+  <div class="fr card"><i class="glint" style="right:14px;top:1px"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="glint g2" style="left:22px;bottom:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="edge"></i><i class="jewel"></i><i class="edge b"></i><i class="jewel l"></i><i class="jewel r"></i>
+    <div class="tabs"><span>Earth</span><span class="on">I.S.S.<i class="sheen late"></i></span></div>
+    <div class="pair">
+      <div class="fr tile"><span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span>
+        <span class="words"><span class="cap">Port</span><b>Trade</b></span><span class="go">›</span></div>
+      <div class="fr tile"><span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M7 4H4v16h3M17 4h3v16h-3"/><rect x="9.5" y="7" width="5" height="10" rx="2.5"/></svg></span>
+        <span class="words"><span class="cap">Shipyard</span><b>Upgrade</b></span><span class="go">›</span></div>
+    </div>
+    <div class="rowc">
+      <div class="drawer">
+        <span class="pill"><i style="background:radial-gradient(circle at 35% 30%,#c9f1ff,#3d9bff 55%,#1a2a6e)"></i></span>
+        <span class="pill on"><svg viewBox="-30 -30 60 60" width="26" height="26"><circle r="18" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="4.4 2.7"/><circle r="15" fill="#f4eefc"/><circle r="8.5" fill="#142445"/><path d="M-6 -6 L6 6 M-6 6 L6 -6" stroke="#f4eefc" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+        <span class="pill"><i style="background:radial-gradient(circle at 35% 30%,#fff,#cdbfff 50%,#5a4c8c)"></i></span>
+      </div>
+      <div class="face">
+        <div class="hd"><span class="cap" style="--c:#9fd0ff">Space station</span><span style="color:var(--text3)">Earth orbit</span></div>
+        <dl><dt>Owner</dt><dd style="color:var(--lav)">Minerva</dd><dt>Trades</dt><dd class="codes">-BBBSBSS</dd><dt>Also</dt><dd>Yards · Armory</dd></dl>
+        <div class="prices">
+          <span><b style="color:#a9b3c1">MET</b>↑119¢</span><span><b style="color:#d9e1ec">RAR</b>↑259¢</span>
+          <span><b style="color:#6f8cff">HE3</b>↑197¢</span><span><b style="color:#74cf84">ORG</b>↓56¢</span>
+          <span><b style="color:#7a90a6">SIL</b>↑88¢</span><span><b style="color:#e08a4f">EQP</b>↓190¢</span>
+          <span><b style="color:#3cc7a8">ELC</b>↓247¢</span><span></span>
+        </div>
+      </div>
+      <div class="side">
+        <div class="fr tile"><span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.500 7-4.500 7-9V6z"/><path d="m9 12 2.200 2.200L15 10.500"/></svg></span>
+          <span class="words"><span class="cap">Armory</span><b style="font-size:13px">Fit out</b></span></div>
+        <div class="here"><i></i><span>Docked here.<br>All services open.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="dock"><i class="edge"></i><i class="jewel"></i>
+    <a><span class="med" style="--c:#ccff00"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff"/><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff"/></svg></span>My ship</a>
+    <a><span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4v16M5 6h5M5 12h5M5 18h5M14 6h6M14 12h6M14 18h6"/></svg></span><b class="count">55</b>Objects</a>
+    <a><span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l4 2.300v4.600L12 12.200 8 9.900V5.300zM7 12.500l4 2.300v4.600L7 21.700 3 19.400v-4.600zM17 12.500l4 2.300v4.600l-4 2.300-4-2.300v-4.600z"/><circle cx="12" cy="7.600" r="1.600" fill="#ccff00" stroke="none"/></svg></span>Map</a>
+    <a><span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="10" r="1.800" fill="#fff"/><path d="M12 12v8M8.500 13.500a5 5 0 0 1 0-7M15.500 13.500a5 5 0 0 0 0-7M6 16a8.500 8.500 0 0 1 0-12M18 16a8.500 8.500 0 0 0 0-12"/></svg></span>Chat</a>
+    <a><span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.700" fill="#fff"/><circle cx="12" cy="12" r="1.700" fill="#fff"/><circle cx="18" cy="12" r="1.700" fill="#fff"/></svg></span><b class="count">3</b>More</a>
+  </div>
+</div></div>
+<figcaption>The HUD, docked at Earth's station. Port and Shipyard sit two on a row.</figcaption>
+</figure>
+
+<!-- ═════════════ the menu ═════════════ -->
+<figure>
+<div class="fit"><div class="phone" id="menu">
+  <svg class="world" viewBox="0 0 390 844" aria-hidden="true"><circle cx="64.3" cy="582.2" r="0.7" fill="#b9a0ff" opacity="0.80"/><circle cx="386.0" cy="400.6" r="1.2" fill="#ffffff" opacity="0.58"/><circle cx="92.1" cy="2.7" r="0.7" fill="#9db4ff" opacity="0.53"/><circle cx="56.5" cy="634.1" r="0.6" fill="#ffffff" opacity="0.53"/><circle cx="388.2" cy="650.5" r="0.9" fill="#9db4ff" opacity="0.54"/><circle cx="373.1" cy="455.9" r="0.5" fill="#d9ccff" opacity="0.27"/><circle cx="289.0" cy="74.7" r="0.5" fill="#b9a0ff" opacity="0.35"/><circle cx="284.1" cy="338.7" r="0.6" fill="#ffffff" opacity="0.68"/><circle cx="183.3" cy="692.2" r="0.5" fill="#ffffff" opacity="0.39"/><circle cx="377.8" cy="754.5" r="1.2" fill="#ffffff" opacity="0.33"/><circle cx="185.8" cy="698.0" r="0.6" fill="#d9ccff" opacity="0.85"/><circle cx="346.1" cy="345.7" r="0.7" fill="#b9a0ff" opacity="0.58"/><circle cx="124.0" cy="408.9" r="0.7" fill="#ffffff" opacity="0.79"/><circle cx="62.0" cy="604.3" r="0.9" fill="#ffffff" opacity="0.57"/><circle cx="214.7" cy="631.5" r="0.6" fill="#9db4ff" opacity="0.65"/><circle cx="217.0" cy="525.5" r="0.6" fill="#ffffff" opacity="0.66"/><circle cx="325.1" cy="280.5" r="1.2" fill="#d9ccff" opacity="0.41"/><circle cx="65.8" cy="779.1" r="0.6" fill="#b9a0ff" opacity="0.49"/><circle cx="266.5" cy="570.5" r="0.6" fill="#b9a0ff" opacity="0.85"/><circle cx="63.6" cy="626.1" r="0.5" fill="#d9ccff" opacity="0.57"/><circle cx="146.5" cy="208.6" r="0.6" fill="#ffffff" opacity="0.62"/><circle cx="171.3" cy="343.9" r="0.9" fill="#ffffff" opacity="0.79"/><circle cx="20.3" cy="217.7" r="0.7" fill="#ffffff" opacity="0.52"/><circle cx="66.5" cy="58.6" r="0.7" fill="#ffffff" opacity="0.89"/><circle cx="290.9" cy="404.3" r="0.7" fill="#ffffff" opacity="0.87"/><circle cx="205.0" cy="614.9" r="0.5" fill="#ffffff" opacity="0.83"/><circle cx="142.6" cy="129.8" r="0.7" fill="#9db4ff" opacity="0.75"/><circle cx="188.9" cy="761.8" r="0.9" fill="#d9ccff" opacity="0.34"/><circle cx="229.5" cy="117.6" r="0.5" fill="#b9a0ff" opacity="0.70"/><circle cx="372.1" cy="19.8" r="1.2" fill="#d9ccff" opacity="0.67"/><circle cx="332.2" cy="493.2" r="0.7" fill="#b9a0ff" opacity="0.74"/><circle cx="316.7" cy="116.9" r="0.6" fill="#ffffff" opacity="0.51"/><circle cx="72.8" cy="541.6" r="0.6" fill="#ffffff" opacity="0.81"/><circle cx="255.6" cy="106.8" r="1.2" fill="#d9ccff" opacity="0.51"/><circle cx="346.3" cy="524.3" r="0.6" fill="#ffffff" opacity="0.81"/><circle cx="78.6" cy="628.1" r="0.5" fill="#9db4ff" opacity="0.71"/><circle cx="340.8" cy="653.5" r="0.5" fill="#b9a0ff" opacity="0.55"/><circle cx="24.8" cy="644.7" r="0.6" fill="#ffffff" opacity="0.41"/><circle cx="271.7" cy="264.7" r="0.5" fill="#ffffff" opacity="0.50"/><circle cx="120.7" cy="760.2" r="0.7" fill="#9db4ff" opacity="0.77"/><circle cx="191.1" cy="483.6" r="1.2" fill="#9db4ff" opacity="0.29"/><circle cx="232.0" cy="273.4" r="1.2" fill="#d9ccff" opacity="0.44"/><circle cx="243.6" cy="639.6" r="0.6" fill="#ffffff" opacity="0.65"/><circle cx="127.0" cy="169.9" r="0.5" fill="#d9ccff" opacity="0.68"/><circle cx="163.9" cy="732.6" r="0.5" fill="#b9a0ff" opacity="0.58"/><circle cx="369.3" cy="573.8" r="0.9" fill="#b9a0ff" opacity="0.59"/><circle cx="151.9" cy="338.9" r="0.6" fill="#ffffff" opacity="0.28"/><circle cx="169.2" cy="208.5" r="1.2" fill="#b9a0ff" opacity="0.72"/><circle cx="177.8" cy="199.6" r="0.9" fill="#d9ccff" opacity="0.57"/><circle cx="246.4" cy="812.9" r="0.5" fill="#ffffff" opacity="0.56"/><circle cx="191.8" cy="605.3" r="0.6" fill="#b9a0ff" opacity="0.66"/><circle cx="295.8" cy="563.8" r="1.2" fill="#d9ccff" opacity="0.41"/><circle cx="357.5" cy="325.7" r="1.2" fill="#b9a0ff" opacity="0.79"/><circle cx="375.8" cy="834.9" r="0.5" fill="#ffffff" opacity="0.45"/><circle cx="121.6" cy="330.2" r="0.6" fill="#ffffff" opacity="0.61"/><circle cx="31.0" cy="255.4" r="0.9" fill="#b9a0ff" opacity="0.89"/><circle cx="386.4" cy="140.5" r="0.9" fill="#ffffff" opacity="0.69"/><circle cx="145.1" cy="490.9" r="0.6" fill="#d9ccff" opacity="0.30"/><circle cx="11.2" cy="434.4" r="0.6" fill="#9db4ff" opacity="0.38"/><circle cx="233.2" cy="234.1" r="0.9" fill="#ffffff" opacity="0.86"/><circle cx="182.1" cy="368.7" r="1.2" fill="#d9ccff" opacity="0.69"/><circle cx="260.4" cy="524.7" r="0.5" fill="#ffffff" opacity="0.88"/><circle cx="83.9" cy="295.9" r="0.7" fill="#ffffff" opacity="0.30"/><circle cx="226.2" cy="336.0" r="0.9" fill="#b9a0ff" opacity="0.41"/><circle cx="3.0" cy="459.5" r="0.5" fill="#d9ccff" opacity="0.37"/><circle cx="144.5" cy="2.5" r="0.6" fill="#ffffff" opacity="0.62"/><circle cx="355.7" cy="364.7" r="0.5" fill="#d9ccff" opacity="0.37"/><circle cx="157.2" cy="465.8" r="0.6" fill="#9db4ff" opacity="0.77"/><circle cx="329.0" cy="780.8" r="0.5" fill="#9db4ff" opacity="0.30"/><circle cx="170.0" cy="702.8" r="0.6" fill="#ffffff" opacity="0.29"/><circle cx="317.9" cy="511.9" r="1.2" fill="#b9a0ff" opacity="0.56"/><circle cx="312.0" cy="285.3" r="0.7" fill="#ffffff" opacity="0.48"/><circle cx="116.2" cy="529.3" r="0.5" fill="#ffffff" opacity="0.37"/><circle cx="38.3" cy="699.1" r="0.7" fill="#d9ccff" opacity="0.48"/><circle cx="63.2" cy="494.0" r="0.7" fill="#b9a0ff" opacity="0.35"/><circle cx="40.6" cy="785.7" r="1.2" fill="#d9ccff" opacity="0.52"/><circle cx="269.4" cy="614.3" r="1.2" fill="#b9a0ff" opacity="0.30"/><circle cx="322.6" cy="180.4" r="0.5" fill="#d9ccff" opacity="0.64"/><circle cx="246.9" cy="542.3" r="0.5" fill="#d9ccff" opacity="0.57"/><circle cx="63.2" cy="718.2" r="0.5" fill="#d9ccff" opacity="0.69"/><circle cx="84.8" cy="656.4" r="1.2" fill="#9db4ff" opacity="0.64"/><circle cx="43.6" cy="262.0" r="0.6" fill="#b9a0ff" opacity="0.86"/><circle cx="309.6" cy="9.5" r="0.7" fill="#ffffff" opacity="0.65"/><circle cx="236.8" cy="637.8" r="0.6" fill="#ffffff" opacity="0.86"/><circle cx="209.1" cy="744.1" r="0.6" fill="#ffffff" opacity="0.90"/><circle cx="216.4" cy="654.6" r="0.7" fill="#ffffff" opacity="0.41"/><circle cx="233.8" cy="297.0" r="0.7" fill="#9db4ff" opacity="0.34"/><circle cx="10.5" cy="357.0" r="1.2" fill="#ffffff" opacity="0.89"/><circle cx="288.6" cy="626.0" r="0.6" fill="#9db4ff" opacity="0.59"/><circle cx="349.1" cy="433.8" r="0.5" fill="#ffffff" opacity="0.41"/><circle cx="165.5" cy="540.9" r="0.9" fill="#ffffff" opacity="0.67"/><circle cx="98.7" cy="363.0" r="0.9" fill="#ffffff" opacity="0.57"/><circle cx="103.5" cy="453.9" r="0.9" fill="#ffffff" opacity="0.27"/><circle cx="320.9" cy="495.0" r="0.7" fill="#ffffff" opacity="0.73"/><circle cx="387.4" cy="318.1" r="0.9" fill="#ffffff" opacity="0.25"/><circle cx="259.1" cy="490.8" r="1.2" fill="#b9a0ff" opacity="0.38"/><circle cx="88.6" cy="619.6" r="0.9" fill="#ffffff" opacity="0.27"/><circle cx="357.4" cy="111.6" r="0.7" fill="#b9a0ff" opacity="0.48"/><circle cx="219.4" cy="378.1" r="0.5" fill="#d9ccff" opacity="0.74"/><circle cx="146.2" cy="211.3" r="0.9" fill="#ffffff" opacity="0.85"/><circle cx="77.5" cy="715.5" r="0.5" fill="#d9ccff" opacity="0.41"/><circle cx="50.7" cy="634.4" r="0.7" fill="#ffffff" opacity="0.69"/><circle cx="115.4" cy="184.2" r="0.6" fill="#ffffff" opacity="0.57"/><circle cx="278.1" cy="183.9" r="0.7" fill="#9db4ff" opacity="0.49"/><circle cx="75.4" cy="119.0" r="0.5" fill="#d9ccff" opacity="0.70"/><circle cx="161.3" cy="104.0" r="1.2" fill="#9db4ff" opacity="0.26"/><circle cx="282.7" cy="501.9" r="0.9" fill="#b9a0ff" opacity="0.58"/><circle cx="375.3" cy="315.6" r="0.5" fill="#d9ccff" opacity="0.34"/><circle cx="156.7" cy="374.5" r="0.9" fill="#9db4ff" opacity="0.63"/><circle cx="171.3" cy="196.2" r="0.9" fill="#ffffff" opacity="0.75"/></svg>
+  <div class="dim"></div>
+
+  <div class="fr plate"><i class="glint g2" style="left:64px;top:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="edge b"></i>
+    <span class="med" style="--c:#8b5cf6"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff"/><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff"/></svg></span>
+    <span class="who"><b>Trader1</b><small>Hauler</small></span>
+    <span class="cell"><svg class="gem" viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99"/><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85"/><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9"/></svg>
+      <span><b class="lit" style="--c:#ccff00">545¢</b><span class="cap" style="--c:#bdb5d4">Credits</span></span></span>
+    <span class="cell"><span><b>5<small style="font-size:11px;color:var(--text2)"> / 7</small></b><span class="pips"><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i></span></span></span>
+  </div>
+
+  <div class="fr sheet"><i class="glint" style="right:20px;top:1px"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="glint g2" style="left:26px;bottom:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff"/></svg></i><i class="edge"></i><i class="jewel"></i><i class="jewel l"></i><i class="jewel r"></i>
+    <div class="head">
+      <span class="med" style="width:46px;height:46px"><svg viewBox="-30 -30 60 60"><circle r="18" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="4.4 2.7"/><circle r="15" fill="#f4eefc"/><circle r="8.5" fill="#3a2a78"/><path d="M-6 -6 L6 6 M-6 6 L6 -6" stroke="#f4eefc" stroke-width="3.2" stroke-linecap="round"/></svg></span>
+      <span><b class="nm lit">I.S.S.</b><small>Port of Trade · <b class="codes" style="color:#fff">-BBBSBSS</b></small></span>
+    </div>
+    <div class="pair">
+      <div class="fr tile" style="--c:#ccff00"><span class="med" style="--c:#ccff00"><svg viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99"/><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85"/><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9"/></svg></span>
+        <span class="words"><span class="cap" style="--c:#ebff99">Your credits</span><b class="lit" style="--c:#ccff00">545¢</b></span></div>
+      <div class="fr tile"><span class="med"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2.500"/><path d="M4 10h16M10 5v14"/></svg></span>
+        <span class="words"><span class="cap">Cargo</span><b>5 <small style="font-size:12px;color:var(--text2)">of 7</small></b></span>
+        <span class="pips" style="flex-wrap:wrap;width:38px;margin:0"><i></i><i></i><i></i><i></i><i></i><i class="e"></i><i class="e"></i></span></div>
+    </div>
+    <div class="goods">
+      <div class="good" style="--g:#a9b3c1"><i class="gm"></i><span class="code">MET</span><span>Metals</span><span class="deal">Buys · <b>119¢</b></span><span class="held">0</span><span class="track"><i class="rest"></i></span></div>
+      <div class="good" style="--g:#d9e1ec"><i class="gm"></i><span class="code">RAR</span><span>Rare elements</span><span class="deal">Buys · <b>259¢</b></span><span class="held">0</span><span class="track"><i class="rest"></i></span></div>
+      <div class="good" style="--g:#6f8cff"><i class="gm"></i><span class="code">HE3</span><span>Helium-3</span><span class="deal">Buys · <b>197¢</b></span><span class="held">0</span><span class="track"><i class="rest"></i></span></div>
+      <div class="good" style="--g:#74cf84"><i class="gm"></i><span class="code">ORG</span><span>Organics</span><span class="deal">Sells · <b>56¢</b></span><span class="held">5</span><span class="track"><i class="rest"></i></span></div>
+      <div class="good" style="--g:#7a90a6"><i class="gm"></i><span class="code">SIL</span><span>Silicon</span><span class="deal">Buys · <b>88¢</b></span><span class="held">0</span><span class="track"><i class="rest"></i></span></div>
+      <div class="good on" style="--g:#e08a4f"><i class="gm"></i><span class="code">EQP</span><span>Equipment</span><span class="deal">Sells · <b>190¢</b></span><span class="held">+2</span><span class="track"><u style="width:24%"></u><i style="left:74%"></i></span></div>
+      <div class="good" style="--g:#3cc7a8"><i class="gm"></i><span class="code">ELC</span><span>Electronics</span><span class="deal">Sells · <b>247¢</b></span><span class="held">0</span><span class="track"><i class="rest"></i></span></div>
+    </div>
+    <div class="caps"><i class="jewel l"></i><i class="jewel r"></i>
+      <div class="main"><i class="sheen"></i><svg class="ic" viewBox="0 0 24 24" width="22" height="22"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg>
+        <span>Buy 2 Equipment<small>380¢ · fills your holds</small></span></div>
+    </div>
+    <p class="after">After this you'll have <b>165¢</b> and <b>7 of 7</b> holds full.</p>
+  </div>
+  <div class="close"><svg class="ic" viewBox="0 0 26 14"><path d="M3 3l10 8 10-8"/></svg></div>
+</div></div>
+<figcaption>Port of Trade. Your credits and holds sit two on a row; the good you're moving lights up.</figcaption>
+</figure>
+
+</div>
+<script>
+// On a narrow screen, shrink each phone to the screen's width.
+function fit() {
+  const scale = Math.min(1, (window.innerWidth - 32) / 390)
+  for (const box of document.querySelectorAll('.fit')) {
+    box.style.width = 390 * scale + 'px'
+    box.style.height = 844 * scale + 'px'
+    box.firstElementChild.style.transform = scale < 1 ? 'scale(' + scale + ')' : ''
+  }
+}
+fit()
+addEventListener('resize', fit)
+</script>
+</body>
+</html>

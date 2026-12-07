@@ -1184,6 +1184,10 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
 **The UI and the map**
 - X28: the port sign's dot is green, as you asked, but the color guide makes "good for you" yellow.
   Turn it yellow, or make green the "sell here" color everywhere? (`ui-plan.md` section 11 too.)
+- **Shine** (`docs/mockups/shine/`, 2026-12-06): a mockup of the HUD and the trade menu relit in the
+  style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
+  purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
+  Start with `compare.png`.
 - X22: the belt's look (the far band, the close rock field, Fable's asteroid and station art).
 - X31: Sol's asteroid stations are "Ceres Station", "Vesta Station"…; invented names like the planets'
   stations instead?

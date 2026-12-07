@@ -1,0 +1,11 @@
+import { createRequire } from 'node:module'
+const require = createRequire('/home/koda/dev/orbiter8-prototype/orbiter-client/package.json')
+const puppeteer = require('puppeteer-core')
+const [file, outDir] = process.argv.slice(2)
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: true })
+const page = await browser.newPage()
+await page.setViewport({ width: 900, height: 1000, deviceScaleFactor: 2 })
+await page.goto('file://' + file)
+await new Promise((r) => setTimeout(r, 1200))
+for (const id of ['hud', 'menu']) await (await page.$('#' + id)).screenshot({ path: `${outDir}/${id}.png` })
+await browser.close()
