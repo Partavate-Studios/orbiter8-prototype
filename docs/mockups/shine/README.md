@@ -102,19 +102,24 @@ Koda (2026-12-07), after the title lab: "show me a mockup of the UI you're imagi
 phone comes later and can be simple. A mock (`src/hud2.py` re-lays the desktop mock's parts); nothing is
 built. It replaces the style guide's S5 to S7 if he takes it.
 
-| Change | In the picture |
-|---|---|
-| The world is behind clear glass with a lit frame; a thin sill, no floor (the map needs the height). | The frame round the screen. |
-| Minerva has a console at the bottom center, in place of her bar on the card. Her one line is on its screen; the session key is its key. | "Your berth is ready at the I.S.S." |
-| Controls sit on the window's bottom edge, half over the glass. | Left: you (name, the ship you're flying, credits, holds). Right: Settings (the game's gear), Chat, Ranks, Sieges, Help. |
-| The card, the actions, the map and the strip are displays on the glass, where Koda laid them out. | Bottom right, bottom left, top right; faint scan lines. |
-| Your ships are a hand of cards; the one you're flying is lit yellow; an empty place is a card face down with Minerva's seal. | The fan above your plate. Switching is a transaction (`design-ideas.md`). |
-| Ports show how busy they are. | "3" on Earth in the strip; "12 berths · 3 ships waiting" and "Your turn at berth 7… 3:40 left" on the actions display. |
+Second pass (Koda, the same day: the top left was empty, the strip was bigger than the old one and named
+Sol twice, and the objects button might go at the bottom; "you decide everything else"). Each corner has
+one job again, and the bottom edge is three tools either side of Minerva.
+
+| Where | What | Why |
+|---|---|---|
+| The frame | Clear glass with a lit frame; a thin sill, no floor. | The map needs the height. |
+| Bottom center | Minerva's console: her one line on its screen, the session key as its key. | In place of her bar on the card. |
+| Bottom edge, left | Objects (the list of everything here, with its count), Sieges, Ranks. | The world's tools. The objects button left the strip. |
+| Bottom edge, right | Chat, Help, Settings. | Yours. Three a side, so the console sits in the middle of a balanced edge. |
+| Top left | You: name, credits, holds. Your ships hang from the plate like the tabs behind the card: the one you're flying is lit yellow and drawn out, the others say where they are, and room for another is face down with Minerva's seal. | You were squeezed beside the console; the corner was empty. Switching ship is a transaction (`design-ideas.md`). |
+| Top right | The strip, bodies only: no title, no button. A "3" on Earth is the line at its port. | The map already says "You're in Sol". |
+| Bottom left | The map, its zoom, the galaxy's hexagons. | Where Koda laid it out. |
+| Bottom right | The actions and the card. "12 berths · 3 ships waiting", "Your turn at berth 7… 3:40 left". | Where Koda laid them out; ports show how busy they are. |
 
 Not shown: a display switching on (the television effect and the projector lines are for big displays,
 one at a time: a menu, the galaxy map); the pink light along the frame while the wallet waits; a card
-face down for something unscanned (everything in Sol is known). Guesses throughout: the hand's place,
-the plate on the edge, what the console's key is.
+face down for something unscanned (everything in Sol is known). Guesses throughout: which tools go left and right, the ships hanging from the plate, what the console's key is.
 
 ## The title screen (third version: a lab page in the dev client)
 

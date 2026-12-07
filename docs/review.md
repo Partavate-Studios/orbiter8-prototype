@@ -1190,9 +1190,11 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   Start with `compare.png`.
 - **The HUD as a window** (mock, 2026-12-07: `docs/mockups/shine/hud2.png`, live in `hud2.html`; table in
   that folder's README). What the title lab suggests for the game: clear glass with a lit frame,
-  Minerva's console bottom center (not her bar on the card), you and the tools on the window's bottom
-  edge, the card, map and strip as displays on the glass, your ships as a hand of cards, and ports
-  showing their line. Desktop only (Koda: phone later, simple). Would replace the style guide's S5–S7.
+  Minerva's console bottom center (not her bar on the card), three tools either side of her on the window's bottom
+  edge (Objects, Sieges, Ranks; Chat, Help, Settings), you top left with your ships hanging from the
+  plate, a compact strip of bodies top right (no title: the map says Sol), the map bottom left, the
+  actions and card bottom right, and ports showing their line. Second pass after Koda's notes (empty
+  top left, strip too big, objects button to the bottom); the rest were my calls. Desktop only (Koda: phone later, simple). Would replace the style guide's S5–S7.
 - **A new title screen, as a dev lab page: approved as a mockup** (Koda, 2026-12-06: "I'm happy with the
   title screen"; to be built in the same pass as the rest of the UI work, not before) (`#/title-lab`; stills and the story so far in
   `docs/mockups/shine/README.md`). From Koda's notes over several versions: a black screen where the

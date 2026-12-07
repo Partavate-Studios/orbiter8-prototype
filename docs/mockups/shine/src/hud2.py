@@ -14,24 +14,29 @@ CSS = '''
 /* displays on the glass: pushed up clear of the edge, with faint scan lines */
 .desk .mapb, .desk .acts, .desk .attach, .desk .pcard { translate: 0 -96px; }
 .desk .acts { height: auto; padding-bottom: 12px; }
-.desk .bodies { top: 30px; right: 32px; }
+.desk .bodies { top: 30px; right: 32px; width: 470px; height: 60px; padding: 11px 16px 0; }
+.desk .bodies .row { margin-top: 0; padding: 0; }
+.desk .bodies .bd { width: 42px; gap: 5px; } .desk .bodies .subs { gap: 3px; } .desk .bodies .subs i { width: 6px; height: 6px; }
 .desk .mapb { left: 32px; } .desk .pcard { right: 32px; } .desk .acts { right: 324px; } .desk .attach { right: 276px; }
 .desk .bodies::before, .desk .mapb::before, .desk .acts::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
   background: repeating-linear-gradient(#ffffff08 0 1px, transparent 1px 3px); border: 0; -webkit-mask: none; mask: none; }
-/* on the edge, left of the console: you, and your hand of ships */
-.desk .plate { left: 70px; top: auto; bottom: 26px; width: 350px; box-shadow: 0 6px 14px #000a, 0 0 14px #8b5cf655; }
+/* top left: you, and your ships hanging from the plate like the tabs behind the card */
+.desk .plate { left: 32px; top: 30px; bottom: auto; width: 350px; z-index: 3; box-shadow: 0 6px 14px #000a, 0 0 14px #8b5cf655; }
 .plate .who small { display: flex; align-items: center; gap: 4px; }
-.hand { position: absolute; left: 318px; bottom: 82px; width: 104px; height: 60px; }
-.hand a { position: absolute; bottom: 0; width: 38px; height: 54px; border-radius: 6px; border: 1.5px solid #b9a0ffcc; background: linear-gradient(#3a2478, #150f2b); box-shadow: 0 4px 10px #000a; display: grid; place-items: center; transform-origin: 50% 120%; }
-.hand a img { width: 26px; transform: rotate(-35deg); }
-.hand a:nth-child(1) { left: 2px; transform: rotate(-13deg); }
-.hand a:nth-child(2) { left: 32px; transform: translateY(-5px); }
-.hand a:nth-child(3) { left: 62px; transform: rotate(13deg); }
-.hand a.on { border-color: #ccff00; box-shadow: 0 0 12px #ccff0088, 0 4px 10px #000a; z-index: 1; }
-.hand a.back { background: repeating-linear-gradient(60deg, #b9a0ff1c 0 2px, transparent 2px 9px), repeating-linear-gradient(-60deg, #b9a0ff1c 0 2px, transparent 2px 9px), radial-gradient(circle, #3a2478, #150f2b 78%); }
-.hand a.back img { width: 22px; transform: none; filter: drop-shadow(0 0 3px #b9a0ffcc); }
-/* on the edge, right of the console: the tools */
-.desk .tools { left: 1010px; top: auto; bottom: 14px; width: 380px; padding: 0; justify-content: space-between; }
+.hand { position: absolute; left: 46px; top: 84px; display: flex; gap: 7px; z-index: 2; }
+.hand a { position: relative; width: 66px; height: 84px; margin-top: -12px; padding-top: 16px; border-radius: 0 0 10px 10px; border: 1.5px solid #8f7fd0; border-top: 0; background: linear-gradient(#2c1c60, #150f2b); box-shadow: 0 5px 12px #000a; display: flex; flex-direction: column; align-items: center; cursor: pointer; transition: transform 0.2s; }
+.hand a:hover { transform: translateY(4px); }
+.hand a img { width: 38px; height: 30px; margin-top: 3px; transform: rotate(-35deg); opacity: 0.8; }
+.hand a b { margin-top: 5px; font-size: 11.5px; font-weight: 500; line-height: 1.1; }
+.hand a small { font-size: 9.5px; color: var(--text2); }
+.hand a.on { height: 96px; padding-top: 22px; border-color: #ccff00; background: linear-gradient(#3a2478, #1c1340); box-shadow: 0 0 14px #ccff0077, 0 5px 12px #000a; }
+.hand a.on img { opacity: 1; filter: drop-shadow(0 0 4px #ccff0099); } .hand a.on small { color: var(--yellow2); }
+.hand a.back { border-style: dashed; border-color: #8f7fd088; justify-content: center; padding-top: 12px;
+  background: repeating-linear-gradient(60deg, #b9a0ff1c 0 2px, transparent 2px 9px), repeating-linear-gradient(-60deg, #b9a0ff1c 0 2px, transparent 2px 9px), radial-gradient(circle, #3a2478, #150f2b 78%); }
+.hand a.back img { width: 30px; height: 30px; margin: 0; transform: none; filter: drop-shadow(0 0 3px #b9a0ffcc); }
+/* on the edge, either side of the console: the world's tools on the left, yours on the right */
+.desk .tools { left: 1016px; top: auto; bottom: 14px; width: 240px; padding: 0; justify-content: space-between; }
+.desk .tools.lt { left: 184px; }
 .desk .tools .med { width: 44px; height: 44px; box-shadow: 0 6px 14px #000a, 0 0 14px #8b5cf655; }
 .desk .tools a { width: 58px; }
 /* Minerva's console */
@@ -86,10 +91,20 @@ def build(desk, subs):
     rep('<div class="stack">', '<div class="turn"><b>Your turn at berth 7</b>One trade, then the next ship docks. 3:40 left.</div><div class="stack">')
     # the prices are in the trade display, not here
     desk = re.sub(r'<div class="well"><span class="cap" style="--c:#9fd0ff">Port prices</span>.*?</div></div>', '', desk, count=1, flags=re.S)
+    # the strip is only the bodies: the map already says where you are, and the list of objects is a tool
+    desk = re.sub(r'<div class="top">.*?</a></div>', '', desk, count=1, flags=re.S)
+    # the tools split round the console: the world on the left (objects, sieges, ranks), yours on the right
+    m = re.search(r'<div class="tools">(.*?)</div>', desk, re.S)
+    t = dict(zip(('settings', 'chat', 'ranks', 'sieges', 'help'), re.findall(r'<a>.*?</a>', m.group(1), re.S)))
+    objects = ('<a><span class="med"><i class="wash"></i><svg class="ic" viewBox="0 0 24 24"><path d="M5 4v16M5 6h5M5 12h5M5 18h5M14 6h6M14 12h6M14 18h6"/></svg></span>'
+               '<b class="count">55</b>Objects</a>')
+    desk = (desk[:m.start()] + '<div class="tools lt">' + objects + t['sieges'] + t['ranks'] + '</div>'
+            + '<div class="tools">' + t['chat'] + t['help'] + t['settings'] + '</div>' + desk[m.end():])
+    rep('<span class="who"><b>Trader1</b><small>Hauler · 1 of 2</small></span>', '<span class="who"><b>Trader1</b><small>Flying Hauler</small></span>')
     rep('<span class="subs"><i class="st on"></i><i></i></span>', '<span class="subs"><i class="st on"></i><i></i></span><b class="q" title="Ships waiting at its port">3</b>')
     extra = '''
-  <!-- your hand of ships: the one you're flying is lit; an empty berth for the next is face down -->
-  <div class="hand"><a title="Mule, at Mars"><img src="@@SHIP@@" alt=""></a><a class="on" title="Hauler, the ship you're flying"><img src="@@SHIP@@" alt=""></a><a class="back" title="Room for another ship"><img src="@@MINERVA@@" alt=""></a></div>
+  <!-- your ships hang from your plate: the one you're flying is lit and drawn out; room for the next is face down -->
+  <div class="hand"><a class="on" title="The ship you're flying"><img src="@@SHIP@@" alt=""><b>Hauler</b><small>Flying</small></a><a title="Switch to Mule (a transaction)"><img src="@@SHIP@@" alt=""><b>Mule</b><small>At Mars</small></a><a class="back" title="Room for another ship"><img src="@@MINERVA@@" alt=""></a></div>
   <div class="console">
     <i class="stand"></i>
     <div class="top">
