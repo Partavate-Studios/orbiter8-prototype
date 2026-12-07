@@ -119,9 +119,12 @@ display on like an old television on the glass.
    5817f02 if wanted again.)
 3. **A room again, lightly**: a wall round a window with a thick lit frame and two faint streaks on the
    glass, and a strip of polished floor that carries the window's light, the planet's blue and the
-   console's reflection (Koda: "extra points if the floor feels reflective"). The chain (network,
-   account, block) is top left in the window, Settings and Network top right, the logo small on the
-   floor bottom left, the version bottom right.
+   console's reflection (Koda: "extra points if the floor feels reflective"). The glass itself carries
+   nothing: the chain (network, account, block) and the Settings and Network gems sit **on the window's
+   bottom edge**, half over the glass and half below it, as more of the console (Koda); the chain
+   centered in the space left of Minerva's console, the gems in the space right of it. The logo is
+   small on the floor bottom left, the version bottom right. On a phone there's no room beside the
+   console, so they sit on the window's top edge, and the small logo is left out.
 4. **Minerva's console** stands on the floor at the bottom center: a stand, a sloped top with her face,
    what she says on its screen ("Welcome back, Trader1…"), and one lit power key. No other label: "people
    will see the power button and know what to do" (Koda).

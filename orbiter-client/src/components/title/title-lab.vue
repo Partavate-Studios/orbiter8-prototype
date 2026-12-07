@@ -557,7 +557,7 @@ body { padding: 16px; }
 @keyframes wipe { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 /* on the title it's small, in the corner */
-.logo { position: absolute; left: 40px; top: auto; bottom: 14px; width: 124px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
+.logo { position: absolute; left: 40px; top: auto; bottom: 12px; width: 108px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
 .ready .logo { opacity: 1; }
 .chrome, .console { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
@@ -568,11 +568,15 @@ body { padding: 16px; }
 .beams path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .open .beams { opacity: 1; transition-delay: 0.35s; animation: beam 3.4s ease-in-out 0.6s infinite alternate; }
 @keyframes beam { from { opacity: 1; } to { opacity: 0.55; } }
-.pillbar { left: 44px; top: 42px; bottom: auto; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
+/* the chain, and Settings and Network, sit on the window's bottom edge: half over the glass, half below,
+   as more of the console. Each is centered in the space beside Minerva's console. */
+.pillbar { left: calc(25% - 114px); top: auto; bottom: 77px; transform: translateX(-50%); box-shadow: 0 6px 14px #000a, 0 0 14px #8b5cf655; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
 .pillbar .ok { width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; }
 .pillbar b { color: var(--text); font-weight: 500; }
 .pillbar code { font-family: 'Ubuntu Mono', ui-monospace, monospace; font-size: 12px; }
-.tools { left: auto; right: 46px; top: 42px; width: auto; gap: 14px; padding: 0; }
+.tools { left: calc(75% + 114px); right: auto; top: auto; bottom: 50px; transform: translateX(-50%); width: auto; gap: 14px; padding: 0; }
+.tools .med { width: 46px; height: 46px; box-shadow: 0 6px 14px #000a, 0 0 14px #8b5cf655; }
+.tools a { width: 58px; cursor: pointer; }
 .version { position: absolute; right: 40px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
 /* Minerva's console: a stand rising from the floor, a sloped top with her screen and one lit key */
 .console { position: absolute; left: 50%; bottom: 26px; -webkit-box-reflect: below 0 linear-gradient(transparent 45%, #0008); width: 500px; height: 128px; margin-left: -250px; cursor: pointer; }
@@ -683,13 +687,15 @@ body { padding: 16px; }
 @media (max-width: 720px) {
   .pane { inset: 12px 12px 78px 12px; border-radius: 26px; }
   .floor { height: 68px; }
-  .logo { left: 16px; bottom: 10px; width: 96px; }
+  .logo { display: none; }
+  .tools .med { width: 38px; height: 38px; }
   .you { zoom: 0.52; }
   .console { zoom: 0.7; bottom: 30px; }
   .beams { display: none; }
-  .pillbar { left: 24px; top: 26px; } .pillbar code { display: none; }
-  .tools { right: 26px; top: 26px; zoom: 0.8; }
-  .ctl { top: 84px; flex-wrap: wrap; justify-content: center; width: 86%; }
+  /* no room beside the console: they go to the window's top edge instead */
+  .pillbar { left: 24px; top: -5px; bottom: auto; transform: none; } .pillbar code { display: none; }
+  .tools { left: auto; right: 26px; top: -8px; bottom: auto; transform: none; zoom: 0.8; }
+  .ctl { top: 70px; flex-wrap: wrap; justify-content: center; width: 86%; }
   .version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .title-lab * { animation: none !important; transition: none !important; } }
