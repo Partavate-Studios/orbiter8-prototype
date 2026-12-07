@@ -13,7 +13,8 @@ Shipyard buttons.
 | `compare.png` | Today's game beside the mock: the HUD with a station selected, and its Port of Trade menu. |
 | `hud.png`, `menu.png` | The two mock screens at phone size (390 × 844, drawn at 2×). |
 | `shine.html` | The mock as a page: open it in a browser to see the twinkles and the buttons' sheen move. |
-| `src/` | `template.html` (edit this), `build.py` (inlines the game's art and scatters the stars), `shot.mjs` (the pictures). |
+| `desktop.png`, `desktop.html` | The desktop (1440 × 900) in the same style, laid out as Koda described on 2026-12-06 (below). |
+| `src/` | `template.html` and `template-desktop.html` (edit these), `build.py` (inlines the game's art and scatters the stars), `shot.mjs` (the pictures). |
 
 Rebuild, from the repo's root:
 `python3 docs/mockups/shine/src/build.py . docs/mockups/shine/shine.html`, then
@@ -67,3 +68,34 @@ keeps to what's cheap:
 
 Not measured yet. The freezing scene's glitches on some phones (`docs/review.md`) are a warning: before
 building, try `shine.html` on the phones that glitched.
+
+## The desktop layout (`desktop.png`)
+
+Koda's observations on the desktop HUD (2026-12-06), drawn in the shine style. His, as he gave them:
+
+- **Bottom right is where the activity is:** the card lives there.
+- **The minimap goes bottom left,** with every zoom control: you explore only sometimes.
+- **The tools** (Help, Sieges, Ranks, Chat, Settings) **tuck under the profile, top left, in reverse
+  order:** Settings first, Help last.
+- **The strip of bodies goes top right, always at full width,** so it never collapses.
+- **The galaxy map is a full button that hangs over the map's edge;** the star (or black hole) gets
+  the same treatment, quieter.
+- **Minerva should matter more:** "she's basically your co-pilot… I'm not sure how to visually translate
+  this into the UI both effectively yet subtly."
+
+My guesses for what he left open ("just take your best guess"):
+
+| # | Guess |
+|---|---|
+| G1 | **Minerva sits on the card,** bottom right, where the two of you work: her face and the one line she's saying ("Docked at the I.S.S. Port, yards and armory are open."), joined to the card by a short lit link. Every message the game shows would become her line there. The session key moves with her. |
+| G2 | **The system's name and the "All 55 objects" button** head the strip of bodies, top right. The star button on the map says the name again. |
+| G3 | **Each body in the strip shows what's at it** underneath: a square for a station (green if it has a port), a dot for a moon; the selected one is lit. |
+| G4 | **Port, Shipyard and Armory sit three on a row** on the desktop card, which is wide enough. (The phone keeps Port and Shipyard as a pair.) The card's "docked here" note is gone: Minerva says it. |
+| G5 | **The card's dotted line** to the selected object now leaves the card's left side. |
+| G6 | **Menus** (Trade, Shipyard…) would open over the bottom right, from the card. Not drawn. |
+| G7 | **A second card** (a planet's port or moon) would be dealt to the card's left. Not drawn. |
+| G8 | **The top center is empty.** Minerva's plate was there. |
+| G9 | **Phones keep today's layout** (the card and the dock along the bottom). |
+
+Not shown in a still: her eyes turning to what you select, and the card's edge light running while she
+carries out a move.

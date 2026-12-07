@@ -1188,6 +1188,10 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
+- **The desktop laid out round the card** (`docs/mockups/shine/desktop.png`, 2026-12-06): your layout
+  (card bottom right, map bottom left, tools under the profile, bodies top right, a full Galaxy map
+  button), with my guesses G1–G9 in that folder's README: above all, Minerva on the card with the one
+  line she's saying.
 - X22: the belt's look (the far band, the close rock field, Fable's asteroid and station art).
 - X31: Sol's asteroid stations are "Ceres Station", "Vesta Station"…; invented names like the planets'
   stations instead?

@@ -11,7 +11,7 @@ def uri(path):
     return 'data:image/svg+xml;base64,' + base64.b64encode((art / path).read_bytes()).decode()
 
 
-def stars(seed, n, w=390, h=844):
+def stars(seed, n, w=390, h=844):  # noqa
     r = random.Random(seed)
     s = ''
     for _ in range(n):
@@ -49,3 +49,20 @@ for key, value in subs.items():
     html = html.replace(key, value)
 out.write_text(html)
 print('wrote', out, len(html), 'bytes')
+
+# the desktop layout shares the phone screens' styles
+here = pathlib.Path(__file__).parent
+style = (here / 'template.html').read_text().split('<style>')[1].split('</style>')[0]
+desk = (here / 'template-desktop.html').read_text()
+desk_subs = dict(subs)
+desk_subs.update({
+    '@@STYLE@@': style,
+    '@@STARS_D@@': stars(5, 330, 1440, 900),
+    '@@GLINTS_D@@': glints([(250, 300, 6, '#b9a0ff'), (980, 250, 5, '#9db4ff'), (620, 180, 3.5, '#ffffff'),
+                            (400, 640, 4, '#d9ccff'), (1180, 420, 3, '#ffffff'), (860, 720, 4.5, '#b9a0ff')]),
+    '@@G@@': f'<svg viewBox="-1 -1 2 2"><path d="{GLINT}" fill="#fff"/></svg>',
+})
+for key in sorted(desk_subs, key=len, reverse=True):
+    desk = desk.replace(key, desk_subs[key])
+(out.parent / 'desktop.html').write_text(desk)
+print('wrote desktop.html', len(desk), 'bytes')
