@@ -7,7 +7,7 @@
     <title-scene />
     <i class="pane"></i>
     <!-- The room: the wall is the pane's outer shadow; this is its polished floor. -->
-    <div class="floor"><i></i></div>
+    <div class="floor"><i></i><b></b></div>
     <!-- The splash: black, the logo wipes in, the logo goes, and the black lifts quickly off the title. -->
     <div :key="run" class="splash" :class="phase">
       <span class="mark">
@@ -545,6 +545,14 @@ body { padding: 16px; }
 .floor::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 140px, #ffffff07 140px 144px, transparent 144px 260px); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
 .floor i { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s 0.3s; background: radial-gradient(40% 170% at 50% 0, #cdbfff66, transparent 70%); }
 .open .floor i { opacity: 1; }
+/* the console stands in the window's light, so it throws a shadow toward us: dark at its foot, spreading and
+   softening as it comes forward */
+.floor b { position: absolute; left: 50%; top: 0; bottom: 0; width: 700px; margin-left: -350px;
+  background:
+    radial-gradient(34% 46% at 50% 62%, #04020af0, transparent 100%),
+    linear-gradient(#05030ccc, #05030c99);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22% 78%, transparent);
+  clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); }
 /* the splash: black; the logo's arc wipes across and its name rises; the logo goes; the black lifts */
 .splash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; pointer-events: none; transition: opacity 0.45s ease-out; }
 .splash.done { opacity: 0; }
@@ -582,7 +590,8 @@ body { padding: 16px; }
 /* Minerva's console: a stand rising from the floor, a sloped top with her screen and one lit key */
 .console { position: absolute; left: 50%; bottom: 26px; -webkit-box-reflect: below 0 linear-gradient(transparent 45%, #0008); width: 500px; height: 128px; margin-left: -250px; cursor: pointer; }
 .console .stand { position: absolute; left: 90px; right: 90px; top: 60px; bottom: 0; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
-  background: linear-gradient(90deg, #0d0920, #2a2052 30%, #3a2f6a 50%, #2a2052 70%, #0d0920); }
+  /* lit from behind: its near face is dim, with light only along its edges */
+  background: linear-gradient(90deg, #3a2f6a, #17112e 9%, #120c26 50%, #17112e 91%, #3a2f6a); }
 .console .top { position: absolute; left: 0; right: 0; top: 0; height: 78px; border-radius: 16px 16px 10px 10px; display: flex; align-items: center; gap: 12px; padding: 0 14px 4px 12px;
   border: 1.5px solid #8b7bd0; border-bottom-width: 5px; border-bottom-color: #17112e;
   background: linear-gradient(#3a2f6a, #221a48 55%, #17112e);
