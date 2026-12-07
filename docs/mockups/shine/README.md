@@ -69,33 +69,28 @@ keeps to what's cheap:
 Not measured yet. The freezing scene's glitches on some phones (`docs/review.md`) are a warning: before
 building, try `shine.html` on the phones that glitched.
 
-## The desktop layout (`desktop.png`)
+## The desktop, from the style guide (`desktop.png`, second version)
 
-Koda's observations on the desktop HUD (2026-12-06), drawn in the shine style. His, as he gave them:
+Rebuilt on 2026-12-06 from [`docs/style-guide.md`](../../style-guide.md), which Koda asked for after the
+first desktop mock ("the general aesthetic… I like it a lot"). The guide is the source for every choice
+here; read it first. The first version is in git (6858b49).
 
-- **Bottom right is where the activity is:** the card lives there.
-- **The minimap goes bottom left,** with every zoom control: you explore only sometimes.
-- **The tools** (Help, Sieges, Ranks, Chat, Settings) **tuck under the profile, top left, in reverse
-  order:** Settings first, Help last.
-- **The strip of bodies goes top right, always at full width,** so it never collapses.
-- **The galaxy map is a full button that hangs over the map's edge;** the star (or black hole) gets
-  the same treatment, quieter.
-- **Minerva should matter more:** "she's basically your co-pilot… I'm not sure how to visually translate
-  this into the UI both effectively yet subtly."
+Koda's layout (2026-12-06): the card bottom right "where most of the activity happens"; the minimap and
+all its zoom bottom left; the tools under the profile, Settings first and Help last; the strip of bodies
+top right, always at full width.
 
-My guesses for what he left open ("just take your best guess"):
+What his review of the first version changed:
 
-| # | Guess |
+| He said | Now |
 |---|---|
-| G1 | **Minerva sits on the card,** bottom right, where the two of you work: her face and the one line she's saying ("Docked at the I.S.S. Port, yards and armory are open."), joined to the card by a short lit link. Every message the game shows would become her line there. The session key moves with her. |
-| G2 | **The system's name and the "All 55 objects" button** head the strip of bodies, top right. The star button on the map says the name again. |
-| G3 | **Each body in the strip shows what's at it** underneath: a square for a station (green if it has a port), a dot for a moon; the selected one is lit. |
-| G4 | **Port, Shipyard and Armory sit three on a row** on the desktop card, which is wide enough. (The phone keeps Port and Shipyard as a pair.) The card's "docked here" note is gone: Minerva says it. |
-| G5 | **The card's dotted line** to the selected object now leaves the card's left side. |
-| G6 | **Menus** (Trade, Shipyard…) would open over the bottom right, from the card. Not drawn. |
-| G7 | **A second card** (a planet's port or moon) would be dealt to the card's left. Not drawn. |
-| G8 | **The top center is empty.** Minerva's plate was there. |
-| G9 | **Phones keep today's layout** (the card and the dock along the bottom). |
+| Don't say "Galaxy map"; just an icon. Let the hexagons overlap outside their container. The white-edged purple button "doesn't look very good in context". | Three glass hexagons hanging over the map's corner, with your yellow dot in one. No words (a tooltip). |
+| Galaxy map on the left, Sol on the right. | The hexagons top left, the star top right. |
+| Make that whole widget sharper and more usable. | Zoom is a rail with a gem at each end, and a picture at each stop (your ship, the whole system) in place of words; the minimap shows what the screen is looking at as a box. |
+| "All 55 objects" looks out of place. | A gem with the list icon and a count, like every other HUD button. |
+| A port is selected, "but it doesn't look like a playing card". Cards for what you can own; "a moon or station only by way of what it is attached to". | Earth's card, as a collectible: banner, picture with foil, type line, text box, collector's number. The station is a lit tab behind the card's edge, and its services are the actions panel beside it. |
+| A trail of dots behind the selected object, each shrinking over 8 seconds. | Built in the live page: the view follows the station round Earth, and it leaves a dot a second. |
+| The shine as a rollover effect. | Every button: one pass of light on hover, and a brighter rim. |
 
-Not shown in a still: her eyes turning to what you select, and the card's edge light running while she
-carries out a move.
+Still my guesses, for his review: Minerva's bar across the top of the card and actions, with her one
+line (S6, S7 in the guide); menus rising from the bottom right (S5, not drawn); the phone keeping its
+layout.
