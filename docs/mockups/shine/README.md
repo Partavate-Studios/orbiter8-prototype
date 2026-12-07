@@ -14,7 +14,7 @@ Shipyard buttons.
 | `hud.png`, `menu.png` | The two mock screens at phone size (390 × 844, drawn at 2×). |
 | `shine.html` | The mock as a page: open it in a browser to see the twinkles and the buttons' sheen move. |
 | `desktop.png`, `desktop.html` | The desktop (1440 × 900) in the same style, laid out as Koda described on 2026-12-06 (below). |
-| `title.png`, `title-named.png`, `title-new.png`, `title.html` | The title screen in the same style, in its three cases (below). |
+| `title*.png`, `title.html` | The title screen as an observation deck (below). |
 | `src/` | `template.html`, `template-desktop.html` and `template-title.html` (edit these), `build.py` (inlines the game's art and scatters the stars), `shot.mjs` (the pictures). |
 
 Rebuild, from the repo's root:
@@ -96,32 +96,45 @@ Still my guesses, for his review: Minerva's bar across the top of the card and a
 line (S6, S7 in the guide); menus rising from the bottom right (S5, not drawn); the phone keeping its
 layout.
 
-## The title screen (`title.png`, `title-named.png`, `title-new.png`)
+## The title screen: an observation deck (`title.png`, second version)
 
-Koda (2026-12-06): the logo "feels forced into the scene"; the difference between a first-timer, a pilot
-with a name and a pilot with a ship "isn't very intuitive"; "if it finds you, the title screen should
-probably say a bit about you and your ship"; and it could have a way in. A mock; nothing is built.
+Koda (2026-12-06): the logo "feels forced into the scene"; a first-timer, a pilot with a name and a pilot
+with a ship should look different; "if it finds you, the title screen should probably say a bit about
+you and your ship". The first version (git 844f705) made the logo's arc the edge of a blue planet; he
+didn't like it ("the blue planet shape doesn't really complement the logo"), missed the moving ships,
+liked the logo-over-block layout, the block itself, and Settings and Network in a corner. He then showed
+the picture behind his Enterprise Circuit window scene (a dark observation deck, a wide window over a
+planet, screens on the walls) and described this version. A mock; nothing is built.
 
-- **The logo is the planet.** Today it sits on a dark band laid across the scene. Here the logo's arc is
-  Earth's sunlit edge, its little ship is in orbit over it, and the name lies across the night side. The
-  sun, the station, the Moon and Orbiter 8s flying a lane stay from today's scene.
-- **The screen is about who it found**, in one block under the logo: Minerva's line, a card, and you.
+| File | Shows |
+|---|---|
+| `title.png` | The deck as you arrive: display closed, logo on the glass. |
+| `title-sunrise.png` | The way in, 2.6 s along: the room still dark, the sun coming up. |
+| `title-ship.png`, `title-named.png`, `title-new.png` | The pilot's display open, for a pilot with a ship, a name only, and nobody. |
+| `title.html` | Live: the scene moves, the button opens and closes the display, "Replay the sunrise". |
 
-| It found | Minerva says | The card | Beside it | The button |
-|---|---|---|---|---|
-| A pilot with a ship (`title.png`) | "Welcome back, Trader1. Your Hauler is docked at the I.S.S., where you left it." | Your ship's card, face up: name, number, holds, cargo, where it is | Your name, credits, planets, where you were last seen, your standing | **Launch** · Back to the I.S.S. |
-| A name, no ship (`title-named.png`) | "Trader1. Your name is on file. Your ship isn't." | An empty place for a card: "No ship yet" | Your name, and three steps with the first ticked | **Continue your story** |
-| Nobody (`title-new.png`) | "I don't know you yet." | A card face down, with Minerva's seal | "No name on file", the three steps | **Begin**, and "Flown before? Connect your wallet" |
+- **You're on a deck over Earth.** A wall, a wide window with our soft corners, a floor that catches the
+  window's light, a row of lamps.
+- **The game is outside the glass, and it moves.** The sun with Orbiter 8s circling it, one leaving and
+  one arriving from behind Earth; the port (the I.S.S.) with ships parked round it, ships coming and
+  going, and small shuttles running between the port and the ships.
+- **The way in is the sunrise** (about 7 s): the room is dark, the sun climbs from behind Earth, the
+  window's frame and the floor light up, the wall's panels switch on, the logo appears on the glass, and
+  the button rises last.
+- **The wall holds the housekeeping:** the link (network, account, block) and the galaxy's count on the
+  left, Settings and Network on the right.
+- **The pilot's display is closed at first** (Koda). One obvious button at the bottom center, with
+  Minerva's face, opens it on the glass and closes it again "so you can just watch". Its words say what
+  it found: "Trader1, your ship is ready", "Trader1, pick up your story", "New here? Start".
+- **The logo is on the glass** (to try, Koda wasn't sure): large when the display is closed, smaller and
+  higher when it opens.
+- The display's three cases are the first version's: your ship's card face up and "Launch"; an empty
+  place and "Continue your story"; a card face down and "Begin".
 
-- **The way in** (in `title.html`; "Replay the way in"): about 3.5 s. The sky fades up, the sun's light
-  comes, the arc draws along the planet's edge like a sunrise, the name rises, the traffic appears, then
-  Minerva's bar comes up and the card is dealt onto the table. Only `transform`, `opacity` and one
-  `clip-path` move. Skipped under "reduce motion".
-- Settings and Network are gems, top right; the network pill stays top left.
-
-Guesses for Koda: "Launch" for today's "Continue"; the three steps; the standing line; while it's still
-looking for you (today's "Loading…") the card would lie face down and Minerva would say she's looking
-(not drawn); the phone layout (not drawn: the card and the block would stack under a smaller logo).
+Not drawn: the phone (Koda: it can be simple, without all this; likely the scene full-screen with the
+logo, and the block as a sheet); the "still looking for you" state. Everything moving is `transform`,
+`opacity` or SVG motion along a path; about 20 small things move at once, which wants measuring on a
+phone.
 
 **A scene to borrow from** (Koda, 2026-12-06): Enterprise Circuit's station window,
 `~/dev/enterprise-circuit/client/src/components/WindowView.vue`. You stand in a station room looking out
@@ -130,5 +143,4 @@ traffic round a station (`assets/scenes/OrbitingStation.svg.vue`); wall panels e
 gyroscope, a moon, a readout and a station. Its first version (commit 58eae69) flew an Orbiter 8 with its
 engines lit past the window between the star and the planet. Storyboard panel 3
 (`storyboard-panels/about-panels/AboutPanel03.svg.vue`) has the other fly-by: one ship passes behind the
-planets and a big one crosses in front. Not used in this mock; a window frame round the title's view, or
-the fly-by in front of and behind the planet, are the obvious things to take.
+planets and a big one crosses in front. The second version above takes its room and window.

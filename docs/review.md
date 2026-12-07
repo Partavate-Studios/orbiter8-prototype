@@ -1188,13 +1188,14 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
-- **The title screen, redesigned** (mock, 2026-12-06: `docs/mockups/shine/title.png`, `title-named.png`,
-  `title-new.png`, live in `title.html`; notes in that folder's README). The logo becomes the planet (its
-  arc is Earth's sunlit edge) in place of the dark band; under it the screen shows who it found: Minerva's
-  line, a card (your ship face up, an empty place, or a card face down) and a block about you, with one
-  button ("Launch", "Continue your story", "Begin"). A 3.5 s way in. Guesses: the button words, the three
-  steps, the standing line. Not drawn: the phone, and the "still looking for you" state. Koda also
-  pointed at Enterprise Circuit's station-window scene to borrow from; where it is is in the README.
+- **The title screen as an observation deck** (mock, second version, 2026-12-06:
+  `docs/mockups/shine/title.png` and `title-*.png`, live in `title.html`; notes in that folder's README).
+  Koda's idea after rejecting the first version (logo as a blue planet): you stand at a window over
+  Earth; outside, the sun with ships circling, the port with ships and shuttles coming and going; the
+  way in is a sunrise; Settings, Network and the link are panels in the wall; the pilot's display (your
+  ship's card and you, or the steps for a newcomer) is closed until a button at the bottom center opens
+  it on the glass. Guesses: the logo on the glass, the button's words, "Launch". Not drawn: the phone
+  (Koda: keep it simple there), the "still looking" state.
 - **The particle trail covers a planet's whole family** (Koda, 2026-12-06; noted in the style guide's
   section 11, not built): the planet, its moons and its stations each leave dots, whichever part is
   selected, and a dot starts smaller than its body.

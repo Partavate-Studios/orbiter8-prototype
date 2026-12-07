@@ -14,11 +14,15 @@ await new Promise((r) => setTimeout(r, 1200))
 await (await page.$('#desk')).screenshot({ path: `${outDir}/desktop.png` })
 await page.setViewport({ width: 1480, height: 1100, deviceScaleFactor: 1.5 })
 await page.goto('file://' + file.replace(/[^/]+$/, 'title.html'))
-await new Promise((r) => setTimeout(r, 5200))
+await new Promise((r) => setTimeout(r, 9000))
 await (await page.$('#title')).screenshot({ path: `${outDir}/title.png` })
-for (const state of ['named', 'new']) {
+await page.evaluate(() => window.__open(true))
+for (const state of ['ship', 'named', 'new']) {
   await page.evaluate((s) => window.__show(s), state)
-  await new Promise((r) => setTimeout(r, 4500))
+  await new Promise((r) => setTimeout(r, 1500))
   await (await page.$('#title')).screenshot({ path: `${outDir}/title-${state}.png` })
 }
+await page.evaluate(() => { window.__open(false); document.getElementById('title').classList.remove('play'); void document.getElementById('title').offsetWidth; document.getElementById('title').classList.add('play') })
+await new Promise((r) => setTimeout(r, 2600))
+await (await page.$('#title')).screenshot({ path: `${outDir}/title-sunrise.png` })
 await browser.close()

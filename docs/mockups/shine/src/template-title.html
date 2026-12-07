@@ -7,35 +7,60 @@
 <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 @@DSTYLE@@
-/* ── the title (notes in ../README.md): the logo is the planet, and the screen says who it found ── */
-.ttl { background:
-    radial-gradient(46% 52% at 12% 6%, #fff1c42e, transparent 70%),
-    radial-gradient(46% 40% at 24% 30%, #4a22a055, transparent 72%),
-    radial-gradient(44% 40% at 90% 36%, #1f4bb03d, transparent 72%),
-    radial-gradient(40% 34% at 70% 92%, #9a2a8a26, transparent 72%),
-    linear-gradient(#120c26, #08060f); }
-.ttl .world { position: absolute; inset: 0; }
+/* ── the title: an observation deck. The game is outside the window (notes in ../README.md) ── */
+.ttl { background: linear-gradient(#0a0716 0, #1b1436 9%, #1f173d 50%, #171030 75%, #0b0818 76%, #150f2b 82%, #06040c 100%); }
+.win { position: absolute; left: 170px; top: 70px; width: 1100px; height: 610px; border-radius: 46px; overflow: hidden; background: #08060f;
+  box-shadow: 0 0 0 2px #cdbfff, 0 0 0 12px #2a2052, 0 0 0 13.5px #8b7bd0, 0 0 46px 12px #8b5cf655, inset 0 0 60px #000; }
+.win svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.win .glass { position: absolute; inset: 0; pointer-events: none; background:
+  linear-gradient(112deg, transparent 18%, #ffffff0b 18.2% 24%, transparent 24.2% 27%, #ffffff07 27.2% 29%, transparent 29.200%),
+  linear-gradient(#ffffff10, transparent 12%); box-shadow: inset 0 0 0 1px #ffffff22; border-radius: 46px; }
 .spin { transform-origin: 0 0; animation: spin 240s linear infinite; }
 .spin.back { animation-duration: 320s; animation-direction: reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
-/* the logo: its arc is the planet's sunlit edge, its name lies across the night side */
-.logo { position: absolute; left: 440px; top: 64px; width: 560px; height: 250.3px; }
-.logo i { position: absolute; inset: 0; background: url("@@LOGO@@") 0 0 / 100% 100% no-repeat; }
-.logo .arc { clip-path: inset(0 0 30% 0); filter: drop-shadow(0 0 10px #9fd0ffcc); }
-.logo .word { clip-path: inset(70% 0 0 0); filter: drop-shadow(0 0 8px #b9a0ff88); }
-.logo .pass { position: absolute; left: 0; right: 0; top: 74%; bottom: -2%; overflow: hidden; -webkit-mask: url("@@LOGO@@") 0 100% / 100% 385% no-repeat; mask: url("@@LOGO@@") 0 100% / 100% 385% no-repeat; }
-.logo .pass::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 90px; transform: translateX(-140px) skewX(-22deg); background: linear-gradient(90deg, transparent, #cfe6ff, transparent); animation: wordpass 9s ease-in-out 3.2s infinite; }
-@keyframes wordpass { 0% { transform: translateX(-140px) skewX(-22deg); } 22%, 100% { transform: translateX(700px) skewX(-22deg); } }
+/* the floor: light from the window, and a row of lamps */
+.pool { position: absolute; left: 60px; right: 60px; top: 694px; height: 190px; clip-path: polygon(11% 0, 89% 0, 100% 100%, 0 100%);
+  background: linear-gradient(#b9a0ff40, #8b5cf614 45%, transparent); }
+.lamps { position: absolute; left: 0; right: 0; top: 866px; display: flex; justify-content: space-around; padding: 0 70px; }
+.lamps i { width: 26px; height: 6px; border-radius: 3px; background: #cdbfff; box-shadow: 0 0 12px 2px #8b5cf6; }
+/* the wall's panels */
+.wall { position: absolute; top: 96px; width: 132px; display: flex; flex-direction: column; gap: 14px; }
+.wall.l { left: 16px; } .wall.r { right: 16px; }
+.wall .fr { position: relative; --r: 14px; --k: 16px; padding: 12px; }
+.wall .cap { display: block; margin-bottom: 7px; }
+.wall .ok { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; margin-right: 7px; }
+.wall b { font-weight: 500; font-size: 13px; }
+.wall small, .wall code { display: block; margin-top: 5px; color: var(--text2); font-size: 11.5px; font-family: inherit; }
+.wall .big { font-size: 22px; font-weight: 500; line-height: 1; }
+.wall a.fr { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+.wall a.fr:hover { filter: brightness(1.25); }
+.wall .gyro { height: 92px; }
+.wall .gyro svg { width: 100%; height: 100%; }
+.version { position: absolute; right: 18px; bottom: 12px; color: var(--text3); font-size: 11.5px; }
+/* the logo, on the glass */
+.logo { position: absolute; left: 460px; top: 196px; width: 520px; height: 232.4px; background: url("@@LOGO@@") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 0 12px #b9a0ffaa); transform-origin: 50% 0; transition: transform 0.55s cubic-bezier(0.3, 0, 0.2, 1); }
+.open .logo { transform: translateY(-104px) scale(0.56); }
+/* the desk: the one obvious button */
+.desk-btn { left: 530px; top: 716px; width: 380px; height: 66px; --r: 33px; --k: 26px; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 8px; cursor: pointer;
+  box-shadow: 0 0 26px #8b5cf699, 0 12px 30px #000a; }
+.desk-btn:hover { filter: brightness(1.2); }
+.desk-btn .her { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid #cdbfff; background: radial-gradient(circle, #2a1d5a, #120c26 75%); }
+.desk-btn .her img { width: 42px; height: 42px; }
+.desk-btn .txt { flex: 1; line-height: 1.2; }
+.desk-btn .txt b { display: block; font-size: 17px; font-weight: 500; }
+.desk-btn .txt small { color: var(--text2); font-size: 12.5px; }
+.desk-btn .chev { width: 22px; height: 22px; transition: transform 0.4s; }
+.open .desk-btn .chev { transform: rotate(180deg); }
+.open .when-shut, #title:not(.open) .when-open { display: none !important; }
+/* the pilot's block, shown on the glass */
+.you { position: absolute; left: 388px; top: 286px; width: 664px; opacity: 0; transform: translateY(28px) scale(0.96); transform-origin: 50% 100%; pointer-events: none; transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.open .you { opacity: 0.97; transform: none; pointer-events: auto; }
+.open .you .deal { animation: deal 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s both; }
+.open .you .cback.deal { animation-name: dealback; }
+@keyframes deal { from { opacity: 0; transform: translate(-120px, 160px) rotate(-22deg); } }
+@keyframes dealback { from { opacity: 0; transform: translate(-120px, 160px) rotate(-26deg); } to { transform: rotate(-3deg); } }
 
-.pillbar { left: 16px; top: 16px; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
-.pillbar .ok { width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; }
-.pillbar b { color: var(--text); font-weight: 500; }
-.pillbar code { font-family: 'Ubuntu Mono', ui-monospace, monospace; font-size: 12px; }
-.ttl .tools { left: auto; right: 16px; top: 16px; width: auto; gap: 14px; padding: 0; }
-.version { position: absolute; left: 18px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
-.galaxy-line { position: absolute; right: 18px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
-
-.you { position: absolute; left: 388px; top: 458px; width: 664px; }
 .you .fr { position: relative; right: auto; bottom: auto; }
 .you .co { width: 100%; }
 .you .rowy { display: flex; gap: 14px; margin-top: 12px; align-items: flex-start; }
@@ -88,25 +113,26 @@
 /* which of the three it found */
 .s-new [data-s]:not([data-s~="new"]), .s-named [data-s]:not([data-s~="named"]), .s-ship [data-s]:not([data-s~="ship"]) { display: none !important; }
 
-/* ── the way in: sunrise on the planet's edge, the name, then who you are ── */
-.play .sky { animation: fadein 1.4s ease-out both; }
-.play .sunlight { animation: fadein 1.6s ease-out 0.3s both; }
-.play .planet { animation: fadein 1.2s ease-out 0.5s both; }
-.play .logo .arc { animation: limb 1.3s cubic-bezier(0.3, 0, 0.2, 1) 0.9s both; }
-.play .logo .word { animation: rise 0.9s ease-out 1.9s both; }
-.play .traffic { animation: fadein 1.2s ease-out 2.3s both; }
-.play .chrome { animation: fadein 0.7s ease-out 2.9s both; }
-.play .you .co { animation: up 0.6s ease-out 2.7s both; }
-.play .you .who2 { animation: up 0.6s ease-out 3s both; }
-.play .you .deal { animation: deal 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 3.1s both; }
+
+/* ── the way in: a dark room, then sunrise over Earth ── */
+.play .rise { animation: sunrise 6s cubic-bezier(0.45, 0, 0.2, 1) both; }
+.play .dawn { animation: dawn 6s ease-out both; }
+.play .sky { animation: fadein 2.5s ease-out both; }
+.play .harbor { animation: fadein 2.5s ease-out 3.2s both; }
+.play .pool { animation: fadein 3s ease-out 2.4s both; }
+.play .win { animation: frame 3.5s ease-out 2s both; }
+.play .lamps i, .play .wall .fr, .play .version { animation: power 0.5s steps(3) both; animation-delay: 4.6s; }
+.play .wall .fr:nth-child(2) { animation-delay: 4.85s; } .play .wall .fr:nth-child(3) { animation-delay: 5.1s; }
+.play .logo { animation: logoin 1.4s ease-out 4.9s both; }
+.play .desk-btn { animation: up 0.7s ease-out 6.2s both; }
+@keyframes sunrise { from { transform: translateY(440px); } }
+@keyframes dawn { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0.55; } }
 @keyframes fadein { from { opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes frame { from { box-shadow: 0 0 0 2px #3a2f6a, 0 0 0 12px #17112e, 0 0 0 13.5px #2a2052, 0 0 0 0 #8b5cf600, inset 0 0 60px #000; } }
+@keyframes power { from { opacity: 0; } }
+@keyframes logoin { from { opacity: 0; filter: drop-shadow(0 0 40px #fff); } }
 @keyframes up { from { opacity: 0; transform: translateY(26px); } }
-@keyframes limb { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
-@keyframes deal { from { opacity: 0; transform: translate(-120px, 160px) rotate(-22deg); } }
-.cback.deal { animation-name: dealback !important; }
-@keyframes dealback { from { opacity: 0; transform: translate(-120px, 160px) rotate(-26deg); } to { transform: rotate(-3deg); } }
-@media (prefers-reduced-motion: reduce) { .play * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .play *, .play .win { animation: none !important; } }
 
 .ctl { max-width: 1440px; margin: 14px auto 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
 .ctl button { font: inherit; color: var(--text); background: #1b1531; border: 1px solid #5a4c8c; border-radius: 16px; padding: 6px 14px; cursor: pointer; }
@@ -116,56 +142,60 @@
 <body>
 <div class="intro">
   <h1>Orbiter 8, the title screen</h1>
-  <p>A mock, not the game. The logo is the planet; under it, the screen shows who it found. Use the buttons under the picture to see each case and to replay the way in.</p>
+  <p>A mock, not the game. You're on an observation deck over Earth; the game is outside the window. The button at the bottom opens the pilot's display on the glass, and closes it again so you can watch. Settings and Network are panels in the wall.</p>
 </div>
 <div class="fitd"><div class="phone desk ttl s-ship play" id="title">
-  <svg class="world" viewBox="0 0 1440 900" aria-hidden="true">
-    <defs>
-      <radialGradient id="sun"><stop offset="0" stop-color="#fff"/><stop offset="0.22" stop-color="#fff6d6"/><stop offset="0.5" stop-color="#fff1c4" stop-opacity="0.4"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
-      <radialGradient id="ray"><stop offset="0" stop-color="#fff1c4" stop-opacity="0.7"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
-      <radialGradient id="night" cx="38%" cy="18%" r="95%"><stop offset="0" stop-color="#1b2f7a"/><stop offset="0.4" stop-color="#101a4d"/><stop offset="1" stop-color="#070818"/></radialGradient>
-      <radialGradient id="air"><stop offset="0.86" stop-color="#3d9bff" stop-opacity="0"/><stop offset="0.93" stop-color="#3d9bff" stop-opacity="0.36"/><stop offset="1" stop-color="#3d9bff" stop-opacity="0"/></radialGradient>
-      <radialGradient id="moon" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#cdbfff"/><stop offset="1" stop-color="#5a4c8c"/></radialGradient>
-      <clipPath id="face"><circle r="266"/></clipPath>
-      <path id="lane" d="M-560 96 C -300 250, 300 250, 560 96"/>
-    </defs>
-    <g class="sky">@@STARS_T@@ @@GLINTS_T@@</g>
-    <!-- the sun, beyond the planet's shoulder -->
-    <g class="sunlight" transform="translate(232 128)">
-      <g class="spin"><g fill="url(#ray)" opacity="0.5">@@RAYS@@</g></g>
-      <g class="spin back"><g fill="url(#ray)" opacity="0.35" transform="rotate(20)">@@RAYS2@@</g></g>
-      <circle r="150" fill="url(#sun)"/><circle r="30" fill="#fffdf2"/>
-    </g>
-    <!-- the planet: Earth at night. The logo's arc is its sunlit edge. -->
-    <g class="planet" transform="translate(720 335)">
-      <circle r="312" fill="url(#air)"/>
-      <circle r="266" fill="url(#night)"/>
-      <g clip-path="url(#face)">
-        <g fill="#5fd27e" opacity="0.045"><rect x="-250" y="-150" width="210" height="34" rx="17"/><rect x="-60" y="-96" width="290" height="34" rx="17"/><rect x="-230" y="30" width="230" height="34" rx="17"/><rect x="-20" y="90" width="230" height="34" rx="17"/><rect x="-160" y="150" width="210" height="34" rx="17"/></g>
-        <g fill="#ffe9a8">@@CITY@@</g>
+  <div class="pool"></div>
+  <div class="win">
+    <svg viewBox="0 0 1100 610" aria-hidden="true">
+      <defs>
+        <radialGradient id="sun"><stop offset="0" stop-color="#fff"/><stop offset="0.2" stop-color="#fff6d6"/><stop offset="0.5" stop-color="#fff1c4" stop-opacity="0.4"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ray"><stop offset="0" stop-color="#fff1c4" stop-opacity="0.7"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+        <radialGradient id="haze" cx="17%" cy="22%" r="80%"><stop offset="0" stop-color="#6a3fd0" stop-opacity="0.55"/><stop offset="0.5" stop-color="#2a1a6a" stop-opacity="0.35"/><stop offset="1" stop-color="#08060f" stop-opacity="0"/></radialGradient>
+        <linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b4c8ff"/><stop offset="0.004" stop-color="#5672d8"/><stop offset="0.018" stop-color="#2c3596"/><stop offset="0.05" stop-color="#17154a"/><stop offset="0.1" stop-color="#0d0a26"/></linearGradient>
+        <clipPath id="disc"><circle cx="550" cy="1830" r="1380"/></clipPath>
+      </defs>
+      <rect width="1100" height="610" fill="url(#haze)"/>
+      <g class="sky">@@STARS_T@@ @@GLINTS_T@@</g>
+      <!-- the sun, with Orbiter 8s circling it; one leaves, one comes in from behind Earth -->
+      <g class="rise"><g transform="translate(190 140)">
+        <g class="spin"><g fill="url(#ray)" opacity="0.5">@@RAYS@@</g></g>
+        <g class="spin back"><g fill="url(#ray)" opacity="0.35" transform="rotate(20)">@@RAYS2@@</g></g>
+        <circle r="150" fill="url(#sun)"/><circle r="28" fill="#fffdf2"/>
+        <g transform="rotate(-16)"><path d="M-150 0 a150 46 0 1 0 300 0 a150 46 0 1 0 -300 0" fill="none" stroke="#fff1c4" stroke-width="1" stroke-dasharray="3 7" opacity="0.35"/><g><animateMotion dur="38s" repeatCount="indefinite" rotate="auto" begin="-3s" path="M-150 0 a150 46 0 1 0 300 0 a150 46 0 1 0 -300 0"/><g transform="rotate(90)"><path d="M0 13.5 l-2.0 24.2 h4.0z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-11.0" y="-8.411764705882353" width="22" height="16.823529411764707"/></g></g><g><animateMotion dur="38s" repeatCount="indefinite" rotate="auto" begin="-15s" path="M-150 0 a150 46 0 1 0 300 0 a150 46 0 1 0 -300 0"/><g transform="rotate(90)"><path d="M0 11.0 l-1.6 19.8 h3.2z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-9.0" y="-6.882352941176471" width="18" height="13.764705882352942"/></g></g><g><animateMotion dur="38s" repeatCount="indefinite" rotate="auto" begin="-27s" path="M-150 0 a150 46 0 1 0 300 0 a150 46 0 1 0 -300 0"/><g transform="rotate(90)"><path d="M0 12.2 l-1.8 22.0 h3.6z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-10.0" y="-7.647058823529412" width="20" height="15.294117647058824"/></g></g><g><animateMotion dur="36s" repeatCount="indefinite" rotate="auto" begin="-6s" path="M 120 -30 C 320 -90, 640 -150, 1000 -250"/><g transform="rotate(90)"><path d="M0 13.5 l-2.0 24.2 h4.0z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-11.0" y="-8.411764705882353" width="22" height="16.823529411764707"/></g></g><g><animateMotion dur="30s" repeatCount="indefinite" rotate="auto" begin="-2s" path="M -330 380 C -260 200, -210 90, -130 24"/><g transform="rotate(90)"><path d="M0 12.2 l-1.8 22.0 h3.6z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-10.0" y="-7.647058823529412" width="20" height="15.294117647058824"/></g></g></g>
+      </g></g>
+      <!-- Earth, from low orbit -->
+      <circle cx="550" cy="1830" r="1394" fill="#6f9dff" opacity="0.1"/>
+      <circle cx="550" cy="1830" r="1380" fill="url(#earth)"/>
+      <g clip-path="url(#disc)" fill="#cfd8ff" opacity="0.07">@@CLOUDS@@</g>
+      <circle class="dawn" cx="550" cy="1830" r="1380" fill="none" stroke="#cfe2ff" stroke-width="2.5" opacity="0.55"/>
+      <circle class="dawn" cx="550" cy="1830" r="1384" fill="none" stroke="#9fc4ff" stroke-width="9" opacity="0.16"/>
+      <!-- the port: ships parked round it, ships coming and going, and shuttles between them -->
+      <g class="harbor" transform="translate(950 200)">
+        <g transform="translate(-120 70) rotate(-20)"><image href="@@SHIP@@" x="-19" y="-14.500" width="38" height="29"/></g><g transform="translate(112 -84) rotate(40)"><image href="@@SHIP@@" x="-19" y="-14.500" width="38" height="29"/></g><g transform="translate(134 92) rotate(160)"><image href="@@SHIP@@" x="-19" y="-14.500" width="38" height="29"/></g><g transform="translate(-92 -92) rotate(-70)"><image href="@@SHIP@@" x="-19" y="-14.500" width="38" height="29"/></g><g><animateMotion dur="26s" repeatCount="indefinite" rotate="auto" begin="-4s" path="M 330 -260 C 220 -160, 110 -60, 44 -12"/><g transform="rotate(90)"><path d="M0 15.9 l-2.3 28.6 h4.7z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-13.0" y="-9.941176470588236" width="26" height="19.88235294117647"/></g></g><g><animateMotion dur="34s" repeatCount="indefinite" rotate="auto" begin="-20s" path="M -40 22 C -220 130, -520 170, -900 40"/><g transform="rotate(90)"><path d="M0 15.9 l-2.3 28.6 h4.7z" fill="#b9a0ff" opacity="0.4"/><image href="@@SHIP@@" x="-13.0" y="-9.941176470588236" width="26" height="19.88235294117647"/></g></g><g><animateMotion dur="7s" repeatCount="indefinite" rotate="auto" begin="-1s" path="M0 0 L-120 70 L0 0"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="6s" repeatCount="indefinite" rotate="auto" begin="-3s" path="M0 0 L112 -84 L0 0"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="8s" repeatCount="indefinite" rotate="auto" begin="-5s" path="M0 0 L134 92 L0 0"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="6.5s" repeatCount="indefinite" rotate="auto" begin="-2s" path="M0 0 L-92 -92 L0 0"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="11s" repeatCount="indefinite" rotate="auto" begin="-4s" path="M-120 70 Q0 150 134 92 Q0 50 -120 70"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="9s" repeatCount="indefinite" rotate="auto" begin="-6s" path="M-92 -92 Q20 -150 112 -84 Q10 -60 -92 -92"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g><g><animateMotion dur="8s" repeatCount="indefinite" rotate="auto" begin="-1s" path="M112 -84 Q190 0 134 92 Q150 0 112 -84"/><g><rect x="-4" y="-1.8" width="8" height="3.6" rx="1.8" fill="#e2d8ff"/><circle cx="-5.5" r="1.1" fill="#fff" opacity="0.8"/></g></g>
+        <g class="spin" style="animation-duration:120s"><g transform="scale(1.5)">
+          <circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.2 3.2"/><circle r="21" fill="#f4eefc"/><circle r="12.5" fill="#1b1531"/>
+          <path d="M-8.4 -8.4 L8.4 8.4 M-8.4 8.4 L8.4 -8.4" stroke="#f4eefc" stroke-width="4.2" stroke-linecap="round"/></g></g>
       </g>
-    </g>
-    <!-- what flies past: the station, the Moon, and Orbiter 8s on their way round -->
-    <g class="traffic" transform="translate(720 335)">
-      <path d="M-560 96 C -300 250, 300 250, 560 96" fill="none" stroke="#b9a0ff" stroke-width="5" opacity="0.08"/>
-      <path d="M-560 96 C -300 250, 300 250, 560 96" fill="none" stroke="#e2d8ff" stroke-width="1.2" stroke-dasharray="5 9" opacity="0.5"/>
-      <g transform="translate(372 -118)"><g class="spin" style="animation-duration:90s"><g transform="scale(0.62)">
-        <circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.2 3.2"/><circle r="21" fill="#f4eefc"/><circle r="12.5" fill="#1b1531"/>
-        <path d="M-8.4 -8.4 L8.4 8.4 M-8.4 8.4 L8.4 -8.4" stroke="#f4eefc" stroke-width="4.2" stroke-linecap="round"/></g></g></g>
-      <circle cx="-446" cy="-84" r="11" fill="url(#moon)"/>
-      <g><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" begin="-9s"><mpath href="#lane"/></animateMotion><g transform="rotate(90)"><path d="M0 22 l-3 34 h6z" fill="#b9a0ff" opacity="0.35"/><image href="@@SHIP@@" x="-17" y="-13" width="34" height="26"/></g></g>
-      <g><animateMotion dur="46s" repeatCount="indefinite" rotate="auto" begin="-31s"><mpath href="#lane"/></animateMotion><g transform="rotate(90)"><path d="M0 18 l-2.500 28 h5z" fill="#b9a0ff" opacity="0.35"/><image href="@@SHIP@@" x="-13" y="-10" width="26" height="20"/></g></g>
-    </g>
-  </svg>
-
-  <div class="logo" role="img" aria-label="Orbiter 8"><i class="arc"></i><i class="word"></i><span class="pass"></span></div>
-
-  <div class="chrome">
-    <div class="fr pillbar"><span class="ok"></span><b>Local Dev Chain</b><code>0x7099…79c8</code><span>#1,204</span></div>
-    <div class="tools">@@TOOL_SETTINGS@@@@TOOL_NETWORK@@</div>
-    <span class="version">Version 3.2.1</span>
-    <span class="galaxy-line">1 pilot · 1 star system charted</span>
+    </svg>
+    <i class="glass"></i>
   </div>
+  <div class="lamps"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="logo" role="img" aria-label="Orbiter 8"></div>
+
+  <div class="wall l">
+    <div class="fr"><i class="edge"></i><span class="cap">Link</span><b><span class="ok"></span>Local Dev</b><code>0x7099…79c8</code><small>Block 1,204</small></div>
+    <div class="fr"><span class="cap">Galaxy</span><span class="big">1</span><small>pilot</small><span class="big" style="display:block;margin-top:8px">1</span><small>star system charted</small></div>
+    <div class="fr gyro"><svg viewBox="-50 -40 100 80" fill="none" stroke="#cdbfff" stroke-width="1.2"><circle r="10" fill="#cdbfff" opacity="0.5" stroke="none"/>
+      <g><ellipse rx="34" ry="8"/><animateTransform attributeName="transform" type="rotate" values="360;0" dur="20s" repeatCount="indefinite"/></g>
+      <g><ellipse rx="8" ry="34"/><animateTransform attributeName="transform" type="rotate" values="0;360" dur="9s" repeatCount="indefinite"/></g></svg></div>
+  </div>
+  <div class="wall r">
+    <a class="fr"><i class="edge"></i><span class="med"><i class="wash"></i>@@I_SETTINGS@@</span>Settings</a>
+    <a class="fr"><span class="med"><i class="wash"></i>@@I_NETWORK@@</span>Network</a>
+  </div>
+  <span class="version">Version 3.2.1</span>
 
   <div class="you">
     <div class="fr co"><i class="edge"></i>
@@ -223,9 +253,18 @@
       </div>
     </div>
   </div>
+
+  <div class="fr desk-btn" id="deskbtn"><i class="edge"></i>
+    <span class="her"><img src="@@MINERVA@@" alt=""></span>
+    <span class="txt when-shut" data-s="ship"><b>Trader1, your ship is ready</b><small>Open the pilot's display</small></span>
+    <span class="txt when-shut" data-s="named"><b>Trader1, pick up your story</b><small>Open the pilot's display</small></span>
+    <span class="txt when-shut" data-s="new"><b>New here? Start</b><small>Open the pilot's display</small></span>
+    <span class="txt when-open"><b>Close the display</b><small>And watch for a while</small></span>
+    <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>
+  </div>
 </div></div>
 <div class="ctl"><span>Show:</span>
-  <button data-set="ship" class="on">A returning pilot with a ship</button><button data-set="named">A name, no ship</button><button data-set="new">A first visit</button><button id="replay">Replay the way in</button></div>
+  <button data-set="ship" class="on">A returning pilot with a ship</button><button data-set="named">A name, no ship</button><button data-set="new">A first visit</button><button id="replay">Replay the sunrise</button></div>
 <script>
 const screen = document.getElementById('title')
 function fit() {
@@ -237,14 +276,16 @@ function fit() {
 }
 fit()
 addEventListener('resize', fit)
-function replay() { screen.classList.remove('play'); void screen.offsetWidth; screen.classList.add('play') }
+function replay() { screen.classList.remove('play', 'open'); void screen.offsetWidth; screen.classList.add('play') }
 function show(state) {
   screen.classList.remove('s-ship', 's-named', 's-new'); screen.classList.add('s-' + state)
   for (const b of document.querySelectorAll('[data-set]')) b.classList.toggle('on', b.dataset.set === state)
 }
-for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { show(b.dataset.set); replay() }
+function open(yes) { screen.classList.toggle('open', yes) }
+for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => show(b.dataset.set)
 document.getElementById('replay').onclick = replay
-window.__show = show
+document.getElementById('deskbtn').onclick = () => open(!screen.classList.contains('open'))
+window.__show = show; window.__open = open
 </script>
 </body>
 </html>

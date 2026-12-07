@@ -96,9 +96,9 @@ title = (here / 'template-title.html').read_text()
 title_subs = dict(desk_subs)
 title_subs.update({
     '@@DSTYLE@@': dstyle, '@@LOGO@@': logo_uri, '@@CITY@@': city, '@@RAYS@@': rays, '@@RAYS2@@': rays2,
-    '@@STARS_T@@': stars(17, 360, 1440, 900),
-    '@@GLINTS_T@@': glints([(1180, 210, 6, '#b9a0ff'), (300, 520, 5, '#9db4ff'), (1010, 110, 3.5, '#ffffff'),
-                            (160, 700, 4, '#d9ccff'), (1300, 560, 3, '#ffffff')]),
+    '@@STARS_T@@': stars(17, 300, 1100, 470), '@@I_SETTINGS@@': I['settings'], '@@I_NETWORK@@': I['network'],
+    '@@CLOUDS@@': ''.join(f'<ellipse cx="{rnd.uniform(0, 1100):.0f}" cy="{rnd.uniform(475, 620):.0f}" rx="{rnd.uniform(60, 190):.0f}" ry="{rnd.uniform(3, 9):.1f}"/>' for _ in range(26)),
+    '@@GLINTS_T@@': glints([(640, 90, 5, '#b9a0ff'), (420, 330, 4, '#9db4ff'), (1010, 110, 3.5, '#ffffff'), (760, 400, 3, '#ffffff')]),
     '@@TOOL_SETTINGS@@': tool(I['settings'], 'Settings'), '@@TOOL_NETWORK@@': tool(I['network'], 'Network'),
     '@@I_PERSON@@': I['person'], '@@I_GEM@@': I['gem'], '@@I_KEY@@': I['key'],
 })
