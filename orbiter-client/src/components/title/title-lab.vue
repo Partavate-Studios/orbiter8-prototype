@@ -19,14 +19,17 @@
       <span class="version">Version 3.2.1</span>
     </div>
 
+    <!-- The projector's light: faint lines from the console to the display's corners. -->
+    <svg class="beams up" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="beam-up" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#cdbfff" stop-opacity="0.34" /><stop offset="1" stop-color="#cdbfff" stop-opacity="0.07" /></linearGradient></defs>
+      <path d="M50 100L0 0M50 100L100 0" stroke="url(#beam-up)" />
+    </svg>
+    <svg class="beams low" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="beam-low" gradientUnits="userSpaceOnUse" x1="0" y1="100" x2="0" y2="0"><stop offset="0" stop-color="#cdbfff" stop-opacity="0.34" /><stop offset="1" stop-color="#cdbfff" stop-opacity="0.16" /></linearGradient></defs>
+      <path d="M50 100L0 0M50 100L100 0" stroke="url(#beam-low)" />
+    </svg>
+
   <div class="you">
-    <div class="fr co"><i class="edge"></i>
-      <span class="her"><img :src="minerva" alt=""></span>
-      <span class="says" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
-      <span class="says" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
-      <span class="says" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
-      <span class="key" data-s="ship named"><svg class="ic" viewBox="0 0 24 24"><circle cx="7" cy="12" r="3.5" /><path d="M10.5 12H21M17 12v3.5" /></svg>No session</span>
-    </div>
     <div class="rowy">
       <!-- a ship: its card, dealt face up -->
       <div class="fr pcard deal" data-s="ship"><i class="glint" style="right:14px;top:1px"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff" /></svg></i><i class="glint g2" style="left:22px;bottom:0"><svg viewBox="-1 -1 2 2"><path d="M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z" fill="#fff" /></svg></i><i class="edge"></i><i class="jewel"></i><i class="edge b"></i>
@@ -78,15 +81,21 @@
 
     <!-- Minerva's console: something you'd walk up to. Its screen says what she found; the button
          switches the pilot's display on the glass on and off. -->
+    <!-- What Minerva says pops up beside her, at the console. -->
+    <div class="fr bubble">
+      <i class="tail"></i>
+      <span class="says" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
+      <span class="says" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
+      <span class="says" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
+    </div>
+
     <div class="console" role="button" tabindex="0" @click="toggle" @keydown.enter="toggle">
       <i class="stand"></i>
       <div class="top">
         <span class="screen">
           <span class="her"><img :src="minerva" alt=""></span>
-          <span class="txt when-shut" data-s="ship"><b>Trader1, your ship is ready</b><small>Open the pilot's display</small></span>
-          <span class="txt when-shut" data-s="named"><b>Trader1, pick up your story</b><small>Open the pilot's display</small></span>
-          <span class="txt when-shut" data-s="new"><b>New here? Start</b><small>Open the pilot's display</small></span>
-          <span class="txt when-open"><b>Close the display</b><small>And watch for a while</small></span>
+          <span class="txt when-shut"><b>Pilot's display</b><small>Press to switch it on</small></span>
+          <span class="txt when-open"><b>Pilot's display</b><small>On. Press to switch it off and watch</small></span>
         </span>
         <span class="key"><i></i></span>
       </div>
@@ -510,10 +519,11 @@ body { padding: 16px; }
 .title-lab { position: fixed; inset: 0; overflow: hidden; text-align: left; color: var(--text); font: 14px/1.4 Ubuntu, 'Segoe UI', system-ui, sans-serif; }
 /* the screen as a pane of glass: a lit edge and two faint streaks. The display lights it up. */
 .pane { position: absolute; inset: 8px; border-radius: 30px; pointer-events: none; border: 1.5px solid #b9a0ff66;
-  box-shadow: 0 0 0 8px #0b0818, 0 0 0 9.5px #5a4c8c88, inset 0 0 40px #8b5cf622;
+  box-shadow: 0 0 0 8px #0b0818, 0 0 0 9.5px #5a4c8c88, inset 0 0 10px #8b5cf633;
   background: linear-gradient(112deg, transparent 16%, #ffffff09 16.2% 22%, transparent 22.2% 25%, #ffffff06 25.2% 27%, transparent 27.2%);
   transition: border-color 0.5s 0.25s, box-shadow 0.5s 0.25s; }
-.open .pane { border-color: #e2d8ff; box-shadow: 0 0 0 8px #150f2b, 0 0 0 9.5px #b9a0ff, inset 0 0 90px #8b5cf666, inset 0 0 18px #cdbfffaa; }
+/* lit at the edge only: the glass stays clear */
+.open .pane { border-color: #e2d8ff; box-shadow: 0 0 0 8px #150f2b, 0 0 0 9.5px #b9a0ff, inset 0 0 14px #cdbfff99; }
 /* the splash: the logo alone on the dark; then the dark lifts and the logo goes to its corner */
 .splash { position: absolute; inset: 0; background: #06030f; opacity: 1; transition: opacity 1.6s ease-in-out; pointer-events: none; }
 .splash.gone { opacity: 0; }
@@ -522,8 +532,23 @@ body { padding: 16px; }
   transition: transform 1.5s cubic-bezier(0.5, 0, 0.2, 1); }
 .logo.docked { transform: translate(calc(-50vw + 260px + 30px), calc(-50vh + 116px + 24px)) scale(0.27); }
 @keyframes logo-in { from { opacity: 0; } }
-.chrome, .console { opacity: 0; transition: opacity 0.8s ease-out 0.4s; }
+.chrome, .console, .bubble { opacity: 0; transition: opacity 0.8s ease-out 0.4s; }
 .ready .chrome, .ready .console { opacity: 1; }
+/* Minerva's words, beside her at the console */
+.bubble { left: 50%; bottom: 140px; margin-left: -214px; width: 350px; --r: 16px; --k: 14px; padding: 9px 14px 10px; line-height: 1.3;
+  transform: translateY(10px) scale(0.96); transform-origin: 20% 100%; transition: opacity 0.4s ease-out 1.4s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.4s; }
+.bubble .tail { position: absolute; left: 30px; bottom: -7px; width: 12px; height: 12px; transform: rotate(45deg); background: #0f0a22; border-right: 1.5px solid #b9a0ffb8; border-bottom: 1.5px solid #b9a0ffb8; }
+.bubble b { display: block; font-size: 14px; font-weight: 500; }
+.bubble small { color: var(--text2); font-size: 12px; }
+.ready .bubble { opacity: 1; transform: none; }
+.open .bubble { opacity: 0; transition-delay: 0s; }
+/* the projector's light */
+.beams { position: absolute; left: 50%; width: 664px; margin-left: -332px; overflow: visible; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+.beams.up { top: calc(50% - 185px); height: calc(50% + 185px - 124px); }
+.beams.low { top: calc(50% + 125px); height: calc(50% - 125px - 124px); }
+.beams path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.open .beams { opacity: 1; transition-delay: 0.35s; animation: beam 3.4s ease-in-out 0.6s infinite alternate; }
+@keyframes beam { from { opacity: 1; } to { opacity: 0.55; } }
 .pillbar { left: 30px; top: auto; bottom: 24px; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
 .pillbar .ok { width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; }
 .pillbar b { color: var(--text); font-weight: 500; }
@@ -557,8 +582,8 @@ body { padding: 16px; }
 .console .leds i:nth-child(2) { background: #cdbfff; box-shadow: 0 0 6px #b9a0ff; }
 .open .when-shut, .title-lab:not(.open) .when-open { display: none !important; }
 /* the pilot's display: lit on the glass. It switches on like an old television: a dot, a line, a picture. */
-.you { position: absolute; left: 50%; top: 50%; width: 664px; margin: -210px 0 0 -332px; opacity: 0; pointer-events: none; transform-origin: 50% 50%;
-  filter: drop-shadow(0 0 22px #8b5cf688); }
+.you { position: absolute; left: 50%; top: 50%; width: 664px; margin: -185px 0 0 -332px; opacity: 0; pointer-events: none; transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 10px #8b5cf655); }
 .you::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: 18px; pointer-events: none;
   background: repeating-linear-gradient(#ffffff0a 0 1px, transparent 1px 3px); }
 .you::after { content: ''; position: absolute; inset: 0; z-index: 4; border-radius: 18px; pointer-events: none; background: #fff; opacity: 0; }
@@ -641,9 +666,11 @@ body { padding: 16px; }
   .logo.docked { transform: translate(calc(-50vw + 150px + 18px), calc(-50vh + 67px + 18px)) scale(0.36); }
   .you { zoom: 0.54; }
   .console { zoom: 0.8; }
+  .beams { display: none; }
+  .bubble { left: 18px; right: 18px; bottom: 112px; width: auto; margin-left: 0; }
   .pillbar { display: none; }
   .tools { right: 18px; top: 18px; zoom: 0.8; }
-  .ctl { top: auto; bottom: 150px; flex-wrap: wrap; justify-content: center; width: 90%; }
+  .ctl { top: 96px; flex-wrap: wrap; justify-content: center; width: 90%; }
   .version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .title-lab * { animation: none !important; transition: none !important; } }

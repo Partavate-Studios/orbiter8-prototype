@@ -1196,6 +1196,8 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   the glass. Not wired to the game. **Changed on today's title too:** Earth is now the star map's planet
   art (Koda: "the planet should be right from game art"), which fixes its land spilling past the disc;
   its halo rings are gone. To consider, not built: the connect screen's ping-pong dot in this scheme.
+  Koda likes the overlay enough to think of it as the game's HUD (pane, console, displays that switch
+  on): to design next, with him.
 - **The particle trail covers a planet's whole family** (Koda, 2026-12-06; noted in the style guide's
   section 11, not built): the planet, its moons and its stations each leave dots, whichever part is
   selected, and a dot starts smaller than its body.

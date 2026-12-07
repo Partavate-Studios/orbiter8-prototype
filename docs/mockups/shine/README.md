@@ -101,7 +101,7 @@ layout.
 Not a static mock any more: the try-out runs on the game's real title scene, at **`#/title-lab`** in a dev
 build (`npm run local`, then http://localhost:8080/#/title-lab; the game's own title has a way back).
 `orbiter-client/src/components/title/title-lab.vue`. Nothing in it is wired to the game, and the game's
-title screen still opens as before. Stills: `title-1-splash.png` … `title-5-display.png`, `title-phone.png`.
+title screen still opens as before. Stills: `title-1-splash.png` … `title-5-display.png` (`title-4b` is the display mid switch-on, from the earlier pass), `title-phone.png`.
 
 How it got here (all Koda, 2026-12-06): the first version (git 844f705) drew the logo as a blue planet
 ("doesn't really complement the logo"); the second (602ed29, `title.html`, kept for the record) was a
@@ -116,14 +116,16 @@ display on like an old television on the glass.
 2. **Sunrise** (12 s, `title-scene.vue`'s new `intro` prop; off by default): Earth fills the bottom of the
    screen and sinks while the sun climbs from behind it; an Orbiter 8 with its engines lit climbs
    between them. Then the sun slides to the top left and Earth to the bottom right, where they are
-   today; the port and its ships fade in, and the scene runs as it always has (ships round the sun, the
+   today; the port comes out from behind Earth as they part, and the scene runs as it always has (ships round the sun, the
    one that slingshots away and flies past, docked ships, shuttles, the visitor).
 3. **The screen is a pane of glass**: a thin lit frame round the edge with two faint streaks. Settings
    and Network are gems top right; the link (network, account, block) is bottom left.
-4. **Minerva's console** stands at the bottom center: a stand, a sloped top with her screen (what she
-   found: "Trader1, your ship is ready") and one lit power key.
+4. **Minerva's console** stands at the bottom center: a stand, a sloped top with her face and one lit
+   power key. **What she says pops up beside her** there ("Welcome back, Trader1…"), not in the display.
 5. **The pilot's display** switches on like an old television: a dot, a white line, then the picture, with
-   faint scan lines; off in reverse. While it's on, the pane's frame is lit by it. Its contents are the
+   faint scan lines; off in reverse. While it's on, the pane's frame is lit at its edge (the glass
+   itself stays clear, never frosted), and four faint lines run from the console to the display's
+   corners, as if it were projecting it. Its contents are the
    earlier mock's: the ship's card and the pilot's block, or the steps for a newcomer.
 
 Changed in the game itself, and visible on today's title: **Earth is now the star map's own planet art**
@@ -133,6 +135,11 @@ is "on the fence" about it).
 
 Not done: wiring (the display's numbers are made up); the phone beyond shrinking the parts; the "still
 looking for you" state; the frames' styles live in the lab file, copied from the mock, not in `kit.css`.
+
+**To consider: this as the game's HUD** (Koda, 2026-12-06: "the screen overlay is so good… we may want
+to modify this to be our hud in the actual game"). The pane's lit edge and sheen, the console as
+Minerva's place, and displays that switch on over the world would replace the style guide's corners
+for Minerva and menus. Not designed yet.
 
 **To consider: the ping-pong dot** (Koda, 2026-12-06). It's at the top of Enterprise Circuit's connect
 wallet screen: `~/dev/enterprise-circuit/client/src/components/ui/widgets/connectionIndicator.svg.vue`,

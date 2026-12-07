@@ -388,7 +388,7 @@ export default {
 }
 
 /* The sunrise intro (12 s, INTRO_S): for 60% of it the sun climbs from behind the planet, which fills
-   the bottom of the screen and sinks; then they slide apart to their places above. Only transforms
+   the bottom of the screen and sinks; then they slide apart to their places above, and the port comes out from behind the planet. Only transforms
    and opacity move. */
 .sunrise::after {
   content: '';
@@ -406,6 +406,9 @@ export default {
 }
 .sunrise .riser {
   animation: intro-riser 12s both;
+}
+.sunrise .planet {
+  z-index: 1;
 }
 .sunrise .port {
   animation: intro-arrive 12s both;
@@ -464,13 +467,17 @@ export default {
     transform: translateY(calc(var(--u) * -620)) scale(3);
   }
 }
+/* The port waits behind the planet and comes out from behind its limb as the two part. */
 @keyframes intro-arrive {
-  0%,
-  68% {
-    opacity: 0;
+  0% {
+    transform: translate(calc(var(--u) * -520), calc(var(--u) * 560)) scale(0.6);
+  }
+  60% {
+    transform: translate(calc(var(--u) * -520), calc(var(--u) * 640)) scale(0.6);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
   }
   100% {
-    opacity: 1;
+    transform: none;
   }
 }
 
