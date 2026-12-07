@@ -33,9 +33,13 @@ export default createRouter({
         return gameState.haveShip ? '/play' : true
       }
     },
-    // Dev builds only: Minerva's face and its test console. Production builds drop it, file and all.
+    // Dev builds only: Minerva's face and its test console, and a try-out of a new title screen.
+    // Production builds drop them, files and all.
     ...(import.meta.env.DEV
-      ? [{ path: '/minerva-lab', name: 'Minerva Lab', component: () => import('@/components/minerva/minerva-lab.vue') }]
+      ? [
+          { path: '/minerva-lab', name: 'Minerva Lab', component: () => import('@/components/minerva/minerva-lab.vue') },
+          { path: '/title-lab', name: 'Title Lab', component: () => import('@/components/title/title-lab.vue') }
+        ]
       : [])
   ]
 })

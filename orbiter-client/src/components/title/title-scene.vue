@@ -4,7 +4,7 @@
        every moving part is its own small layer moved with CSS transforms, so the browser moves them on
        the GPU without repainting anything. Positions are in scene units (--u): 1600 x 900 of them fit
        any screen, centered. -->
-  <div class="title-scene" aria-hidden="true">
+  <div class="title-scene" :class="{ sunrise: introRunning }" aria-hidden="true">
     <canvas ref="backdrop" class="backdrop"></canvas>
 
     <div ref="sun" class="anchor sun">
@@ -43,29 +43,19 @@
       </svg>
     </div>
 
+    <!-- The intro's fly-past: an Orbiter 8 climbs between the rising sun and the planet. -->
+    <div v-if="introRunning" class="anchor riser">
+      <svg viewBox="-30 -30 60 60">
+        <fleet-ship type="orbiter8" engines flame="engineTrailGradient" transform="scale(1.6)" />
+      </svg>
+    </div>
+
     <div class="anchor planet">
+      <!-- Earth, by the I.S.S.: the star map's own planet art (story-planet), its lit side toward the sun. -->
       <svg viewBox="-260 -260 520 520">
-        <defs>
-          <!-- Earth, by the I.S.S.: the star map's Terrestrial colors (libs/palette.js PLANET_COLORS[0]) -->
-          <radialGradient id="title-planet-light" cx="35%" cy="30%" r="75%">
-            <stop offset="0%" stop-color="#a8e6ff" />
-            <stop offset="50%" stop-color="#2f7fd9" />
-            <stop offset="100%" stop-color="#1a2a6e" />
-          </radialGradient>
-          <clipPath id="title-planet-disc"><circle r="180" /></clipPath>
-        </defs>
-        <circle r="236" fill="none" stroke="#7fd4ff" stroke-width="44" opacity="0.06" />
-        <circle r="206" fill="none" stroke="#7fd4ff" stroke-width="6" opacity="0.08" />
-        <circle r="180" fill="url(#title-planet-light)" stroke="#a8e6ff" stroke-width="2" stroke-opacity="0.7" />
-        <!-- its land, as the map's Earth-like surface marks -->
-        <g clip-path="url(#title-planet-disc)" fill="#5fd27e" fill-opacity="0.42" transform="scale(18)">
-          <rect x="-2" y="-8" width="12" height="2" rx="1" /><rect x="0" y="-6" width="14" height="2" rx="1" />
-          <rect x="-9" y="-7" width="6" height="2" rx="1" /><rect x="-10" y="-4" width="10" height="2" rx="1" />
-          <rect x="-1" y="-2" width="12" height="2" rx="1" /><rect x="-12" y="1" width="12" height="2" rx="1" />
-          <rect x="-10" y="3" width="14" height="2" rx="1" /><rect x="-4" y="4" width="14" height="2" rx="1" />
-          <rect x="0" y="6" width="6" height="2" rx="1" /><rect x="-10" y="9" width="12" height="2" rx="1" />
+        <g transform="rotate(32)">
+          <story-planet :planet-class="0" :radius="180" :spin="reduceMotion ? 0 : 600" />
         </g>
-        <circle r="180" fill="url(#planetShade)" />
       </svg>
     </div>
 
@@ -122,6 +112,7 @@
 
 <script>
 import FleetShip from '@/components/assets/fleet-ship.svg'
+import StoryPlanet from '@/components/assets/story-planet.svg'
 import { paintBackdrop, BACKDROP_SIZE } from '@/components/star-map/assets/backdrop-art'
 import { onFrame } from '@/libs/frame-loop'
 import { useUIStore } from '@/stores/ui'
@@ -133,6 +124,8 @@ const STATION_PATH =
   'M291 0l61 35 15 -25 139 80 -15 25 61 36 0 71 28 0 0 160 -28 0 0 70 -63 36 14 24 -139 80 -14 -24 -59 34 -63 -37 -15 26 -139 -80 15 -26 -59 -33 0 -73 -30 0 0 -160 30 0 0 -68 62 -36 -15 -26 139 -81 15 27 60 -35zm83 196c47,36 64,100 42,155l-98 -57 56 -98zm22 188c-36,47 -99,63 -154,42l56 -99 98 57zm-188 22c-46,-36 -63,-100 -41,-154l98 56 -57 98zm-22 -188c37,-46 100,-63 155,-41l-57 98 -98 -57z'
 
 const STARS = 260
+/** How long the sunrise intro lasts, in seconds (the `.sunrise` animations below). */
+const INTRO_S = 12
 // Shuttles run along each docked ship's tube, one each way, from inside the station to the middle of the
 // ship: drawn behind both, they show only in the tube. In scene units from the
 // station's center; the port's viewBox is 260 of its units across 280 scene units.
@@ -141,9 +134,25 @@ const SHUTTLE_FROM = 28
 
 export default {
   name: 'TitleScene',
-  components: { FleetShip },
+  components: { FleetShip, StoryPlanet },
+  props: {
+    /**
+     * Open with the sunrise (from Enterprise Circuit's window scene): the sun comes up from behind the
+     * planet, a ship climbs between them, then sun and planet slide apart to their places. Off, the
+     * scene starts as it always has.
+     */
+    intro: { type: Boolean, default: false }
+  },
+  emits: ['intro-done'],
   data() {
-    return { stationPath: STATION_PATH, TUBE, runnerSlot: null }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    return {
+      stationPath: STATION_PATH,
+      TUBE,
+      runnerSlot: null,
+      reduceMotion,
+      introRunning: this.intro && !reduceMotion
+    }
   },
   computed: {
     /** The two ships that stay in orbit; the runner is drawn on its own. */
@@ -187,6 +196,16 @@ export default {
     this.flames = this.$refs.runner.querySelector('.flames')
     this.visitorFlames = this.$refs.visitor.querySelector('.flames')
     this.stopFrames = onFrame(() => this.fly())
+    if (this.introRunning) {
+      // The sun has moved to its place: plan the departing ship's loop from there.
+      this.introTimer = setTimeout(() => {
+        this.introRunning = false
+        this.$nextTick(() => this.measure())
+        this.$emit('intro-done')
+      }, INTRO_S * 1000)
+    } else if (this.intro) {
+      this.$emit('intro-done')
+    }
     this.onResize = () => {
       cancelAnimationFrame(this.resizeFrame)
       this.resizeFrame = requestAnimationFrame(() => {
@@ -203,6 +222,7 @@ export default {
     this.stopRatioWatch?.()
     window.removeEventListener('resize', this.onResize)
     cancelAnimationFrame(this.resizeFrame)
+    clearTimeout(this.introTimer)
     this.stopFrames()
   },
   methods: {
@@ -358,6 +378,100 @@ export default {
   --x: 0;
   --y: 0;
   --size: 60;
+}
+
+.riser {
+  --x: 0;
+  --y: 0;
+  --size: 60;
+  opacity: 0;
+}
+
+/* The sunrise intro (12 s, INTRO_S): for 60% of it the sun climbs from behind the planet, which fills
+   the bottom of the screen and sinks; then they slide apart to their places above. Only transforms
+   and opacity move. */
+.sunrise::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #06030f;
+  animation: intro-dark 5s ease-out both;
+  pointer-events: none;
+}
+.sunrise .sun {
+  animation: intro-sun 12s both;
+}
+.sunrise .planet {
+  animation: intro-planet 12s both;
+}
+.sunrise .riser {
+  animation: intro-riser 12s both;
+}
+.sunrise .port {
+  animation: intro-arrive 12s both;
+}
+.sunrise .runner {
+  visibility: hidden;
+}
+@keyframes intro-dark {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-sun {
+  0% {
+    transform: translate(calc(var(--u) * 560), calc(var(--u) * 560));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  60% {
+    transform: translate(calc(var(--u) * 560), calc(var(--u) * 130));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes intro-planet {
+  0% {
+    transform: translate(calc(var(--u) * -720), calc(var(--u) * 150)) scale(2.4);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  60% {
+    transform: translate(calc(var(--u) * -720), calc(var(--u) * 330)) scale(2.7);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes intro-riser {
+  0%,
+  22% {
+    opacity: 1;
+    transform: translateY(calc(var(--u) * 520)) scale(3);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.7, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(calc(var(--u) * -620)) scale(3);
+  }
+  63%,
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--u) * -620)) scale(3);
+  }
+}
+@keyframes intro-arrive {
+  0%,
+  68% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
 .turn-slow {

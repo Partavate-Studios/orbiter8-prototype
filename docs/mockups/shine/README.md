@@ -14,7 +14,7 @@ Shipyard buttons.
 | `hud.png`, `menu.png` | The two mock screens at phone size (390 × 844, drawn at 2×). |
 | `shine.html` | The mock as a page: open it in a browser to see the twinkles and the buttons' sheen move. |
 | `desktop.png`, `desktop.html` | The desktop (1440 × 900) in the same style, laid out as Koda described on 2026-12-06 (below). |
-| `title*.png`, `title.html` | The title screen as an observation deck (below). |
+| `title-*.png` | Stills of the title-screen lab page (below). `title.html` is the superseded second version. |
 | `src/` | `template.html`, `template-desktop.html` and `template-title.html` (edit these), `build.py` (inlines the game's art and scatters the stars), `shot.mjs` (the pictures). |
 
 Rebuild, from the repo's root:
@@ -96,45 +96,51 @@ Still my guesses, for his review: Minerva's bar across the top of the card and a
 line (S6, S7 in the guide); menus rising from the bottom right (S5, not drawn); the phone keeping its
 layout.
 
-## The title screen: an observation deck (`title.png`, second version)
+## The title screen (third version: a lab page in the dev client)
 
-Koda (2026-12-06): the logo "feels forced into the scene"; a first-timer, a pilot with a name and a pilot
-with a ship should look different; "if it finds you, the title screen should probably say a bit about
-you and your ship". The first version (git 844f705) made the logo's arc the edge of a blue planet; he
-didn't like it ("the blue planet shape doesn't really complement the logo"), missed the moving ships,
-liked the logo-over-block layout, the block itself, and Settings and Network in a corner. He then showed
-the picture behind his Enterprise Circuit window scene (a dark observation deck, a wide window over a
-planet, screens on the walls) and described this version. A mock; nothing is built.
+Not a static mock any more: the try-out runs on the game's real title scene, at **`#/title-lab`** in a dev
+build (`npm run local`, then http://localhost:8080/#/title-lab; the game's own title has a way back).
+`orbiter-client/src/components/title/title-lab.vue`. Nothing in it is wired to the game, and the game's
+title screen still opens as before. Stills: `title-1-splash.png` … `title-5-display.png`, `title-phone.png`.
 
-| File | Shows |
-|---|---|
-| `title.png` | The deck as you arrive: display closed, logo on the glass. |
-| `title-sunrise.png` | The way in, 2.6 s along: the room still dark, the sun coming up. |
-| `title-ship.png`, `title-named.png`, `title-new.png` | The pilot's display open, for a pilot with a ship, a name only, and nobody. |
-| `title.html` | Live: the scene moves, the button opens and closes the display, "Replay the sunrise". |
+How it got here (all Koda, 2026-12-06): the first version (git 844f705) drew the logo as a blue planet
+("doesn't really complement the logo"); the second (602ed29, `title.html`, kept for the record) was a
+drawn observation deck ("not very good"). Then: use his own sunrise (Enterprise Circuit's window scene),
+end in his title screen's positions, keep the port, the fly-by and the ships round the sun "the way I
+had them", fly an Orbiter 8 up between planet and sun, use the game's art for the planet and backdrop,
+take the logo off the title and give it a splash, make Minerva's button a console, and switch the
+display on like an old television on the glass.
 
-- **You're on a deck over Earth.** A wall, a wide window with our soft corners, a floor that catches the
-  window's light, a row of lamps.
-- **The game is outside the glass, and it moves.** The sun with Orbiter 8s circling it, one leaving and
-  one arriving from behind Earth; the port (the I.S.S.) with ships parked round it, ships coming and
-  going, and small shuttles running between the port and the ships.
-- **The way in is the sunrise** (about 7 s): the room is dark, the sun climbs from behind Earth, the
-  window's frame and the floor light up, the wall's panels switch on, the logo appears on the glass, and
-  the button rises last.
-- **The wall holds the housekeeping:** the link (network, account, block) and the galaxy's count on the
-  left, Settings and Network on the right.
-- **The pilot's display is closed at first** (Koda). One obvious button at the bottom center, with
-  Minerva's face, opens it on the glass and closes it again "so you can just watch". Its words say what
-  it found: "Trader1, your ship is ready", "Trader1, pick up your story", "New here? Start".
-- **The logo is on the glass** (to try, Koda wasn't sure): large when the display is closed, smaller and
-  higher when it opens.
-- The display's three cases are the first version's: your ship's card face up and "Launch"; an empty
-  place and "Continue your story"; a card face down and "Begin".
+1. **Splash** (2.2 s): the logo alone on the dark. Then the dark lifts and the logo goes small into the
+   top left corner, where it stays.
+2. **Sunrise** (12 s, `title-scene.vue`'s new `intro` prop; off by default): Earth fills the bottom of the
+   screen and sinks while the sun climbs from behind it; an Orbiter 8 with its engines lit climbs
+   between them. Then the sun slides to the top left and Earth to the bottom right, where they are
+   today; the port and its ships fade in, and the scene runs as it always has (ships round the sun, the
+   one that slingshots away and flies past, docked ships, shuttles, the visitor).
+3. **The screen is a pane of glass**: a thin lit frame round the edge with two faint streaks. Settings
+   and Network are gems top right; the link (network, account, block) is bottom left.
+4. **Minerva's console** stands at the bottom center: a stand, a sloped top with her screen (what she
+   found: "Trader1, your ship is ready") and one lit power key.
+5. **The pilot's display** switches on like an old television: a dot, a white line, then the picture, with
+   faint scan lines; off in reverse. While it's on, the pane's frame is lit by it. Its contents are the
+   earlier mock's: the ship's card and the pilot's block, or the steps for a newcomer.
 
-Not drawn: the phone (Koda: it can be simple, without all this; likely the scene full-screen with the
-logo, and the block as a sheet); the "still looking for you" state. Everything moving is `transform`,
-`opacity` or SVG motion along a path; about 20 small things move at once, which wants measuring on a
-phone.
+Changed in the game itself, and visible on today's title: **Earth is now the star map's own planet art**
+(`story-planet`, slowly turning, lit side toward the sun) in place of a hand-drawn copy, which also
+fixes its land spilling outside the disc; its two faint halo rings are gone. The sun is unchanged (Koda
+is "on the fence" about it).
+
+Not done: wiring (the display's numbers are made up); the phone beyond shrinking the parts; the "still
+looking for you" state; the frames' styles live in the lab file, copied from the mock, not in `kit.css`.
+
+**To consider: the ping-pong dot** (Koda, 2026-12-06). The connect screen's picture of three boxes (the
+game, the wallet, the chain) joined by dashed lines, with a dot bouncing along the leg that's being
+waited on, "was good" at showing where communication is happening and that the wallet wants the
+player. Ideas for this scheme, none built: on the console's screen, as three small lamps (you, wallet,
+chain) with the dot running between the two that are talking; or as the pane's edge light, running
+along the frame toward the console while Minerva waits (the style guide's "edge run"). By the accent
+rules the dot is pink while it waits on the player, lavender while the chain works.
 
 **A scene to borrow from** (Koda, 2026-12-06): Enterprise Circuit's station window,
 `~/dev/enterprise-circuit/client/src/components/WindowView.vue`. You stand in a station room looking out
@@ -143,4 +149,4 @@ traffic round a station (`assets/scenes/OrbitingStation.svg.vue`); wall panels e
 gyroscope, a moon, a readout and a station. Its first version (commit 58eae69) flew an Orbiter 8 with its
 engines lit past the window between the star and the planet. Storyboard panel 3
 (`storyboard-panels/about-panels/AboutPanel03.svg.vue`) has the other fly-by: one ship passes behind the
-planets and a big one crosses in front. The second version above takes its room and window.
+planets and a big one crosses in front. The third version above uses its sunrise and its fly-past.

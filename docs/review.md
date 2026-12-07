@@ -1188,14 +1188,14 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
-- **The title screen as an observation deck** (mock, second version, 2026-12-06:
-  `docs/mockups/shine/title.png` and `title-*.png`, live in `title.html`; notes in that folder's README).
-  Koda's idea after rejecting the first version (logo as a blue planet): you stand at a window over
-  Earth; outside, the sun with ships circling, the port with ships and shuttles coming and going; the
-  way in is a sunrise; Settings, Network and the link are panels in the wall; the pilot's display (your
-  ship's card and you, or the steps for a newcomer) is closed until a button at the bottom center opens
-  it on the glass. Guesses: the logo on the glass, the button's words, "Launch". Not drawn: the phone
-  (Koda: keep it simple there), the "still looking" state.
+- **A new title screen, as a dev lab page** (`#/title-lab`, 2026-12-06; stills and the story so far in
+  `docs/mockups/shine/README.md`). From Koda's notes over three versions: a logo splash; then his
+  sunrise from Enterprise Circuit on the real title scene (an optional `intro` on `title-scene.vue`),
+  with an Orbiter 8 climbing between planet and sun, ending in today's positions; the logo small in a
+  corner; Minerva's console at the bottom; the pilot's display switching on like an old television on
+  the glass. Not wired to the game. **Changed on today's title too:** Earth is now the star map's planet
+  art (Koda: "the planet should be right from game art"), which fixes its land spilling past the disc;
+  its halo rings are gone. To consider, not built: the connect screen's ping-pong dot in this scheme.
 - **The particle trail covers a planet's whole family** (Koda, 2026-12-06; noted in the style guide's
   section 11, not built): the planet, its moons and its stations each leave dots, whichever part is
   selected, and a dot starts smaller than its body.
