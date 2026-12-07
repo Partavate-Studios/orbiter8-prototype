@@ -101,7 +101,7 @@ layout.
 Not a static mock any more: the try-out runs on the game's real title scene, at **`#/title-lab`** in a dev
 build (`npm run local`, then http://localhost:8080/#/title-lab; the game's own title has a way back).
 `orbiter-client/src/components/title/title-lab.vue`. Nothing in it is wired to the game, and the game's
-title screen still opens as before. Stills: `title-1-splash.png`, `title-2-title.png`, `title-3-switching-on.png`, `title-4-display.png`, `title-phone.png`.
+title screen still opens as before. Stills: `title-1-splash.png`, `title-2-title.png`, `title-3-switching-on.png`, `title-4-display.png`, `title-5-first-visit.png`, `title-phone.png`.
 
 How it got here (all Koda, 2026-12-06): the first version (git 844f705) drew the logo as a blue planet
 ("doesn't really complement the logo"); the second (602ed29, `title.html`, kept for the record) was a
@@ -141,6 +141,19 @@ is "on the fence" about it).
 
 Not done: wiring (the display's numbers are made up); the phone beyond shrinking the parts; the "still
 looking for you" state; the frames' styles live in the lab file, copied from the mock, not in `kit.css`.
+
+**The first visit keeps its mystery** (Koda, 2026-12-06): the story intro brings a newcomer into the world,
+so the title doesn't tell them what's coming (no "file a name, take a ship" steps). They see a card face
+down with Minerva's seal, "Who are you?", and Begin. **Keep the face-down card with Minerva on its back**:
+Koda loves it ("don't lose track of that"). It's `.cback` in the lab; a card's back is worth having
+everywhere a card can be unknown, unowned or not yet dealt.
+
+**To talk through later** (Koda, 2026-12-06; nothing designed):
+- **A picture for each pilot.** The Polkadot App has nothing like Gravatar that he knows of. Ideas: a face
+  built from chosen features; a flag or emblem built from primitives; an icon.
+- **The ship on its card should look like the ship**: its art changes with upgrades, so cards and the
+  like should draw the pilot's actual ship, and show its upgrades where they matter.
+- **Many ships per pilot** is coming, and today's UI assumes one.
 
 **For later: a leaderboard from the main menu** (Koda, 2026-12-06): "something like a leaderboard
 should be accessible from the main menu". Not built. It would be a third gem on the window's edge

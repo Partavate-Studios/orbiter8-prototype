@@ -59,11 +59,11 @@
       <!-- a name, no ship: where its card will go -->
       <div class="slot deal" data-s="named"><img :src="ship" alt=""><b>No ship yet</b><small>Yours is waiting at the end of your story.</small></div>
       <!-- nobody: a card face down -->
-      <div class="fr cback deal" data-s="new"><span class="pat"></span><span class="seal"><img :src="minerva" alt=""></span><span class="q">Your ship</span></div>
+      <div class="fr cback deal" data-s="new"><span class="pat"></span><span class="seal"><img :src="minerva" alt=""></span></div>
 
       <div class="fr who2"><i class="edge"></i>
         <div class="hd" data-s="ship named"><span class="med" style="--c:#ccff00"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span><span><span class="cap" style="--c:#ebff99">Pilot</span><b>Trader1</b></span></div>
-        <div class="hd" data-s="new"><span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span><span><span class="cap">New pilot</span><b>No name on file</b></span></div>
+        <div class="hd" data-s="new"><span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span><span><span class="cap">Unknown</span><b>Who are you?</b></span></div>
 
         <div class="pair" data-s="ship">
           <div class="fr tile" style="--c:#ccff00"><span class="med" style="--c:#ccff00"><svg viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99" /><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85" /><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9" /></svg></span><span class="words"><span class="cap" style="--c:#ebff99">Credits</span><b class="lit" style="--c:#ccff00">545¢</b></span></div>
@@ -72,14 +72,13 @@
         <div class="well" data-s="ship"><dl><dt>Last seen</dt><dd>Docked at the I.S.S., Earth</dd><dt>Standing</dt><dd>1st of 1 pilot</dd></dl></div>
 
         <div class="steps" data-s="named"><span class="done"><i></i>Name filed with Minerva</span><span class="next"><i></i>Take your ship</span><span><i></i>Make your first jump</span></div>
-        <div class="steps" data-s="new"><span class="next"><i></i>File your name with Minerva</span><span><i></i>Take your ship</span><span><i></i>Make your first jump</span></div>
 
         <span class="grow"></span>
         <div class="caps"><i class="jewel l"></i><i class="jewel r"></i>
           <div class="main"><i class="sheen"></i>
             <span data-s="ship">Launch<small>Back to the I.S.S.</small></span>
             <span data-s="named">Continue your story<small>From where you left it</small></span>
-            <span data-s="new">Begin<small>A short story, then the galaxy</small></span></div>
+            <span data-s="new">Begin</span></div>
         </div>
         <p class="alt" data-s="new">Flown before? <u>Connect your wallet</u></p>
       </div>
@@ -96,7 +95,7 @@
           <span class="her"><img :src="minerva" alt=""></span>
           <span class="txt" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
           <span class="txt" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
-          <span class="txt" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
+          <span class="txt" data-s="new"><b>I don't know you yet.</b><small>Shall we change that?</small></span>
         </span>
         <span class="key"><i></i></span>
       </div>
