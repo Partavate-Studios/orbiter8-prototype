@@ -6,6 +6,8 @@
   <div class="title-lab" :class="['s-' + state, { open, ready, shut: wasOpen && !open }]">
     <title-scene />
     <i class="pane"></i>
+    <!-- The room: the wall is the pane's outer shadow; this is its polished floor. -->
+    <div class="floor"><i></i></div>
     <!-- The splash: black, the logo wipes in, the logo goes, and the black lifts quickly off the title. -->
     <div :key="run" class="splash" :class="phase">
       <span class="mark">
@@ -84,23 +86,17 @@
     </div>
   </div>
 
-    <!-- Minerva's console: something you'd walk up to. Its screen says what she found; the button
+    <!-- Minerva's console: something you'd walk up to. Its screen carries what she says; the power key
          switches the pilot's display on the glass on and off. -->
-    <!-- What Minerva says pops up beside her, at the console. -->
-    <div class="fr bubble">
-      <i class="tail"></i>
-      <span class="says" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
-      <span class="says" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
-      <span class="says" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
-    </div>
 
     <div class="console" role="button" tabindex="0" @click="toggle" @keydown.enter="toggle">
       <i class="stand"></i>
       <div class="top">
         <span class="screen">
           <span class="her"><img :src="minerva" alt=""></span>
-          <span class="txt when-shut"><b>Pilot's display</b><small>Press to switch it on</small></span>
-          <span class="txt when-open"><b>Pilot's display</b><small>On. Press to switch it off and watch</small></span>
+          <span class="txt" data-s="ship"><b>Welcome back, Trader1.</b><small>Your Hauler is docked at the I.S.S., where you left it.</small></span>
+          <span class="txt" data-s="named"><b>Trader1. Your name is on file.</b><small>Your ship isn't. Finish signing on and I'll put you in one.</small></span>
+          <span class="txt" data-s="new"><b>I don't know you yet.</b><small>Every pilot files a name with me first. It takes a minute.</small></span>
         </span>
         <span class="key"><i></i></span>
       </div>
@@ -530,12 +526,26 @@ body { padding: 16px; }
 /* ── the lab's own layout ── */
 .title-lab { position: fixed; inset: 0; overflow: hidden; text-align: left; color: var(--text); font: 14px/1.4 Ubuntu, 'Segoe UI', system-ui, sans-serif; }
 /* the screen as a pane of glass: a lit edge and two faint streaks. The display lights it up. */
-.pane { position: absolute; inset: 8px; border-radius: 30px; pointer-events: none; border: 1.5px solid #b9a0ff66;
-  box-shadow: 0 0 0 8px #0b0818, 0 0 0 9.5px #5a4c8c88, inset 0 0 10px #8b5cf633;
+.pane { position: absolute; inset: 22px 22px 100px 22px; border-radius: 36px; pointer-events: none; border: 2px solid #b9a0ff88;
+  /* the frame, then the wall: one shadow big enough to cover everything outside the window */
+  box-shadow: 0 0 0 11px #241b4a, 0 0 0 12.5px #7d6fc0, 0 0 0 200vmax #130d27, inset 0 0 10px #8b5cf633;
   background: linear-gradient(112deg, transparent 16%, #ffffff09 16.2% 22%, transparent 22.2% 25%, #ffffff06 25.2% 27%, transparent 27.2%);
   transition: border-color 0.5s 0.25s, box-shadow 0.5s 0.25s; }
 /* lit at the edge only: the glass stays clear */
-.open .pane { border-color: #e2d8ff; box-shadow: 0 0 0 8px #150f2b, 0 0 0 9.5px #b9a0ff, inset 0 0 14px #cdbfff99; }
+.open .pane { border-color: #e2d8ff; box-shadow: 0 0 0 11px #2f2460, 0 0 0 12.5px #cdbfff, 0 0 0 200vmax #130d27, inset 0 0 14px #cdbfff99; }
+/* the floor: polished, so it carries the window's light, the planet's blue and the console */
+.floor { position: absolute; left: 0; right: 0; bottom: 0; height: 82px; pointer-events: none; overflow: hidden;
+  border-top: 1.5px solid #6a5cab;
+  background:
+    radial-gradient(60% 150% at 50% 0, #b9a0ff3d, transparent 70%),
+    radial-gradient(26% 150% at 93% 0, #3d9bff73, transparent 70%),
+    radial-gradient(22% 100% at 14% 0, #fff1c41f, transparent 70%),
+    linear-gradient(#1c1440, #0a0716 85%); }
+/* the window's bottom edge, mirrored, and a few long soft streaks */
+.floor::before { content: ''; position: absolute; left: 34px; right: 34px; top: 16px; height: 1.5px; border-radius: 2px; background: linear-gradient(90deg, transparent, #b9a0ff66 12% 88%, transparent); }
+.floor::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 140px, #ffffff07 140px 144px, transparent 144px 260px); -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
+.floor i { position: absolute; inset: 0; opacity: 0; transition: opacity 0.5s 0.3s; background: radial-gradient(40% 170% at 50% 0, #cdbfff66, transparent 70%); }
+.open .floor i { opacity: 1; }
 /* the splash: black; the logo's arc wipes across and its name rises; the logo goes; the black lifts */
 .splash { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: #000; pointer-events: none; transition: opacity 0.45s ease-out; }
 .splash.done { opacity: 0; }
@@ -547,34 +557,26 @@ body { padding: 16px; }
 @keyframes wipe { from { clip-path: inset(0 100% 30% 0); } to { clip-path: inset(0 0 30% 0); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 /* on the title it's small, in the corner */
-.logo { position: absolute; left: 30px; top: 24px; width: 140px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
+.logo { position: absolute; left: 40px; top: auto; bottom: 14px; width: 124px; height: auto; filter: drop-shadow(0 0 6px #b9a0ff88); opacity: 0; transition: opacity 0.8s ease-out 0.3s; }
 .ready .logo { opacity: 1; }
-.chrome, .console, .bubble { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
+.chrome, .console { opacity: 0; transition: opacity 0.6s ease-out 0.2s; }
 .ready .chrome, .ready .console { opacity: 1; }
-/* Minerva's words, beside her at the console */
-.bubble { left: 50%; bottom: 140px; margin-left: -214px; width: 350px; --r: 16px; --k: 14px; padding: 9px 14px 10px; line-height: 1.3;
-  transform: translateY(10px) scale(0.96); transform-origin: 20% 100%; transition: opacity 0.4s ease-out 1.1s, transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) 1.1s; }
-.bubble .tail { position: absolute; left: 30px; bottom: -7px; width: 12px; height: 12px; transform: rotate(45deg); background: #0f0a22; border-right: 1.5px solid #b9a0ffb8; border-bottom: 1.5px solid #b9a0ffb8; }
-.bubble b { display: block; font-size: 14px; font-weight: 500; }
-.bubble small { color: var(--text2); font-size: 12px; }
-.ready .bubble { opacity: 1; transform: none; }
-.open .bubble { opacity: 0; transition-delay: 0s; }
 /* the projector's light */
 .beams { position: absolute; left: 50%; width: 664px; margin-left: -332px; overflow: visible; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-.beams.up { top: calc(50% - 185px); height: calc(50% + 185px - 124px); }
-.beams.low { top: calc(50% + 125px); height: calc(50% - 125px - 124px); }
+.beams.up { top: calc(50% - 185px); height: calc(50% + 185px - 150px); }
+.beams.low { top: calc(50% + 125px); height: calc(50% - 125px - 150px); }
 .beams path { fill: none; stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .open .beams { opacity: 1; transition-delay: 0.35s; animation: beam 3.4s ease-in-out 0.6s infinite alternate; }
 @keyframes beam { from { opacity: 1; } to { opacity: 0.55; } }
-.pillbar { left: 30px; top: auto; bottom: 24px; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
+.pillbar { left: 44px; top: 42px; bottom: auto; height: 34px; --r: 17px; --k: 13px; display: flex; align-items: center; gap: 9px; padding: 0 14px 0 12px; font-size: 12.5px; color: var(--text2); }
 .pillbar .ok { width: 8px; height: 8px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 7px #74cf84; }
 .pillbar b { color: var(--text); font-weight: 500; }
 .pillbar code { font-family: 'Ubuntu Mono', ui-monospace, monospace; font-size: 12px; }
-.tools { left: auto; right: 30px; top: 28px; width: auto; gap: 14px; padding: 0; }
-.version { position: absolute; right: 30px; bottom: 24px; color: var(--text3); font-size: 11.5px; }
+.tools { left: auto; right: 46px; top: 42px; width: auto; gap: 14px; padding: 0; }
+.version { position: absolute; right: 40px; bottom: 14px; color: var(--text3); font-size: 11.5px; }
 /* Minerva's console: a stand rising from the floor, a sloped top with her screen and one lit key */
-.console { position: absolute; left: 50%; bottom: 0; width: 440px; height: 128px; margin-left: -220px; cursor: pointer; }
-.console .stand { position: absolute; left: 70px; right: 70px; top: 60px; bottom: 0; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
+.console { position: absolute; left: 50%; bottom: 26px; -webkit-box-reflect: below 0 linear-gradient(transparent 45%, #0008); width: 500px; height: 128px; margin-left: -250px; cursor: pointer; }
+.console .stand { position: absolute; left: 90px; right: 90px; top: 60px; bottom: 0; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);
   background: linear-gradient(90deg, #0d0920, #2a2052 30%, #3a2f6a 50%, #2a2052 70%, #0d0920); }
 .console .top { position: absolute; left: 0; right: 0; top: 0; height: 78px; border-radius: 16px 16px 10px 10px; display: flex; align-items: center; gap: 12px; padding: 0 14px 4px 12px;
   border: 1.5px solid #8b7bd0; border-bottom-width: 5px; border-bottom-color: #17112e;
@@ -585,7 +587,7 @@ body { padding: 16px; }
 .console .her { flex: none; width: 42px; height: 42px; display: grid; place-items: center; }
 .console .her img { width: 38px; height: 38px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
 .console .txt { flex: 1; line-height: 1.2; }
-.console .txt b { display: block; font-size: 15.5px; font-weight: 500; text-shadow: 0 0 8px #b9a0ff99; }
+.console .txt b { display: block; font-size: 15px; font-weight: 500; text-shadow: 0 0 8px #b9a0ff99; }
 .console .txt small { color: var(--text2); font-size: 12px; }
 .console .key { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
   border: 2px solid #0b0818; background: radial-gradient(circle at 35% 30%, #cdbfff, #7b4fe6 55%, #3a1d8a); box-shadow: 0 4px 0 #17112e, 0 0 16px #8b5cf6; transition: transform 0.12s, box-shadow 0.12s; }
@@ -674,19 +676,20 @@ body { padding: 16px; }
 
 
 
-.ctl { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); display: flex; gap: 6px; font-size: 11.5px; opacity: 0.7; white-space: nowrap; }
+.ctl { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); display: flex; gap: 6px; font-size: 11.5px; opacity: 0.7; white-space: nowrap; }
 .ctl button, .ctl a { font: inherit; color: var(--text2); background: #1b1531; border: 1px solid #5a4c8c; border-radius: 12px; padding: 3px 10px; cursor: pointer; text-decoration: none; }
 .ctl button.on { color: var(--text); border-color: var(--lav); }
 /* phones: the same parts, smaller; the pilot's display is not laid out for them yet */
 @media (max-width: 720px) {
-  .logo { left: 18px; top: 18px; width: 110px; }
-  .you { zoom: 0.54; }
-  .console { zoom: 0.8; }
+  .pane { inset: 12px 12px 78px 12px; border-radius: 26px; }
+  .floor { height: 68px; }
+  .logo { left: 16px; bottom: 10px; width: 96px; }
+  .you { zoom: 0.52; }
+  .console { zoom: 0.7; bottom: 30px; }
   .beams { display: none; }
-  .bubble { left: 18px; right: 18px; bottom: 112px; width: auto; margin-left: 0; }
-  .pillbar { display: none; }
-  .tools { right: 18px; top: 18px; zoom: 0.8; }
-  .ctl { top: 96px; flex-wrap: wrap; justify-content: center; width: 90%; }
+  .pillbar { left: 24px; top: 26px; } .pillbar code { display: none; }
+  .tools { right: 26px; top: 26px; zoom: 0.8; }
+  .ctl { top: 84px; flex-wrap: wrap; justify-content: center; width: 86%; }
   .version { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .title-lab * { animation: none !important; transition: none !important; } }

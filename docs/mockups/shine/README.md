@@ -117,15 +117,19 @@ display on like an old television on the glass.
    Circuit's window scene, with an Orbiter 8 climbing between planet and sun, was tried and taken out
    on 2026-12-06: Koda didn't like it as an intro, though "the ship flyby is great". It's in git at
    5817f02 if wanted again.)
-3. **The screen is a pane of glass**: a thin lit frame round the edge with two faint streaks. Settings
-   and Network are gems top right; the link (network, account, block) is bottom left.
-4. **Minerva's console** stands at the bottom center: a stand, a sloped top with her face and one lit
-   power key. **What she says pops up beside her** there ("Welcome back, Trader1…"), not in the display.
+3. **A room again, lightly**: a wall round a window with a thick lit frame and two faint streaks on the
+   glass, and a strip of polished floor that carries the window's light, the planet's blue and the
+   console's reflection (Koda: "extra points if the floor feels reflective"). The chain (network,
+   account, block) is top left in the window, Settings and Network top right, the logo small on the
+   floor bottom left, the version bottom right.
+4. **Minerva's console** stands on the floor at the bottom center: a stand, a sloped top with her face,
+   what she says on its screen ("Welcome back, Trader1…"), and one lit power key. No other label: "people
+   will see the power button and know what to do" (Koda).
 5. **The pilot's display** switches on like an old television: a dot, a white line, then the picture, with
-   faint scan lines; off in reverse. While it's on, the pane's frame is lit at its edge (the glass
-   itself stays clear, never frosted), and four faint lines run from the console to the display's
-   corners, as if it were projecting it. Its contents are the
-   earlier mock's: the ship's card and the pilot's block, or the steps for a newcomer.
+   faint scan lines; off in reverse. While it's on, the window's frame is lit at its edge (the glass
+   itself stays clear, never frosted), the floor catches its light, and four faint lines run from the
+   console to the display's corners, as if it were projecting it. Its contents are the earlier mock's:
+   the ship's card and the pilot's block, or the steps for a newcomer.
 
 Changed in the game itself, and visible on today's title: **Earth is now the star map's own planet art**
 (`story-planet`, slowly turning, lit side toward the sun) in place of a hand-drawn copy, which also
