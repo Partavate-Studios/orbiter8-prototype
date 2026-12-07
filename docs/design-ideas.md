@@ -351,6 +351,33 @@ The Orbiter 8 silhouette is the brand. Upgrades add on to it rather than replace
 
 The "Orbiter 8" name refers to the ship, which makes per-network branded ships awkward. See Portals.
 
+## One ship at a time, and docking as a place in line (Koda, 2026-12-06; considering, not decided)
+
+- **Changing which ship you control is a transaction.** So a pilot with many ships can't fly them in
+  parallel: one is "yours right now", the rest wait.
+- **Docking is a transaction too**, at a port "or whatever". A station has **a limited number of berths
+  and a queue**; a ship that sits docked too long gets **kicked**; **you can't do anything while you're
+  queued**.
+- Why: "conceptually it creates a physical spatial limit on the station but gameplay-wise it serves as a
+  throttle and it pushes people to want to expand when stuff gets crowded."
+- Today the contracts have no docking at all (only a ship's time in the repair yard, `Repairs.sol`):
+  trading at a port needs only being at the planet.
+
+Claude's notes, for when this is designed:
+
+- Kicking must be something anyone can trigger (the next ship in line, as part of its own docking):
+  a chain does nothing on its own clock.
+- Sol is where every newcomer starts, and the story's first trade happens at the I.S.S. A queue there
+  is a new player's first impression, so Sol's port likely needs many berths or none of the limit.
+- Waiting with nothing to do is the risk. Let a queued pilot still look around, read the market and
+  plan (only moves are blocked), show their place in line and a time, and make leaving the line free.
+- Squatting and griefing: a second key can hold a berth or stuff a queue cheaply. A docking fee paid
+  to the station's owner, or one that rises with the line, turns that into the owner's income.
+- It gives station owners something to sell (berths, priority) and gives expansion a reason, which
+  fits `industry-plan.md`.
+- UI: the selection card's actions become Dock / In line (3rd, about 2 min) / Docked (leaves in 4 min),
+  and Minerva is the one who tells you your turn has come.
+
 ## Platform: chains, gas and decentralization
 
 The platform is undecided between Ethereum (L2s) and Polkadot. Gas is the Achilles heel, and everything must work with no servers.
