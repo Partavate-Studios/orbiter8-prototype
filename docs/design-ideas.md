@@ -368,7 +368,10 @@ How the line works (Koda, 2026-12-06):
 - **Nobody is kicked by a clock; the line is read as if they were.** Say five are queued and Roger is
   docked but past his time limit. A read-only method reports Roger as bumped, though no data has
   changed. The first in line can now dock and trade.
-- **You get one trade.** When your trade is done you leave, and the next can trade.
+- **You get one trade, and one trade is one transaction**, however many goods it carries ("it's great to
+  trade lots of goods in one transaction"). When it completes, **if there's a queue you're out and
+  must join it again**, "just to ensure nobody hogs a port". **If there's no queue you can trade there
+  again**: "they won't run you off until you're blocking business."
 - **Someone who slides in and goes idle** just runs out their time; then the one after them can trade.
   This carries on down the line until someone does trade, and **that trade's transaction records that
   everyone before them is out of the queue**.
@@ -384,10 +387,8 @@ Claude's notes:
 
 - That answers the trigger question: no keeper is needed. The contract needs each berth's time limit
   and each entry's join time, and a view that walks the line to say whose turn it is; the trade's
-  write then clears everyone ahead of the trader. The walk has to be bounded (a cap on the line's
-  length, or clearing a few stale entries per trade) so a long line can't make a trade cost too much gas.
-- "One trade" needs a definition where a port buys and sells several goods: one transaction that can
-  carry several goods (as the trade menu's sliders do now) keeps a visit to one turn.
+  write then clears everyone ahead of the trader. The cost of clearing the line is a problem to optimise later (Koda: "clever programming can also
+  keep the expense of clearing the line down… a good problem to focus on"); bounding the walk is one way.
 - With many berths, each berth's line is the same rule run in parallel: the view fills berths in join
   order. The title scene's port already draws ships at pads with tubes, which is a picture of berths.
 - Leaving by acting fits one stored fact per pilot: "which line I'm in, since when". Any move
