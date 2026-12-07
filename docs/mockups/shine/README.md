@@ -96,6 +96,26 @@ Still my guesses, for his review: Minerva's bar across the top of the card and a
 line (S6, S7 in the guide); menus rising from the bottom right (S5, not drawn); the phone keeping its
 layout.
 
+## The HUD as a window (`hud2.png`, `hud2.html`)
+
+Koda (2026-12-07), after the title lab: "show me a mockup of the UI you're imagining". Desktop only; the
+phone comes later and can be simple. A mock (`src/hud2.py` re-lays the desktop mock's parts); nothing is
+built. It replaces the style guide's S5 to S7 if he takes it.
+
+| Change | In the picture |
+|---|---|
+| The world is behind clear glass with a lit frame; a thin sill, no floor (the map needs the height). | The frame round the screen. |
+| Minerva has a console at the bottom center, in place of her bar on the card. Her one line is on its screen; the session key is its key. | "Your berth is ready at the I.S.S." |
+| Controls sit on the window's bottom edge, half over the glass. | Left: you (name, the ship you're flying, credits, holds). Right: Settings (the game's gear), Chat, Ranks, Sieges, Help. |
+| The card, the actions, the map and the strip are displays on the glass, where Koda laid them out. | Bottom right, bottom left, top right; faint scan lines. |
+| Your ships are a hand of cards; the one you're flying is lit yellow; an empty place is a card face down with Minerva's seal. | The fan above your plate. Switching is a transaction (`design-ideas.md`). |
+| Ports show how busy they are. | "3" on Earth in the strip; "12 berths · 3 ships waiting" and "Your turn at berth 7… 3:40 left" on the actions display. |
+
+Not shown: a display switching on (the television effect and the projector lines are for big displays,
+one at a time: a menu, the galaxy map); the pink light along the frame while the wallet waits; a card
+face down for something unscanned (everything in Sol is known). Guesses throughout: the hand's place,
+the plate on the edge, what the console's key is.
+
 ## The title screen (third version: a lab page in the dev client)
 
 **Approved as a mockup (Koda, 2026-12-06): "I'm happy with the title screen."** Build it for real in the

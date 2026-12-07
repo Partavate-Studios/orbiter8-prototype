@@ -1188,6 +1188,11 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
+- **The HUD as a window** (mock, 2026-12-07: `docs/mockups/shine/hud2.png`, live in `hud2.html`; table in
+  that folder's README). What the title lab suggests for the game: clear glass with a lit frame,
+  Minerva's console bottom center (not her bar on the card), you and the tools on the window's bottom
+  edge, the card, map and strip as displays on the glass, your ships as a hand of cards, and ports
+  showing their line. Desktop only (Koda: phone later, simple). Would replace the style guide's S5–S7.
 - **A new title screen, as a dev lab page: approved as a mockup** (Koda, 2026-12-06: "I'm happy with the
   title screen"; to be built in the same pass as the rest of the UI work, not before) (`#/title-lab`; stills and the story so far in
   `docs/mockups/shine/README.md`). From Koda's notes over several versions: a black screen where the

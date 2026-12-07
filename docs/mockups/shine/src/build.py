@@ -67,6 +67,15 @@ for key in sorted(desk_subs, key=len, reverse=True):
 (out.parent / 'desktop.html').write_text(desk)
 print('wrote desktop.html', len(desk), 'bytes')
 
+# the HUD as a window with Minerva's console: the desktop's parts, re-laid (hud2.py)
+import re as _re, importlib.util as _ilu
+_spec = _ilu.spec_from_file_location('hud2', here / 'hud2.py'); hud2 = _ilu.module_from_spec(_spec); _spec.loader.exec_module(hud2)
+_gear = (repo / 'orbiter-client/src/components/star-map/hud/icons/gear-icon.svg.vue').read_text()
+hud2.GEAR = ('<svg viewBox="-17 -17 34 34"><g transform="scale(0.03) translate(-448 -512)"><path fill="#fff" d="'
+             + _re.search(r'\bd="([^"]+)"', _gear).group(1) + '"/></g></svg>')
+(out.parent / 'hud2.html').write_text(hud2.build(desk, desk_subs))
+print('wrote hud2.html')
+
 
 # the title screen shares the desktop's styles, and uses the game's own logo
 import re, math
