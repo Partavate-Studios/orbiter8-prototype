@@ -142,6 +142,11 @@ is "on the fence" about it).
 Not done: wiring (the display's numbers are made up); the phone beyond shrinking the parts; the "still
 looking for you" state; the frames' styles live in the lab file, copied from the mock, not in `kit.css`.
 
+**For later: a leaderboard from the main menu** (Koda, 2026-12-06): "something like a leaderboard
+should be accessible from the main menu". Not built. It would be a third gem on the window's edge
+beside Settings and Network (Ranks keeps its gold, as in the HUD), opening on the glass like the
+pilot's display; it should work before you connect, since it only reads the chain.
+
 **To consider: this as the game's HUD** (Koda, 2026-12-06: "the screen overlay is so good… we may want
 to modify this to be our hud in the actual game"). The pane's lit edge and sheen, the console as
 Minerva's place, and displays that switch on over the world would replace the style guide's corners
