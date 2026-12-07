@@ -363,19 +363,43 @@ The "Orbiter 8" name refers to the ship, which makes per-network branded ships a
 - Today the contracts have no docking at all (only a ship's time in the repair yard, `Repairs.sol`):
   trading at a port needs only being at the planet.
 
-Claude's notes, for when this is designed:
+How the line works (Koda, 2026-12-06):
 
-- Kicking must be something anyone can trigger (the next ship in line, as part of its own docking):
-  a chain does nothing on its own clock.
-- Sol is where every newcomer starts, and the story's first trade happens at the I.S.S. A queue there
-  is a new player's first impression, so Sol's port likely needs many berths or none of the limit.
-- Waiting with nothing to do is the risk. Let a queued pilot still look around, read the market and
-  plan (only moves are blocked), show their place in line and a time, and make leaving the line free.
-- Squatting and griefing: a second key can hold a berth or stuff a queue cheaply. A docking fee paid
-  to the station's owner, or one that rises with the line, turns that into the owner's income.
+- **Nobody is kicked by a clock; the line is read as if they were.** Say five are queued and Roger is
+  docked but past his time limit. A read-only method reports Roger as bumped, though no data has
+  changed. The first in line can now dock and trade.
+- **You get one trade.** When your trade is done you leave, and the next can trade.
+- **Someone who slides in and goes idle** just runs out their time; then the one after them can trade.
+  This carries on down the line until someone does trade, and **that trade's transaction records that
+  everyone before them is out of the queue**.
+- **Doing anything else leaves the line.** Joining another queue, going mining, any other move: you're
+  out of the queue you were in, automatically. "So you're not totally stuck": waiting is a choice you
+  can drop at any moment by doing something else.
+- So the only writes are joining the line and trading; who is "docked now" is worked out from times.
+- **Sol has a lot of ports already**, since everything there is built out, and the I.S.S. should dock
+  many ships at once. To work out: how berths are shown (the station's art), and the tech tree that
+  adds them.
+
+Claude's notes:
+
+- That answers the trigger question: no keeper is needed. The contract needs each berth's time limit
+  and each entry's join time, and a view that walks the line to say whose turn it is; the trade's
+  write then clears everyone ahead of the trader. The walk has to be bounded (a cap on the line's
+  length, or clearing a few stale entries per trade) so a long line can't make a trade cost too much gas.
+- "One trade" needs a definition where a port buys and sells several goods: one transaction that can
+  carry several goods (as the trade menu's sliders do now) keeps a visit to one turn.
+- With many berths, each berth's line is the same rule run in parallel: the view fills berths in join
+  order. The title scene's port already draws ships at pads with tubes, which is a picture of berths.
+- Leaving by acting fits one stored fact per pilot: "which line I'm in, since when". Any move
+  overwrites or clears it, so a pilot can only ever be in one line and old entries need no cleaning
+  up; the line's view just skips pilots whose record no longer points at it.
+- The UI should warn before a move that would give up a place in line ("You're 2nd at the I.S.S. Leave
+  the line?"), and show the place in line and a time while waiting.
+- Squatting: a second key can stuff a line cheaply. A docking fee paid to the station's owner, or one
+  that rises with the line, turns that into the owner's income.
 - It gives station owners something to sell (berths, priority) and gives expansion a reason, which
   fits `industry-plan.md`.
-- UI: the selection card's actions become Dock / In line (3rd, about 2 min) / Docked (leaves in 4 min),
+- UI: the selection card's actions become Dock / In line (3rd, about 2 min) / Your turn (4 min left),
   and Minerva is the one who tells you your turn has come.
 
 ## Platform: chains, gas and decentralization

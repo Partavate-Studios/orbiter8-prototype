@@ -98,6 +98,10 @@ layout.
 
 ## The title screen (third version: a lab page in the dev client)
 
+**Approved as a mockup (Koda, 2026-12-06): "I'm happy with the title screen."** Build it for real in the
+same pass as the rest of the UI work covered here (the style guide, the HUD), not before. Until then
+the game's title stays as it is and this stays a lab page.
+
 Not a static mock any more: the try-out runs on the game's real title scene, at **`#/title-lab`** in a dev
 build (`npm run local`, then http://localhost:8080/#/title-lab; the game's own title has a way back).
 `orbiter-client/src/components/title/title-lab.vue`. Nothing in it is wired to the game, and the game's

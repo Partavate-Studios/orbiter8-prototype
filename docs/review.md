@@ -1188,7 +1188,8 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   style of a phone game you showed (lit double borders, jewels, sparkle), keeping our soft corners,
   purples and layout. Port and Shipyard sit two on a row. Not built: approve, change or drop it.
   Start with `compare.png`.
-- **A new title screen, as a dev lab page** (`#/title-lab`, 2026-12-06; stills and the story so far in
+- **A new title screen, as a dev lab page: approved as a mockup** (Koda, 2026-12-06: "I'm happy with the
+  title screen"; to be built in the same pass as the rest of the UI work, not before) (`#/title-lab`; stills and the story so far in
   `docs/mockups/shine/README.md`). From Koda's notes over several versions: a black screen where the
   logo wipes in, then a quick fade to the real title scene, unchanged (a sunrise intro was tried and
   removed); the logo small in a corner; Minerva's console at the bottom; the pilot's display switching on like an old television on

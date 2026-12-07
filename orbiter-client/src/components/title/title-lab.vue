@@ -20,7 +20,7 @@
     <div class="chrome">
       <div class="fr pillbar"><span class="ok"></span><b>Local Dev Chain</b><code>0x7099…79c8</code><span>#1,204</span></div>
       <div class="tools">
-        <a><span class="med"><i class="wash"></i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" /></svg></span>Settings</a>
+        <a><span class="med"><i class="wash"></i><!-- the game's own gear (star-map/hud/icons/gear-icon.svg.vue) --><svg viewBox="-17 -17 34 34"><g transform="scale(0.03) translate(-448 -512)"><path fill="#fff" d="M447.938 350C358.531 350 286 422.531 286 512c0 89.375 72.531 162.062 161.938 162.062 89.438 0 161.438-72.688 161.438-162.062C609.375 422.531 537.375 350 447.938 350zM772.625 605.062l-29.188 70.312 52.062 102.25 6.875 13.5-72.188 72.188L611.75 807.375l-70.312 28.875L505.75 945.5l-4.562 14.5H399.156L355 836.688l-70.312-29-102.404 51.938-13.5 6.75-72.156-72.125 55.875-118.5-28.969-70.25L14.469 569.875 0 565.188V463.219L123.406 419l28.969-70.188-51.906-102.469-6.844-13.438 72.062-72.062 118.594 55.844 70.219-29.031 35.656-109.188L394.75 64h102l44.188 123.469 70.125 29.031L713.5 164.53099999999995l13.625-6.844 72.125 72.062-55.875 118.406L772.25 418.5l109.375 35.656L896 458.75v101.938L772.625 605.062z" /></g></svg></span>Settings</a>
         <a><span class="med"><i class="wash"></i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.2" /><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="18" r="2.2" /><path d="M11 7 6 16M13 7l5 9M7.5 18h9" /></svg></span>Network</a>
       </div>
       <span class="version">Version 3.2.1</span>
