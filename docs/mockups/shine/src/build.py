@@ -77,6 +77,14 @@ hud2.GEAR = ('<svg viewBox="-17 -17 34 34"><g transform="scale(0.03) translate(-
 print('wrote hud2.html')
 
 
+# the desktop's third layout, and a menu open in it (desk3.py)
+_spec = _ilu.spec_from_file_location('desk3', here / 'desk3.py'); desk3 = _ilu.module_from_spec(_spec); _spec.loader.exec_module(desk3)
+_still, _trade = desk3.build(desk, html)
+(out.parent / 'desk3.html').write_text(_still)
+(out.parent / 'desk3-trade.html').write_text(_trade)
+print('wrote desk3.html, desk3-trade.html')
+
+
 # the title screen shares the desktop's styles, and uses the game's own logo
 import re, math
 logo_vue = (repo / 'orbiter-client/src/components/assets/Orbiter8Logo.svg.vue').read_text()

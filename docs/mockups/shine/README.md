@@ -96,6 +96,25 @@ Still my guesses, for his review: Minerva's bar across the top of the card and a
 line (S6, S7 in the guide); menus rising from the bottom right (S5, not drawn); the phone keeping its
 layout.
 
+## The desktop, third layout (`desk3.png`, `desk3-trade.png`)
+
+Koda (2026-12-08) went back to `desktop.png`, not the window version, as the base. His notes: the strip is
+bigger than it needs to be and needn't say Sol (the map does); the objects button belongs somewhere else;
+swap the left corners. The corners now read as two rows:
+
+| | Left | Right |
+|---|---|---|
+| Top: the world | Where you are: the map, its zoom, the galaxy's hexagons hanging off its bottom corner | What's here: the bodies only, one slim row; the full list ("55 objects") is a drawer pull tucked under it |
+| Bottom: you | Who you are: the plate on the bottom edge, the tools above it | What you're doing with the selected thing: Minerva, the actions, the card |
+
+The zoom rail lost its ship and rings stops (Koda couldn't tell what the ship was for; the slider says
+enough). Koda: the redesign doesn't follow every element of a mock; anything odd has to earn its place.
+
+**Menus on desktop** (`desk3-trade.png`): a menu rises in the bottom-right quadrant, where you act on the
+selected thing. It covers the actions it was opened from, the card stays beside it (you see what you're
+trading with), Minerva's bar shrinks onto the card, and the close button is on the menu's head. The rest
+of the screen stays live: the map, the strip, you. The phone's trade menu, re-seated; my call.
+
 ## The HUD as a window (`hud2.png`, `hud2.html`)
 
 Koda (2026-12-07), after the title lab: "show me a mockup of the UI you're imagining". Desktop only; the

@@ -15,5 +15,10 @@ await (await page.$('#desk')).screenshot({ path: `${outDir}/desktop.png` })
 await page.goto('file://' + file.replace(/[^/]+$/, 'hud2.html'))
 await new Promise((r) => setTimeout(r, 1500))
 await (await page.$('#desk')).screenshot({ path: `${outDir}/hud2.png` })
+for (const name of ['desk3', 'desk3-trade']) {
+  await page.goto('file://' + file.replace(/[^/]+$/, name + '.html'))
+  await new Promise((r) => setTimeout(r, 1500))
+  await (await page.$('#desk')).screenshot({ path: `${outDir}/${name}.png` })
+}
 // (title.html, the superseded second title mock, is no longer photographed: the title is a lab page now.)
 await browser.close()
