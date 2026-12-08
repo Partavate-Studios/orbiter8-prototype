@@ -24,15 +24,20 @@ CSS = '''
 .desk .tools { top: auto; bottom: 88px; }
 /* a menu opens in the bottom-right quadrant, where you act on the selected thing: it rises over the actions,
    the card stays beside it so you can see what you're trading with, and Minerva sits on the card */
-.desk .sheet { left: auto; top: auto; right: 284px; bottom: 16px; width: 440px; height: auto; }
+.desk .sheet { left: auto; top: auto; right: 16px; bottom: 16px; width: 440px; height: auto; }
 .desk .sheet .good { padding-top: 7px; padding-bottom: 7px; }
-.desk .menu-co { width: 252px; }
-.desk .sheet ~ .attach { display: none; }
+/* the card slides left to make room, with its tabs and Minerva; the world slides left with it, so the
+   station you're trading at sits in the open space beside the card */
+.desk .sheet ~ .pcard { right: 468px; }
+.desk .sheet ~ .attach { right: 712px; }
+.desk .menu-co { right: 468px; width: 252px; }
+.desk .sheet ~ .pcard, .desk .sheet ~ .attach, .desk .menu-co { transition: right 0.35s ease-out; }
+.desk:has(.sheet) .world { translate: -260px 0; }
 .desk .menu-co .key { padding: 0 8px; }
 .desk .xclose { margin-left: auto; align-self: flex-start; flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
   border: 1px solid #8f84c4; background: radial-gradient(circle, #2a1d5a, #120c26 78%); box-shadow: 0 0 10px #8b5cf655; }
 .desk .xclose svg { width: 14px; height: 14px; }
-.world-dim { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(60% 80% at 75% 70%, #0b0916aa, transparent 75%); }
+.world-dim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 55%, #0b0916aa); }
 '''
 
 LIST = '<svg class="ic" viewBox="0 0 24 24"><path d="M5 4v16M5 6h5M5 12h5M5 18h5M14 6h6M14 12h6M14 18h6"/></svg>'
@@ -59,7 +64,7 @@ def build(desk, phone):
     desk = desk.replace('<!-- top left: you, and the tools (Settings first, Help last) -->', '<!-- bottom left: you, the tools above -->')
     still = desk
 
-    # the trade menu open: the phone's sheet, re-seated in the bottom-right quadrant
+    # the trade menu open against the right edge; the card slides left beside it
     sheet = phone[phone.index('<div class="fr sheet">'):phone.index('<div class="close">')]
     i = desk.index('<div class="fr acts">')
     j = desk.index('<div class="attach">')

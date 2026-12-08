@@ -110,10 +110,11 @@ swap the left corners. The corners now read as two rows:
 The zoom rail lost its ship and rings stops (Koda couldn't tell what the ship was for; the slider says
 enough). Koda: the redesign doesn't follow every element of a mock; anything odd has to earn its place.
 
-**Menus on desktop** (`desk3-trade.png`): a menu rises in the bottom-right quadrant, where you act on the
-selected thing. It covers the actions it was opened from, the card stays beside it (you see what you're
-trading with), Minerva's bar shrinks onto the card, and the close button is on the menu's head. The rest
-of the screen stays live: the map, the strip, you. The phone's trade menu, re-seated; my call.
+**Menus on desktop** (`desk3-trade.png`): a menu opens against the right edge, below the strip. The card
+slides left to make room (with its tabs, and Minerva's bar on top of it), and the world slides left with
+it, so the thing you're acting on stays in sight. Left to right: the world, the thing you picked, what
+you're doing with it. Menus always open in the same place. Koda's idea (2026-12-08), after the first try
+(the menu over the actions, beside the card) blocked everything.
 
 ## The HUD as a window (`hud2.png`, `hud2.html`)
 

@@ -1192,8 +1192,8 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   in that folder). Built on `desktop.png` after Koda's notes: top row the world (map left, slim strip of
   bodies right, "55 objects" as a drawer pull under it), bottom row you (plate and tools left; Minerva,
   actions, card right). My calls: the hexagons hang off the map's bottom corner; the zoom rail lost its
-  ship and rings stops; menus rise in the bottom-right quadrant over the actions with the card beside
-  them and a close button on the menu's head.
+  ship and rings stops; menus open against the right edge (Koda's idea) with the card and the world
+  sliding left beside them, and a close button on the menu's head.
 - **The HUD as a window** (mock, 2026-12-07: `docs/mockups/shine/hud2.png`, live in `hud2.html`; table in
   that folder's README). What the title lab suggests for the game: clear glass with a lit frame,
   Minerva's console bottom center (not her bar on the card), three tools either side of her on the window's bottom
