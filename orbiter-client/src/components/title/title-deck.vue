@@ -8,15 +8,15 @@
        - Minerva's console stands in front of you, on the lit strip in the floor: her line on its screen,
          and one power key, which switches the pilot's display on;
        - every display (the pilot's, Settings, Network, the connect panel) is projected on the glass by
-         the console: it switches on like an old television, with faint beams from the console to its
-         corners, and the crew by the window stand under it;
+         the console: it switches on like an old television, on one solid pane of glass, and the crew by
+         the window stand under it;
        - the pilot's display is the ship's card and the pilot's panel, with the one big button;
        - the network's pill (left) and the Settings and Network gems (right) are set in the strip, where
          its lamps would be; on a phone they sit on the window's top edge.
        Reached at #/title-deck in dev builds. The frames' styles are the lab's; they aren't the game's yet. -->
   <div
     class="title-screen title-deck"
-    :class="[shown ? 'k-' + shown : '', { on: lit, shut, beaming, phone }]"
+    :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone }]"
     :style="{ '--s': scale, '--sc': consoleScale, '--sd': displayScale }"
     @pointerdown.capture="unlockAudio"
     @keydown.capture="unlockAudio"
@@ -60,18 +60,6 @@
         </div>
       </div>
     </div>
-
-    <!-- The projector's light: faint lines from the console to the display's corners. They follow the
-         display as it switches on and off (trackBeams). In screen pixels. -->
-    <svg class="beams" aria-hidden="true">
-      <defs>
-        <linearGradient id="deck-beam" ref="beamFade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0" stop-color="#cdbfff" stop-opacity="0.4" />
-          <stop offset="1" stop-color="#cdbfff" stop-opacity="0.08" />
-        </linearGradient>
-      </defs>
-      <path ref="beamPath" stroke="url(#deck-beam)" />
-    </svg>
 
     <!-- The display, on the glass. One at a time: the pilot's, or one of the title's own panels. -->
     <div class="display-spot">
@@ -174,7 +162,7 @@
 
     <!-- Minerva's console: something you'd walk up to. Its screen carries what she says; the power key
          switches the pilot's display on the glass on and off. -->
-    <div ref="consoleSpot" class="console-spot">
+    <div class="console-spot">
       <button type="button" class="console" :aria-pressed="lit ? 'true' : 'false'" aria-label="Minerva: switch the display on or off" @click="power">
         <i class="stand"></i>
         <span class="top">
@@ -212,8 +200,7 @@ const GEAR =
 // A four-point star.
 const GLINT = 'M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z'
 
-// How long the display takes to switch on and off (ms): the tv-on and tv-off animations below.
-const ON_MS = 550
+// How long the display takes to switch off (ms): the tv-off animation below.
 const OFF_MS = 420
 
 export default {
@@ -233,7 +220,6 @@ export default {
       shown: null,
       lit: false,
       shut: false,
-      beaming: false,
       width: window.innerWidth,
       height: window.innerHeight
     }
@@ -307,17 +293,12 @@ export default {
     this.onKey = (event) => event.key === 'Escape' && this.closeDisplay()
     window.addEventListener('keydown', this.onKey)
     window.addEventListener('resize', this.onResize)
-    // The display's own size changes (a panel's content arrives): the beams follow.
-    this.resizes = new ResizeObserver(() => this.lit && this.trackBeams(0))
-    this.resizes.observe(this.$refs.you)
     if (this.wanted) this.show(this.wanted)
   },
   unmounted() {
     window.removeEventListener('keydown', this.onKey)
     window.removeEventListener('resize', this.onResize)
-    this.resizes.disconnect()
     clearTimeout(this.swapTimer)
-    cancelAnimationFrame(this.beamFrame)
   },
   methods: {
     ...mapActions(useOnboardingStore, ['closeWizard']),
@@ -355,52 +336,18 @@ export default {
         if (!next) return
         this.$nextTick(() => {
           this.lit = true
-          this.trackBeams(ON_MS + 100)
         })
       }
       if (this.lit) {
         this.lit = false
         this.shut = true
-        this.trackBeams(OFF_MS + 40)
         this.swapTimer = setTimeout(turnOn, OFF_MS + 10)
       } else if (this.shut) this.swapTimer = setTimeout(turnOn, OFF_MS + 10)
       else turnOn()
     },
-    /**
-     * Draws the projector's lines from the console to the display's four corners, every frame for `ms`
-     * while the display switches on or off (its box is read as the animation has it), and once more
-     * when it settles.
-     */
-    trackBeams(ms) {
-      cancelAnimationFrame(this.beamFrame)
-      this.beaming = true
-      // A second call while the display is still moving doesn't cut the first one short.
-      const until = (this.beamUntil = Math.max(this.beamUntil ?? 0, performance.now() + ms))
-      const draw = () => {
-        if (!this.$refs.you) return
-        const box = this.$refs.you.getBoundingClientRect()
-        const top = this.$refs.consoleSpot.getBoundingClientRect()
-        const x = top.left + top.width / 2
-        const y = top.top + 2
-        const corners = [
-          [box.left, box.top],
-          [box.right, box.top],
-          [box.left, box.bottom],
-          [box.right, box.bottom]
-        ]
-        this.$refs.beamPath.setAttribute('d', corners.map(([cx, cy]) => `M${x} ${y}L${cx} ${cy}`).join(''))
-        this.$refs.beamFade.setAttribute('y1', y)
-        this.$refs.beamFade.setAttribute('y2', box.top)
-        if (performance.now() < until) this.beamFrame = requestAnimationFrame(draw)
-        else if (!this.lit) this.beaming = false
-      }
-      // Next frame, once the animation has begun.
-      this.beamFrame = requestAnimationFrame(draw)
-    },
     onResize() {
       this.width = window.innerWidth
       this.height = window.innerHeight
-      if (this.lit) this.trackBeams(100)
     }
   }
 }
@@ -508,7 +455,7 @@ export default {
   position: absolute;
   left: 50%;
   top: 34%;
-  width: 24.5cqw;
+  width: 21cqw;
   transform: translate(-50%, -50%);
   line-height: 0;
   filter: drop-shadow(0 0 0.6cqh #8f9bffcc) drop-shadow(0 0 0.15cqh #ffffff80);
@@ -821,34 +768,6 @@ button:hover .wash::after {
 button:focus-visible {
   outline: 2px solid #c3b3da;
   outline-offset: 3px;
-}
-
-/* ── the projector's light ── */
-.beams {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  pointer-events: none;
-}
-.beams path {
-  fill: none;
-  stroke-width: 1.2;
-}
-.beaming .beams {
-  opacity: 1;
-}
-.on .beams {
-  animation: beam 3.4s ease-in-out 0.8s infinite alternate;
-}
-@keyframes beam {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0.55;
-  }
 }
 
 /* ── the display: on the glass, hung under the small logo, over the heads of the crew at the window.

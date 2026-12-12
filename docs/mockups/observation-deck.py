@@ -74,6 +74,11 @@ def text(x, y, s, size=12, fill=TEXT, anchor='start', weight=400, opacity=1, spa
 
 
 # ---------------------------------------------------------------- defs
+# the frame's crew are lit from behind, by the window: a soft bright edge instead of a shadow at the feet
+RIM = ('\n  <filter id="rim" x="-30%" y="-15%" width="160%" height="130%">'
+       '<feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/><feFlood flood-color="#d4d8ff" flood-opacity="0.9"/>'
+       '<feComposite in2="b" operator="in" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>'
+       '</filter>') if FRAME else ''
 add(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" {FONT}>
 <!-- The observation deck: a station's big window over Earth, after Koda's wallpaper, in Orbiter 8's
      flat art and palette. Drawn by docs/mockups/observation-deck.py (just for fun). -->
@@ -138,7 +143,7 @@ add(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}
   </radialGradient>
   <filter id="blur4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
   <filter id="blur10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
-  <filter id="blur24" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
+  <filter id="blur24" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>{RIM}
 </defs>
 {wall(0, H, '#07060f')}''')
 
@@ -344,7 +349,7 @@ add(f'<path d="M{WX + 120},{WY} L{WX + 420},{WY} L{WX + 60},{SILL} L{WX},{SILL} 
 add(f'<rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" rx="{WR}" fill="none" stroke="#06050e" stroke-width="16"/>')
 add(f'<rect x="{WX + 8}" y="{WY + 8}" width="{WW - 16}" height="{WH - 16}" rx="{WR - 8}" fill="none" stroke="{BRAND_300}" stroke-width="1.5" opacity="0.45"/>')
 add(f'<rect x="{WX - 9}" y="{WY - 9}" width="{WW + 18}" height="{WH + 18}" rx="{WR + 9}" fill="none" stroke="{BORDER_STRONG}" stroke-width="1.5" opacity="0.5"/>')
-for x in (703, 1205):  # mullions
+for x in (() if FRAME else (703, 1205)):  # mullions (the frame is one solid pane)
     add(f'<rect x="{x}" y="270" width="6" height="{SILL - 262}" fill="#06050e"/>')
     add(f'<rect x="{x + 6}" y="270" width="1.2" height="{SILL - 270}" fill="{BRAND_300}" opacity="0.35"/>')
 
@@ -364,7 +369,7 @@ while y < H:
     add(f'<line x1="0" y1="{y:.0f}" x2="{W}" y2="{y:.0f}" stroke="{BRAND_300}" stroke-width="1" opacity="0.045"/>')
     y += step
     step *= 1.32
-for x in (706, 1208):  # the mullions' shadows
+for x in (() if FRAME else (706, 1208)):  # the mullions' shadows
     x2 = VPX + (x - VPX) * 3.2
     add(f'<path d="M{x - 3},{SILL} L{x + 3},{SILL} L{x2 + 26},930 L{x2 - 26},930Z" fill="#05040b" opacity="0.5"/>')
 add(f'<rect x="{WX + 30}" y="{SILL - 1}" width="{WW - 60}" height="2.5" fill="#dfe3ff" opacity="0.8"/>')
@@ -628,12 +633,13 @@ def crew(x, pose, flip):
 
 for x, y, h, pose, flip in people:  # reflections in the polished floor, stretched toward us
     s = h / 100
-    add(f'<g transform="translate({x + (x - 960) * 0.03:.0f} {y}) scale({s} {-s * 1.25})" opacity="0.42">{crew(x, pose, flip)}</g>')
+    add(f'<g transform="translate({x if FRAME else round(x + (x - 960) * 0.03)} {y}) scale({s} {-s * 1.25})" opacity="0.42">{crew(x, pose, flip)}</g>')
 add('</g>')
 for x, y, h, pose, flip in people:
     s = h / 100
-    add(f'<ellipse cx="{x}" cy="{y}" rx="{16 * s:.0f}" ry="{3.5 * s:.1f}" fill="{INK}" opacity="0.8"/>')
-    add(f'<g transform="translate({x} {y}) scale({s})">{crew(x, pose, flip)}</g>')
+    if not FRAME:
+        add(f'<ellipse cx="{x}" cy="{y}" rx="{16 * s:.0f}" ry="{3.5 * s:.1f}" fill="{INK}" opacity="0.8"/>')
+    add(f'<g transform="translate({x} {y}) scale({s})"{' filter="url(#rim)"' if FRAME else ''}>{crew(x, pose, flip)}</g>')
 # the tablet's glow
 add(f'<path{' class="tablet"' if FRAME else ''} d="M790,747 L805,740" stroke="{BRAND_300}" stroke-width="2" stroke-linecap="round" opacity="0.9"/>')
 
