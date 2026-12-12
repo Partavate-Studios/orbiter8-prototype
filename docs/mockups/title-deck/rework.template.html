@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<!-- Mockup: the title screen on the observation deck. The scene is drawn into this template by
+     docs/mockups/observation-deck.py --title (which writes rework.html); edit this file, not that one.
+     Nothing here is wired to the game: the buttons only show where the title's navigation would live. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8 · title on the observation deck (mockup)</title>
+<style>
+  :root {
+    --text: #f1eefa; --text-2: #bdb5d4; --lavender: #c3b3da;
+    --surface-1: #1b1531; --surface-2: #251d40; --surface-3: #302651; --border: #3f3566; --border-strong: #5a4c8c;
+    --brand-500: #7b4fe6; --brand-400: #8b5cf6; --brand-300: #b9a0ff;
+  }
+  html, body { height: 100%; margin: 0; background: #07060f; overflow: hidden; }
+  body { color: #fff; font-family: 'Ubuntu', 'Noto Sans', system-ui, sans-serif; }
+
+  /* The deck always covers the screen, centered: a phone held upright sees the middle pane. Everything
+     placed on it is in percent of the scene (1920 by 1200), and sized in its own units (1cqh = 12). */
+  .stage {
+    position: absolute; left: 50%; top: 50%;
+    width: max(100vw, 160vh); height: max(100vh, 62.5vw);
+    transform: translate(-50%, -50%);
+    container-type: size;
+  }
+  #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* ---- the scene's motion ---- */
+  .tw { animation: twinkle 5s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  .starcore { transform-origin: 965px 318px; animation: breathe 8s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+  .rays { transform-origin: 965px 318px; animation: turn 90s linear infinite; }
+  @keyframes turn { to { transform: rotate(360deg); } }
+  .plume { animation: flicker 0.35s steps(3) infinite; }
+  @keyframes flicker { 0% { opacity: 0.75; } 50% { opacity: 1; } 100% { opacity: 0.85; } }
+  .logo { filter: drop-shadow(0 0 10px #8f9bffcc) drop-shadow(0 0 2px #ffffff80); }
+  .meteor { opacity: 0; animation: meteor 23s linear infinite; }
+  @keyframes meteor {
+    0%, 91% { opacity: 0; transform: translate(1420px, 250px); }
+    92% { opacity: 0.9; transform: translate(1420px, 250px); }
+    95% { opacity: 0; transform: translate(1180px, 340px); }
+    100% { opacity: 0; transform: translate(1180px, 340px); }
+  }
+  .route { animation: march 1.2s linear infinite; }
+  @keyframes march { to { stroke-dashoffset: -6; } }
+  .here { transform-box: fill-box; transform-origin: center; animation: ping 2.4s ease-out infinite; }
+  @keyframes ping { 0% { transform: scale(0.8); opacity: 1; } 100% { transform: scale(2); opacity: 0; } }
+  .wave { stroke-dasharray: 46 6; animation: scan 3.2s linear infinite; }
+  @keyframes scan { to { stroke-dashoffset: -52; } }
+  .price { transition: fill 0.6s; }
+  .price.ticked { fill: #ffffff; transition: none; }
+  .lamp { animation: lamp 3.6s ease-in-out infinite; }
+  @keyframes lamp { 0%, 100% { opacity: 0.55; } 12% { opacity: 1; } 40% { opacity: 0.55; } }
+  .walker { animation: cross 130s linear infinite; animation-delay: -48s; }
+  @keyframes cross { from { transform: translateX(2050px); } to { transform: translateX(-130px); } }
+  .step-a { animation: step 1.1s steps(1) infinite; }
+  .step-b { animation: step 1.1s steps(1) infinite; animation-delay: -0.55s; }
+  @keyframes step { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+  #con-left, #con-right { transition: filter 0.25s; }
+  #con-left.lit, #con-right.lit { filter: brightness(1.45) saturate(1.15); }
+
+  /* ---- the navigation: the game's buttons, placed on the deck ---- */
+  .o8-button {
+    font: inherit; color: #fff; background: #3a1a66cc; border: 1px solid #ffffff40; border-radius: 999px;
+    padding: 0.45em 1.2em; cursor: pointer; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .o8-button:hover { background: #5a2f96; border-color: #ffffff80; }
+  .o8-button:focus-visible { outline: 2px solid var(--lavender); outline-offset: 2px; }
+  .o8-button.quiet { background: transparent; }
+
+  .on-deck { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; }
+  /* The main button sits in the lit strip across the floor, where the middle lamp would be. */
+  .main {
+    left: 50%; top: 79.83%;
+    font-size: max(22px, 2.9cqh); width: 9em; padding: 0.35em 1em; line-height: 1.2;
+    background: #4a2390f0; border-color: #d9ccff99;
+    box-shadow: 0 0 1.1em #8b7bffaa, 0 0 0.25em #cfd6ff inset;
+  }
+  .main:hover { background: #6a3fc8; box-shadow: 0 0 1.6em #a99bffcc, 0 0 0.3em #fff inset; }
+  .welcome {
+    left: 50%; top: 84.6%; margin: 0; width: min(92vw, 60cqw); white-space: normal; text-align: center;
+    font-size: max(13px, 1.45cqh); line-height: 1.4; color: var(--lavender);
+    opacity: 0; transition: opacity 0.4s; text-shadow: 0 1px 6px #000;
+  }
+  .welcome.shown { opacity: 1; }
+  .side { font-size: max(15px, 1.9cqh); min-width: 7em; display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+          background: #2a1558e6; box-shadow: 0 0 1em #7b6bff66; }
+  .side svg { width: 1.05em; height: 1.05em; flex: none; }
+  /* Wide screens: Settings and Network are the two wall consoles, where the crew is standing. */
+  .settings { left: 6.15%; top: 54.8%; }
+  .network { left: 94.05%; top: 54.8%; }
+  .status {
+    left: 94.05%; top: 61.2%; margin: 0; display: grid; justify-items: center; gap: 0.1em;
+    font-size: max(10px, 1.05cqh); line-height: 1.35; padding: 0.4em 0.9em; border-radius: 0.9em;
+    border: 1px solid #ffffff30; background: #12052ae0; color: var(--lavender);
+  }
+  .status .dot { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: #8fe3a5; margin-right: 0.45em; }
+  .status .mono { font-family: 'Ubuntu Mono', ui-monospace, monospace; }
+  /* Narrower than the deck (tablets upright, phones): the consoles are off screen, so the two buttons
+     come down to the floor under the main one, and the status goes back to the top of the screen. */
+  @media (max-aspect-ratio: 159/100) {
+    .settings { left: calc(50% - 4.6em); top: 91.3%; }
+    .network { left: calc(50% + 4.6em); top: 91.3%; }
+    .side { min-width: 6.4em; }
+    .welcome { top: 85.6%; }
+    .status { position: fixed; left: 50%; top: 0.8em; transform: translateX(-50%); display: flex; gap: 0.6em; border-radius: 999px; font-size: 12px; }
+  }
+  .version { position: fixed; left: 1em; bottom: 0.6em; margin: 0; font-size: 0.8em; color: #c3b3da99; }
+
+  /* ---- the panels slide up from the bottom, like the game's menus ---- */
+  .shade { position: fixed; inset: 0; background: #07060fa6; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+  .shade.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 50%; bottom: 0; width: min(40em, 100% - 1em); max-height: 86%; overflow-y: auto; box-sizing: border-box;
+    transform: translate(-50%, 104%); transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); visibility: hidden;
+    background: #1b1531f5; border: 1px solid var(--border-strong); border-bottom: 0; border-radius: 20px 20px 0 0;
+    padding: 1.2em 1.4em 1.4em; box-shadow: 0 -10px 60px #6a55e055; text-align: left;
+  }
+  .sheet.open { transform: translate(-50%, 0); visibility: visible; }
+  .sheet h2 { margin: 0 0 0.6em; font-weight: 500; font-size: 1.5em; }
+  .sheet .row { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: 0.55em 0; border-top: 1px solid var(--border); }
+  .sheet .row > span:first-child { color: var(--text-2); }
+  .steps { display: flex; gap: 0.3em; flex-wrap: wrap; justify-content: flex-end; }
+  .steps b { font-weight: 400; min-width: 2.2em; text-align: center; padding: 0.25em 0.6em; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); }
+  .steps b.on { background: var(--brand-500); border-color: var(--brand-300); }
+  .sheet .mono { font-family: 'Ubuntu Mono', ui-monospace, monospace; }
+  .sheet .foot { display: flex; justify-content: space-between; align-items: center; gap: 1em; margin: 1em 0 0; color: #9088aa; font-size: 0.85em; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #scene *, .sheet, .shade { animation: none !important; transition: none !important; }
+    .meteor { opacity: 0; }
+    .step-b { opacity: 0; }
+    .walker { transform: translateX(1232px); }
+  }
+</style>
+</head>
+<body>
+<div class="stage">
+<!--SCENE-->
+  <button type="button" class="o8-button on-deck main" id="main">Begin</button>
+  <p class="on-deck welcome" id="welcome">Welcome back, Tester. 14 pilots have discovered 52 star systems.</p>
+  <button type="button" class="o8-button on-deck side settings" data-sheet="settings" data-console="con-left">
+    <svg viewBox="0 0 896 1024" aria-hidden="true"><path fill="#fff" d="M447.938 350C358.531 350 286 422.531 286 512c0 89.375 72.531 162.062 161.938 162.062 89.438 0 161.438-72.688 161.438-162.062C609.375 422.531 537.375 350 447.938 350zM772.625 605.062l-29.188 70.312 52.062 102.25 6.875 13.5-72.188 72.188L611.75 807.375l-70.312 28.875L505.75 945.5l-4.562 14.5H399.156L355 836.688l-70.312-29-102.404 51.938-13.5 6.75-72.156-72.125 55.875-118.5-28.969-70.25L14.469 569.875 0 565.188V463.219L123.406 419l28.969-70.188-51.906-102.469-6.844-13.438 72.062-72.062 118.594 55.844 70.219-29.031 35.656-109.188L394.75 64h102l44.188 123.469 70.125 29.031L713.500 164.531l13.625-6.844 72.125 72.062-55.875 118.406L772.25 418.5l109.375 35.656L896 458.75v101.938L772.625 605.062z"/></svg>
+    Settings
+  </button>
+  <button type="button" class="o8-button on-deck side network" data-sheet="network" data-console="con-right">Network</button>
+  <p class="on-deck status"><span><span class="dot"></span>Local Dev Chain</span><span class="mono">0x7099…79c8 · #<span id="block">163</span></span></p>
+</div>
+<p class="version">Version 3.2.1 · mockup</p>
+
+<div class="shade" id="shade"></div>
+<section class="sheet" id="sheet-settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Settings</h2>
+  <div class="row"><span>Music</span><span class="steps"><b>Off</b><b>1</b><b class="on">2</b><b>3</b></span></div>
+  <div class="row"><span>Sound effects</span><span class="steps"><b>Off</b><b>1</b><b>2</b><b class="on">3</b></span></div>
+  <div class="row"><span>Minerva's voice</span><span class="steps"><b>Off</b><b>1</b><b class="on">2</b><b>3</b></span></div>
+  <div class="row"><span>Graphics</span><span class="steps"><b>Low</b><b>Medium</b><b class="on">High</b></span></div>
+  <div class="row"><span>Interface size (in the game)</span><span class="steps"><b>90%</b><b class="on">100%</b><b>115%</b></span></div>
+  <p class="foot"><span>Mockup: stand-ins for the real Settings panel.</span><button type="button" class="o8-button quiet" data-close>Close</button></p>
+</section>
+<section class="sheet" id="sheet-network" aria-labelledby="network-title">
+  <h2 id="network-title">Network</h2>
+  <div class="row"><span>Wallet</span><span>Dev wallet</span></div>
+  <div class="row"><span>Network</span><span>Local Dev Chain</span></div>
+  <div class="row"><span>Account</span><span class="mono">0x7099…79c8</span></div>
+  <div class="row"><span>Balance</span><span>9,999.2</span></div>
+  <p class="foot"><span>Mockup: stand-ins for the real Network panel.</span><button type="button" class="o8-button quiet" data-close>Close</button></p>
+</section>
+
+<script>
+  const scene = document.getElementById('scene')
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (still) scene.pauseAnimations()
+
+  // The main button: a click swaps a new pilot's "Begin" for a returning pilot's "Play" and welcome.
+  const main = document.getElementById('main')
+  const welcome = document.getElementById('welcome')
+  main.addEventListener('click', () => {
+    const returning = main.textContent.trim() === 'Begin'
+    main.textContent = returning ? 'Play' : 'Begin'
+    welcome.classList.toggle('shown', returning)
+  })
+
+  // Settings and Network: their console lights up under the pointer, and their panel slides up.
+  const shade = document.getElementById('shade')
+  const closeSheets = () => document.querySelectorAll('.sheet.open, .shade.open').forEach((el) => el.classList.remove('open'))
+  for (const button of document.querySelectorAll('[data-sheet]')) {
+    const con = document.getElementById(button.dataset.console)
+    for (const [event, lit] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]])
+      button.addEventListener(event, () => con.classList.toggle('lit', lit))
+    button.addEventListener('click', () => {
+      closeSheets()
+      document.getElementById('sheet-' + button.dataset.sheet).classList.add('open')
+      shade.classList.add('open')
+    })
+  }
+  shade.addEventListener('click', closeSheets)
+  document.querySelectorAll('[data-close]').forEach((button) => button.addEventListener('click', closeSheets))
+  addEventListener('keydown', (event) => event.key === 'Escape' && closeSheets())
+
+  if (!still) {
+    // The market board ticks: one price moves a little every couple of seconds.
+    const prices = [...scene.querySelectorAll('.price')]
+    setInterval(() => {
+      const el = prices[Math.floor(Math.random() * prices.length)]
+      const [, arrow, value] = el.textContent.match(/([↑↓])(\d+)/)
+      const next = Math.max(8, Number(value) + Math.ceil(Math.random() * 5) * (Math.random() < 0.5 ? -1 : 1))
+      el.textContent = arrow + next + '¢'
+      el.classList.add('ticked')
+      setTimeout(() => el.classList.remove('ticked'), 120)
+    }, 2200)
+    // Blocks keep coming.
+    const block = document.getElementById('block')
+    setInterval(() => (block.textContent = Number(block.textContent) + 1), 6000)
+  }
+</script>
+</body>
+</html>

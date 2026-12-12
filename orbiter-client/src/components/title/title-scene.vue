@@ -3,7 +3,8 @@
        often one of the ships leaves (libs/title-flight.js). The backdrop is painted once on a canvas;
        every moving part is its own small layer moved with CSS transforms, so the browser moves them on
        the GPU without repainting anything. Positions are in scene units (--u): 1600 x 900 of them fit
-       any screen, centered. -->
+       any screen, centered. It fills the screen; a parent may give it a smaller box instead (setting
+       its --u to fit that box), and it measures and paints itself to that box. -->
   <div class="title-scene" aria-hidden="true">
     <canvas ref="backdrop" class="backdrop"></canvas>
 
@@ -198,24 +199,25 @@ export default {
   methods: {
     /** Plans the runner's loop for this screen: where the sun is and how big the screen is, in scene units. */
     measure() {
+      const box = (this.box = this.$el.getBoundingClientRect())
       const sun = this.$refs.sun.getBoundingClientRect()
       const unit = sun.width / 320
       this.unit = unit
       this.plan = planFlight(
         {
           sun: {
-            x: (sun.left + sun.width / 2 - window.innerWidth / 2) / unit,
-            y: (sun.top + sun.height / 2 - window.innerHeight / 2) / unit
+            x: (sun.left + sun.width / 2 - box.left - box.width / 2) / unit,
+            y: (sun.top + sun.height / 2 - box.top - box.height / 2) / unit
           },
-          halfWidth: window.innerWidth / 2 / unit,
-          halfHeight: window.innerHeight / 2 / unit
+          halfWidth: box.width / 2 / unit,
+          halfHeight: box.height / 2 / unit
         },
         this.runnerSlot ?? undefined
       )
       this.runnerSlot = this.plan.slot
       // The visitor's units: the port's viewBox, 260 across. It comes from and goes beyond the screen.
       const port = this.$refs.port.getBoundingClientRect()
-      this.portReach = Math.hypot(window.innerWidth, window.innerHeight) / (port.width / 260) + 40
+      this.portReach = Math.hypot(box.width, box.height) / (port.width / 260) + 40
     },
     /** Places the runner for this frame, on the clock of the orbit it leaves and rejoins. */
     fly() {
@@ -227,7 +229,7 @@ export default {
       const runner = this.$refs.runner.style
       runner.transform = `translate(${x}px, ${y}px) rotate(${pose.rotation}deg) scale(${pose.scale})`
       // Flying past, it fades behind the menu's dark band like smoked glass, so it doesn't crowd the logo.
-      const behind = pose.scale === 1 ? 0 : this.behindBand(window.innerWidth / 2 + x, window.innerHeight / 2 + y)
+      const behind = pose.scale === 1 ? 0 : this.behindBand(this.box.left + this.box.width / 2 + x, this.box.top + this.box.height / 2 + y)
       runner.opacity = pose.opacity * (1 - 0.6 * behind)
       this.flames.style.opacity = pose.engines
       this.visit()
@@ -266,8 +268,8 @@ export default {
     paint() {
       const canvas = this.$refs.backdrop
       const dpr = window.devicePixelRatio || 1
-      const width = window.innerWidth
-      const height = window.innerHeight
+      const width = this.$el.clientWidth
+      const height = this.$el.clientHeight
       canvas.width = Math.round(width * dpr)
       canvas.height = Math.round(height * dpr)
       const ctx = canvas.getContext('2d')

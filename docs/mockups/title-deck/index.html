@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<!-- Mockup: the title screen as it is, beside a rework set on the observation deck (rework.html, drawn
+     by docs/mockups/observation-deck.py --title). Open this file in a browser. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8 · title screen, now and on the observation deck</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { background: #0b0916; color: #f1eefa; font: 15px/1.4 'Ubuntu', 'Noto Sans', system-ui, sans-serif; display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em 1.4em; padding: 0.8em 1.2em; border-bottom: 1px solid #3f3566; }
+  h1 { font-size: 1.15em; font-weight: 500; margin: 0 auto 0 0; }
+  .group { display: flex; align-items: center; gap: 0.35em; color: #bdb5d4; }
+  button { font: inherit; color: #fff; background: #251d40; border: 1px solid #5a4c8c; border-radius: 999px; padding: 0.3em 0.9em; cursor: pointer; }
+  button[aria-pressed='true'] { background: #7b4fe6; border-color: #b9a0ff; }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; padding: 1em 1.2em 1.2em; }
+  figure { margin: 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 0.5em; }
+  figcaption { color: #bdb5d4; }
+  figcaption b { color: #f1eefa; font-weight: 500; }
+  .fit { flex: 1; min-height: 0; position: relative; }
+  .view { position: absolute; left: 50%; top: 0; transform-origin: 0 0; overflow: hidden; border-radius: 10px; border: 1px solid #5a4c8c; background: #07060f; }
+  .view > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .view img { object-fit: cover; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-auto-rows: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Title screen: now, and on the observation deck</h1>
+  <div class="group">Size
+    <button type="button" data-size="desktop" aria-pressed="true">Desktop</button>
+    <button type="button" data-size="phone" aria-pressed="false">Phone</button>
+  </div>
+  <div class="group" title="Live needs the game running: npm run local, on localhost:8080">Now
+    <button type="button" data-now="still" aria-pressed="true">Still</button>
+    <button type="button" data-now="live" aria-pressed="false">Live</button>
+  </div>
+</header>
+<main>
+  <figure>
+    <figcaption><b>Now.</b> <span id="now-note">A screenshot of the game's title screen.</span></figcaption>
+    <div class="fit"><div class="view" id="now"></div></div>
+  </figure>
+  <figure>
+    <figcaption><b>Rework.</b> Live: Settings and Network open their panels; the main button swaps Begin and Play.</figcaption>
+    <div class="fit"><div class="view" id="rework"><iframe src="rework.html" title="The rework"></iframe></div></div>
+  </figure>
+</main>
+<script>
+  const SIZES = { desktop: [1440, 900], phone: [390, 844] }
+  let size = 'desktop'
+  let now = 'still'
+
+  /** Each view is a real screen of that size, scaled down to fit its column. */
+  function fit() {
+    const [w, h] = SIZES[size]
+    for (const view of document.querySelectorAll('.view')) {
+      const box = view.parentElement.getBoundingClientRect()
+      const scale = Math.min(box.width / w, box.height / h, 1)
+      view.style.width = w + 'px'
+      view.style.height = h + 'px'
+      view.style.transform = `scale(${scale}) translateX(-50%)`
+    }
+  }
+  function showNow() {
+    document.getElementById('now').innerHTML =
+      now === 'live'
+        ? '<iframe src="http://localhost:8080/" title="The title screen now"></iframe>'
+        : `<img src="existing-${size}.png" alt="The title screen now">`
+    document.getElementById('now-note').textContent =
+      now === 'live' ? 'The running game (localhost:8080).' : "A screenshot of the game's title screen."
+  }
+  function press(attribute, value) {
+    for (const button of document.querySelectorAll(`[data-${attribute}]`))
+      button.setAttribute('aria-pressed', String(button.dataset[attribute] === value))
+  }
+  for (const button of document.querySelectorAll('[data-size]'))
+    button.addEventListener('click', () => { size = button.dataset.size; press('size', size); showNow(); fit() })
+  for (const button of document.querySelectorAll('[data-now]'))
+    button.addEventListener('click', () => { now = button.dataset.now; press('now', now); showNow() })
+  addEventListener('resize', fit)
+  showNow()
+  fit()
+</script>
+</body>
+</html>

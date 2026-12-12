@@ -1154,6 +1154,59 @@ classified pages.
 for 2.8 s she's Scanning (teal eyes, the line of light), then her eyes flash as she reads the card.
 `scanPad()` in `intro-screen.vue`.
 
+## 21. The title on the observation deck, second pass (Fable, 2026-12-11, `mockups/title-deck/`)
+
+Koda's brief (`mockups/title-deck/README.md`): the first try (Opus, 2026-12-10) was "almost good, but the
+UI components aren't woven in as nicely as before"; bring back how the title lab did it; the walking
+crew member "looks ridiculous". Reworked `#/title-deck` (`title/title-deck.vue`, dev builds only). A
+mockup: nothing approved, and the game's title is unchanged. Checked by screenshots at 1440 × 900 and
+390 × 844 with a quick pass through the panels, the power key and the main button (Koda cut the long
+play-test short: "it's a mockup"); `npm run lint` and a scratch build pass. Stills in the folder.
+
+My calls, for Koda:
+
+- **K1. Minerva's console stands in the foreground, across the lit strip in the floor**, not at the
+  window: the deck's viewer stands back from the glass, so a console at the sill would be a giant beside
+  the crew. The strip plays the part the window's bottom edge played in the lab: the pill left, the
+  console in the middle, the gems right, in one line.
+- **K2. The strip's lamps are left out where the parts sit** (`observation-deck.py --frame`), so the
+  pill and the gems read as set into it. Only the two outer lamps remain on a 16:10 screen; it may be
+  too bare.
+- **K3. The console projects every display, not only the pilot's:** Settings, Network and the connect
+  panel switch on on the glass the same way (television, beams, lit window edge, light on the floor),
+  one at a time. They are the title's own panels, unchanged but for a smaller type size (14 px) and a
+  lit edge. Closing one goes back to the pilot's display if it was on. The first try raised them from
+  the floor as sheets.
+- **K4. The display starts off**, as in the lab ("people will see the power button"); the key has a slow
+  ring of light until it is first pressed. A returning pilot is therefore two presses from the game
+  (power, Launch), where today's title is one. Opening it by itself once the pilot is read is the
+  alternative.
+- **K5. The logo is big on the glass at rest and steps up, small, to the top of the glass when the
+  pilot's display comes on** (it fades under a taller panel). The lab's logo was always small; the brief
+  liked the glowing one.
+- **K6. The display hangs high in the glass so the crew stand under it,** looking up. The card's bottom
+  edge still touches the tallest head.
+- **K7. The display shows real numbers only:** call sign, ship's name and number, credits, holds, and
+  the galaxy's two counts (pilots, star systems) in place of the lab's made-up "Last seen" and
+  "Standing". The ship's picture is still the plain Orbiter 8.
+- **K8. The main button's words:** "Launch / Take command of (ship)" with a ship, "Continue your story"
+  with a name only, otherwise the title's own word (Begin, Connect, Loading…). It does exactly what the
+  title's button does. The lab's "Flown before? Connect your wallet" line is left out: without a wallet
+  the button already says Connect.
+- **K9. Minerva's lines on the console are stand-ins** (mine, from the lab's and the first try's).
+- **K10. No walker. Two of the crew by the glass shift their weight** (1.3°, over 13 s and 17 s, feet
+  planted) and the tablet's glow breathes; nothing else moves on the deck but the screens. Not judged in
+  motion by me beyond stills: say if even this is too much.
+- **K11. Phone:** as the lab's: pill and gems on the window's top edge, the console at the bottom. The
+  pilot's display got a narrow layout the lab didn't have: the card small, beside the pilot's panel.
+  "Credits" is tight in its tile there.
+- **K12. The parts scale with the deck** (the lab's were fixed pixels), between 0.6 and 1.5.
+- **K13. No splash:** the lab's logo splash wasn't in the brief; today's title has none.
+- **K14. The pill's dot for a wrong network is pink** (needs you), where today's title uses a pale pink.
+- **Not committed with it:** the bundled fonts (`src/assets/fonts/`, `index.html`, `main.js`). The brief
+  calls them "not part of this piece", so they are left uncommitted for Koda. The lab runs with or
+  without them.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
@@ -1210,6 +1263,10 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   art (Koda: "the planet should be right from game art"), which fixes its land spilling past the disc;
   its halo rings are gone. To consider, not built: the connect screen's ping-pong dot in this scheme.
   For later (Koda): a leaderboard reachable from this main menu.
+- **The title on the observation deck, second pass** (section 21; `#/title-deck`, stills in
+  `docs/mockups/title-deck/`): is it woven in now? Then calls K1–K14, these first: the console in the
+  foreground on the floor's strip (K1, K2), every panel projected on the glass (K3), the display starting
+  off (K4), the logo stepping up (K5), and whether the crew's slow shift of weight is still too much (K10).
   Koda likes the overlay enough to think of it as the game's HUD (pane, console, displays that switch
   on): to design next, with him.
 - **The particle trail covers a planet's whole family** (Koda, 2026-12-06; noted in the style guide's
