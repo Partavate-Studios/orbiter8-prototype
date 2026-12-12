@@ -16,7 +16,7 @@
        Reached at #/title-deck in dev builds. The frames' styles are the lab's; they aren't the game's yet. -->
   <div
     class="title-screen title-deck"
-    :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone }]"
+    :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone, out: toolsOut }]"
     :style="{ '--s': scale, '--sc': consoleScale, '--sd': displayScale }"
     @pointerdown.capture="unlockAudio"
     @keydown.capture="unlockAudio"
@@ -32,8 +32,9 @@
 
       <span class="logo" role="img" aria-label="Orbiter 8"><orbiter8-logo /></span>
 
-      <!-- Set in the floor's strip, left: the link to the network. -->
-      <div v-if="walletStatus === 'connected'" class="spot pill-spot">
+      <!-- Set in the floor's strip, left: the link to the network. It and the gems come out from behind
+           the console when it is on, and tuck back in (unreachable) when it is off. -->
+      <div v-if="walletStatus === 'connected'" class="spot pill-spot" :inert="toolsOut ? null : ''">
         <button
           type="button"
           class="fr pillbar"
@@ -47,7 +48,7 @@
       </div>
 
       <!-- Set in the strip, right: Settings and Network, as gems. -->
-      <div class="spot tools-spot">
+      <div class="spot tools-spot" :inert="toolsOut ? null : ''">
         <div class="tools">
           <button type="button" :class="{ lit: shown === 'settings' }" @click="toggleTool('settings')">
             <span class="med"><i class="wash"></i><svg viewBox="0 0 896 1024" aria-hidden="true"><path fill="#fff" :d="GEAR" /></svg></span>
@@ -230,6 +231,11 @@ export default {
     wanted() {
       if (this.wizardOpen) return 'wizard'
       return this.panel || (this.pilotOn ? 'pilot' : null)
+    },
+    /** The console is on (a display is lit, or about to be): its tools are out beside it. Switching from
+     *  one display to another keeps them out. */
+    toolsOut() {
+      return this.lit || !!this.wanted
     },
     /** What Minerva has on file: a pilot with a ship, a name only, or nobody. */
     has() {
@@ -672,6 +678,25 @@ button:hover .wash::after {
   position: absolute;
   top: 79.83%;
   pointer-events: none;
+  /* tucked behind the console (--tx, --ty: how far from its place), until the console is on */
+  --tx: 0px;
+  --ty: 0px;
+  translate: var(--tx) var(--ty);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    translate 0.42s cubic-bezier(0.5, 0, 0.75, 0.4),
+    opacity 0.2s 0.2s,
+    visibility 0s 0.42s;
+}
+.out .spot {
+  translate: 0 0;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    translate 0.5s cubic-bezier(0.2, 0.8, 0.25, 1),
+    opacity 0.22s,
+    visibility 0s;
 }
 .spot > * {
   pointer-events: auto;
@@ -679,6 +704,7 @@ button:hover .wash::after {
 }
 .pill-spot {
   left: 23.54%;
+  --tx: calc(var(--sw) * 0.2);
   transform: translate(-50%, -50%);
 }
 .pillbar {
@@ -722,6 +748,7 @@ button:hover .wash::after {
 }
 .tools-spot {
   left: 76.46%;
+  --tx: calc(var(--sw) * -0.2);
   /* the gems' centers on the strip's line, their words below it */
   transform: translate(-50%, calc(-23px * var(--s)));
 }
@@ -1573,6 +1600,9 @@ button:focus-visible {
       out narrow: the card small beside the pilot's panel ── */
 .phone .spot {
   top: 18.75%;
+  /* tucked up into the window's frame */
+  --tx: 0px;
+  --ty: calc(-44px * var(--s));
 }
 .phone .pill-spot {
   left: calc(var(--sw) / 2 - 50vw + 10px);

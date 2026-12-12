@@ -74,9 +74,10 @@ def text(x, y, s, size=12, fill=TEXT, anchor='start', weight=400, opacity=1, spa
 
 
 # ---------------------------------------------------------------- defs
-# the frame's crew are lit from behind, by the window: a soft bright edge instead of a shadow at the feet
+# the frame's crew are lit from behind, by the window: a faint cool edge (the window's blue-violet light)
+# instead of a shadow at the feet. Tight and dim: an edge, not a halo.
 RIM = ('\n  <filter id="rim" x="-30%" y="-15%" width="160%" height="130%">'
-       '<feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/><feFlood flood-color="#d4d8ff" flood-opacity="0.9"/>'
+       '<feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/><feFlood flood-color="#8fa8ff" flood-opacity="0.55"/>'
        '<feComposite in2="b" operator="in" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>'
        '</filter>') if FRAME else ''
 add(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" {FONT}>

@@ -81,7 +81,7 @@
   <filter id="blur4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
   <filter id="blur10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
   <filter id="blur24" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="24"/></filter>
-  <filter id="rim" x="-30%" y="-15%" width="160%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/><feFlood flood-color="#d4d8ff" flood-opacity="0.9"/><feComposite in2="b" operator="in" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="rim" x="-30%" y="-15%" width="160%" height="130%"><feGaussianBlur in="SourceAlpha" stdDeviation="1.1" result="b"/><feFlood flood-color="#8fa8ff" flood-opacity="0.55"/><feComposite in2="b" operator="in" result="glow"/><feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <path fill-rule="evenodd" fill="#07060f" d="M0,0H1920V1200H0ZM320,225H1603A62,62 0 0 1 1665,287V740A62,62 0 0 1 1603,802H320A62,62 0 0 1 258,740V287A62,62 0 0 1 320,225Z"/>
 <path fill-rule="evenodd" fill="#090714" d="M0,0H1920V802H0ZM320,225H1603A62,62 0 0 1 1665,287V740A62,62 0 0 1 1603,802H320A62,62 0 0 1 258,740V287A62,62 0 0 1 320,225Z"/>
