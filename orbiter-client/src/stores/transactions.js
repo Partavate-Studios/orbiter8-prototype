@@ -35,7 +35,7 @@ export const useTransactionsStore = defineStore('Transactions', {
     /**
      * Runs a transaction and shows its progress. `send(options)` starts it: pass `options` on to the SDK
      * action, so the tray hears when the wallet has sent it. Resolves true if it went through.
-     * @param {{ doing: string, done: string, failed: string }} words
+     * @param {{ doing: string, done: string, failed: string, voice?: string }} words  `voice`: one of VOICE_LINES, said when it goes through
      * @param {(options: { onSent: () => void }) => Promise<unknown>} send
      */
     async track(words, send) {
@@ -45,6 +45,7 @@ export const useTransactionsStore = defineStore('Transactions', {
       try {
         await send({ onSent: () => update({ status: 'sent' }) })
         update({ status: 'done' })
+        if (words.voice) gameAudio().speak(words.voice)
         this.dismissLater(id, SHOWN_MS.done)
         return true
       } catch (error) {

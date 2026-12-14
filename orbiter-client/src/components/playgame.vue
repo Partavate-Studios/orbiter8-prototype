@@ -93,7 +93,9 @@ export default {
     },
     // The scan is often scheduled a moment after the jump's animation ends (when the jump is mined):
     // the new-star track starts then, over the map's music.
-    newStarHere(cell) {
+    newStarHere(cell, before) {
+      // The scan has come back while you're still at the star: its neighbors are on the map.
+      if (cell == null && before != null && this.player.pilot?.ship.cell === before) this.o8audio.speak('newStarCharted')
       if (cell != null && !this.jumpAnimationState && !this.jumpThroughHole && this.o8audio.currentMusic === 'map') this.playHereMusic()
     },
     // A scan seen while jumping counts too: with a short scan delay (a local chain's 4 s) it can be

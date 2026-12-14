@@ -17,7 +17,7 @@ shows, and the rest is read, not heard (Koda, 2026-12-14: the signed-in line ran
 |---|---|
 | `intro-welcome.txt` | Entering the dark unit, before the ID scan (key `introWelcome`) |
 | `intro-signed-in.txt` | The name has gone through and the lights come on (key `introSignedIn`) |
-| the other eleven | The older lines, first made with Amazon Polly, here to be made again with Piper. Keys and moments are in `docs/voice-lines.md` |
+| the other fifteen | The eleven older lines and the four added 2026-12-14. Keys and moments are in `docs/voice-lines.md` |
 
 The intro's on-screen text starts with the same words (`SAY.opening` and `SAY.lightsOn` in
 `src/libs/intro.js`): if you change how a spoken line starts, change the start of that text too.

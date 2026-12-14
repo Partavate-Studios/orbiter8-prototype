@@ -126,7 +126,7 @@ export const useGameStateStore = defineStore('GameState', {
     },
     claimPlanet({ planetId, name }) {
       return track(
-        { doing: 'Claiming ' + name, done: name + ' is yours', failed: "Couldn't claim " + name },
+        { doing: 'Claiming ' + name, done: name + ' is yours', failed: "Couldn't claim " + name, voice: 'claimRegistered' },
         (options) => game.actions.claimPlanet(planetId, name, options)
       )
     },

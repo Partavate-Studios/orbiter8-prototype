@@ -76,7 +76,7 @@
       <span v-else-if="currentBalance > 0" class="gain">Gain ↑ {{ currentBalance.toLocaleString('en-US') }}&cent;</span>
       <span v-else-if="!nothingToTrade">Even trade</span>
       <!-- can't afford: it needs you, so pink (light pink text, outlined; row A1) -->
-      <span v-if="avatar.credits + currentBalance < 0" class="short">Insufficient funds</span>
+      <span v-if="short" class="short">Insufficient funds</span>
       <span v-else-if="currentBalance !== 0">After <b>{{ (avatar.credits + currentBalance).toLocaleString('en-US') }}&cent;</b></span>
     </div>
     <div class="go">
@@ -197,6 +197,10 @@ export default {
       })
       return segments
     },
+    /** The trade costs more than you have. */
+    short() {
+      return this.avatar.credits + this.currentBalance < 0
+    },
     /** Credits gained by the trade (negative = paid). */
     currentBalance() {
       return tradeBalance(this.amounts, this.stationGoods)
@@ -222,6 +226,10 @@ export default {
     }
   },
   watch: {
+    // The trade has just gone past what you can pay: Minerva says so (once, not while it stays over).
+    short(now) {
+      if (now) this.o8audio?.speak('notEnoughCredits')
+    },
     // Done: the menu closes, as it always has once the trade lands.
     cargoNow(now, before) {
       if (now !== before) this.closeMenu()

@@ -22,7 +22,11 @@ export const VOICE_LINES = {
   console: 'minerva-console-online',
   // the intro (speech/ has the text each was made from)
   introWelcome: 'intro-welcome',
-  introSignedIn: 'intro-signed-in'
+  introSignedIn: 'intro-signed-in',
+  siegeAlert: 'siege-alert',
+  claimRegistered: 'claim-registered',
+  newStarCharted: 'new-star-charted',
+  notEnoughCredits: 'not-enough-credits'
 }
 /**
  * The apartment's radio (the intro; Minerva's console, Music): three tracks Koda supplied

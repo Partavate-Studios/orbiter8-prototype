@@ -69,6 +69,12 @@ export const usePlayerStore = defineStore('Player', {
     /** Copies the client's state (stores/game-bindings.js calls this on every change). */
     sync() {
       const s = game.state
+      // A siege that has just begun on a planet of yours in this system: Minerva says so. Sieges already
+      // running when the system loads aren't announced, and one elsewhere isn't known here.
+      const sameSystem = this.planets[0]?.id === s.planets[0]?.id
+      const known = new Set(this.sieges.map((siege) => siege.planet))
+      const owned = new Set(s.planets.filter((p) => p.owner === s.account).map((p) => p.id))
+      if (sameSystem && s.sieges.some((siege) => !known.has(siege.planet) && owned.has(siege.planet))) gameAudio().speak('siegeAlert')
       Object.assign(this, {
         account: s.account,
         economy: s.economy,
@@ -209,12 +215,12 @@ export const usePlayerStore = defineStore('Player', {
       )
     },
     fileClaim(planet, name) {
-      return track({ doing: `Filing a claim on ${name}`, done: 'Claim filed with Minerva', failed: "Couldn't file the claim" }, (o) =>
+      return track({ doing: `Filing a claim on ${name}`, done: 'Claim filed with Minerva', failed: "Couldn't file the claim", voice: 'claimRegistered' }, (o) =>
         game.actions.fileClaim(planet, o)
       )
     },
     completeClaim(planet, name) {
-      return track({ doing: `Completing the claim on ${name}`, done: `${name} is yours`, failed: "Couldn't complete the claim" }, (o) =>
+      return track({ doing: `Completing the claim on ${name}`, done: `${name} is yours`, failed: "Couldn't complete the claim", voice: 'claimRegistered' }, (o) =>
         game.actions.completeClaim(planet, o)
       )
     },

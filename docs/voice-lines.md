@@ -1,7 +1,8 @@
 # Minerva's voice lines
 
-The phrases to record as sound files. Today's files were made with Amazon Polly. Its license terms are
-unclear, so they're being regenerated with Piper (Koda, 2026-11-20).
+The phrases recorded as sound files. Every file was made again by Koda on 2026-12-14, replacing the
+Amazon Polly ones (unclear license terms) and the two long intro takes. The files before that, and the
+full-quality masters of the new ones, are in `media-archive/voice/` (ignored by git).
 
 Most valuable first. Lines are short and fixed: anything with a name or number (a ship name, a debt)
 stays on screen, not in the recording. The file name is the line, lowercased and hyphenated, as today.
@@ -11,7 +12,7 @@ The game plays `public/audio/voice/<file>.mp3`, looked up by key in `VOICE_LINES
 Her voice is blunt and dry: literal, direct, deadpan (`docs/backstory.md`, "Minerva"). The existing
 lines are older and more "starship computer". Rewording them to fit her is the later voice pass.
 
-## What we have (11 files)
+## The older lines (11 files)
 
 Numbered as first listed; row 2, the jump-start line, was removed (below).
 
@@ -29,23 +30,31 @@ Numbered as first listed; row 2, the jump-start line, was removed (below).
 | 11 | Welcome to the frontier. | `welcome-to-the-frontier` | `launched` | **Not played since the intro.** Fits waking in the ship |
 | 12 | LIDAR scan complete. | `lidar-scan-complete` | none | **Never wired.** Fits a scan finishing (about 30 s after a first visit) |
 
-## Recorded with Piper (prudence voice)
+## The intro's lines
 
 | Line | File | Key | When it plays |
 |---|---|---|---|
 | Welcome home. This is Minerva, your building's network. | `intro-welcome` | `introWelcome` | The dark unit, before the ID scan |
 | You're signed in. Power is on. | `intro-signed-in` | `introSignedIn` | The lights come on after the name goes through |
 
-Both were cut to a few seconds on 2026-12-14 (the signed-in line ran 29 seconds) and wait to be recorded
-again. She says only the first words; the screen shows the rest.
+Both were cut to a few seconds on 2026-12-14 (the signed-in line ran 29 seconds). She says only the
+first words; the screen shows the rest.
 
-The text of every line, these and the eleven above, is in `orbiter-client/speech/`, one file a line,
-named as its MP3.
+## Added 2026-12-14
+
+| Line | File | Key | When it plays |
+|---|---|---|---|
+| Siege alert. | `siege-alert` | `siegeAlert` | A siege begins on a planet of yours in the system you're in. One elsewhere isn't announced yet |
+| Claim registered. | `claim-registered` | `claimRegistered` | A claim goes through: a planet claimed, a siege claim filed or completed |
+| New star charted. | `new-star-charted` | `newStarCharted` | The scan of a star you discovered comes back while you're still there |
+| Not enough credits. | `not-enough-credits` | `notEnoughCredits` | A trade you're setting up goes past what you can pay |
+
+The text of every line is in `orbiter-client/speech/`, one file a line, named as its MP3.
 
 ## Obvious additions (drafts)
 
 The wording is a placeholder, in her voice. Rows 13–20 go with moves already in the game; rows 21–27 are
-for the intro.
+for the intro. Rows 16–19 are recorded and in the game (above).
 
 | # | Line | Suggested file | When it would play |
 |---|---|---|---|
