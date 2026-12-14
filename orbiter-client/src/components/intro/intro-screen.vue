@@ -264,6 +264,7 @@ import {
   corporation,
   introStart,
   loadSubscription,
+  clearSubscription,
   saveSubscription
 } from '@/libs/intro'
 import { adArt, artDefs } from '@/libs/intro-art'
@@ -591,8 +592,11 @@ export default {
       this.$router.replace(this.haveShip ? '/play' : '/')
       return
     }
-    this.subscription = loadSubscription(this.chainId, this.account)
     const pending = this.registration?.status === 'sent' ? this.registration.kind : null
+    // The corporation is picked after signing in: a pilot with no name yet can't have one (a saved
+    // pick is left over from an earlier run of a local chain).
+    if (!this.haveAvatar && pending !== 'callsign') clearSubscription(this.chainId, this.account)
+    this.subscription = loadSubscription(this.chainId, this.account)
     const start = introStart({ haveAvatar: this.haveAvatar, haveShip: this.haveShip, pending })
     if (start === 'filing') {
       this.phase = 'filing'

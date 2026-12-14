@@ -34,6 +34,17 @@ export function loadSubscription(chainId, account, storage = globalThis.localSto
     return null
   }
 }
+/**
+ * Forgets the corporation. A local chain starts over on every run with the same chain id and accounts,
+ * so a pick saved in an earlier run would come back for a new pilot with the same account.
+ */
+export function clearSubscription(chainId, account, storage = globalThis.localStorage) {
+  try {
+    storage?.removeItem(subscriptionKey(chainId, account))
+  } catch {
+    // storage blocked: nothing was saved
+  }
+}
 export function saveSubscription(chainId, account, corporation, storage = globalThis.localStorage) {
   try {
     storage?.setItem(subscriptionKey(chainId, account), String(corporation))
