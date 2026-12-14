@@ -197,7 +197,8 @@ export function jobTerms(corpName) {
 /** What Minerva says, by moment. */
 export const SAY = {
   scan: 'Scan your ID card.',
-  // opening and lightsOn are what she says aloud (speech/intro-welcome.txt, speech/intro-signed-in.txt)
+  // she says only the first words of opening and lightsOn aloud (speech/intro-welcome.txt,
+  // speech/intro-signed-in.txt); the rest is read
   opening:
     'Welcome home. This is Minerva, your building’s network. The unit stays dark until it has a registered occupant. Hold your ID card to the reader by the door, and sign in.',
   locked: 'Locked until the unit has a corporate sponsor. Choose one at the terminal on the desk.',

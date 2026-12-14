@@ -33,10 +33,14 @@ Numbered as first listed; row 2, the jump-start line, was removed (below).
 
 | Line | File | Key | When it plays |
 |---|---|---|---|
-| Welcome home… and sign in. | `intro-welcome` | `introWelcome` | The dark unit, before the ID scan |
-| You're signed in… Statistically, you'll need it. | `intro-signed-in` | `introSignedIn` | The lights come on after the name goes through |
+| Welcome home. This is Minerva, your building's network. | `intro-welcome` | `introWelcome` | The dark unit, before the ID scan |
+| You're signed in. Power is on. | `intro-signed-in` | `introSignedIn` | The lights come on after the name goes through |
 
-The text of each is in `orbiter-client/speech/`.
+Both were cut to a few seconds on 2026-12-14 (the signed-in line ran 29 seconds) and wait to be recorded
+again. She says only the first words; the screen shows the rest.
+
+The text of every line, these and the eleven above, is in `orbiter-client/speech/`, one file a line,
+named as its MP3.
 
 ## Obvious additions (drafts)
 
