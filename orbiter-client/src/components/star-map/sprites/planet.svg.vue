@@ -16,10 +16,27 @@
     <!-- The sphere in its class's colors, lit on the side facing the star (the sprite turns it) -->
     <circle cx="0" cy="0" r="10" :stroke="colors.light" stroke-width="0.25" :fill="'url(#planet-' + planet.class + ')'" />
 
+    <!-- The planet's own map (libs/planet-texture.js), grown from its id: a picture that slides behind
+         the disc as the planet turns. Held upright against the sprite's rotation, like the surface. -->
+    <g v-if="texture" ref="mapTurn" clip-path="url(#just-the-planet)">
+      <image ref="map" :href="texture" x="-50" y="-10" width="80" height="20" preserveAspectRatio="none" />
+      <!-- (optional, ?clouds=on) thin cloud streaks, still while the world turns under them -->
+      <g v-if="clouds" fill="#ffffff" fill-opacity="0.32">
+        <rect x="-2" y="-8" width="12" height="1" rx="1" ry="1" />
+        <rect x="-9" y="-6.5" width="6" height="1" rx="1" ry="1" />
+        <rect x="-10" y="-3.5" width="10" height="1" rx="1" ry="1" />
+        <rect x="1" y="-1" width="9" height="1" rx="1" ry="1" />
+        <rect x="-10" y="3" width="14" height="1" rx="1" ry="1" />
+        <rect x="0" y="6" width="6" height="1" rx="1" ry="1" />
+        <rect x="-6" y="8" width="4" height="1" rx="1" ry="1" />
+      </g>
+    </g>
+
     <!-- The surface turns against the sprite's rotation, so it appears to spin under the clip.
-         Its rotation is written every frame by writeSurface, not by Vue. -->
+         Its rotation is written every frame by writeSurface, not by Vue. (Without a map: the class's
+         own marks, the same on every planet of the class.) -->
     <g
-      v-if="graphicsQuality > 1"
+      v-if="graphicsQuality > 1 && !texture"
       ref="surface"
       clip-path="url(#just-the-planet)"
       :fill="colors.mark"
@@ -146,7 +163,7 @@
       </g>
     </g>
     <!-- High graphics: light and shadow over the surface, turning with the light -->
-    <circle v-if="graphicsQuality > 2" cx="0" cy="0" r="10" fill="url(#planetShade)" />
+    <circle v-if="graphicsQuality > 2 || texture" cx="0" cy="0" r="10" fill="url(#planetShade)" />
 
     <!-- What's settled (libs/station-art.js): the Citadel's gun on the limb, the Colony's lights on the
          night side (the sprite keeps -x toward the star). In the art's frame, where the planet's radius is 40. -->
@@ -171,12 +188,18 @@ import { mapState } from 'pinia'
 import { useConfigStore } from '@/stores/config'
 import { PLANET_COLORS } from '@/libs/palette'
 import { planetMarks } from '@/libs/station-art'
+import { PLANET_CLOUDS, PLANET_MAPS, planetTexture } from '@/libs/planet-texture'
+
+// Worlds with weather, for the optional cloud streaks: Terrestrial, Oceanic, Ice, Swamp.
+const CLOUDY = [0, 2, 4, 9]
 
 export default {
   name: 'Planet',
   props: {
     /** The planet's sprite (libs/sprite.js): its game data, and its rotation this frame. */
-    sprite: { type: Object, required: true }
+    sprite: { type: Object, required: true },
+    /** The planet's radius on screen, in pixels (the star map gives it): how finely its map needs to turn. */
+    radiusPx: { type: Number, default: 40 }
   },
   computed: {
     planet() {
@@ -187,6 +210,18 @@ export default {
     },
     marks() {
       return planetMarks(this.planet)
+    },
+    /** The planet's map as a picture; none on low graphics (or with ?maps=off), where it keeps its plain look. */
+    texture() {
+      if (!PLANET_MAPS || this.graphicsQuality < 2) return null
+      return planetTexture(this.planet.id ?? this.planet.objectId ?? 0, this.planet.class)?.twice ?? null
+    },
+    clouds() {
+      return PLANET_CLOUDS && CLOUDY.includes(Number(this.planet.class))
+    },
+    /** Seconds for one turn, the planet's own: between one and three minutes. */
+    turnSeconds() {
+      return 60 + (Number(this.planet.id ?? 0) % 9) * 15
     },
     // The ring band: wider with more rings; its fine lines on high graphics.
     ringRx() {
@@ -225,6 +260,13 @@ export default {
       // Same 0.25° steps as the sprite's own rotation (sprite-transform), so they cancel exactly.
       const rotation = 0 - Math.round(this.sprite.telemetry.rotation / 0.25) * 0.25
       writeAttribute(this.$refs.surface, 'transform', 'rotate(' + rotation + ')')
+      writeAttribute(this.$refs.mapTurn, 'transform', 'rotate(' + rotation + ')')
+      // The map is 40 wide (twice the disc) and drawn twice: sliding it by up to 40 is one full turn.
+      // Moved a screen pixel at a time (the disc's radius is 10), so a small planet is redrawn about
+      // once a second and a big one a few times, never every frame.
+      const step = Math.min(2, Math.max(0.05, 10 / this.radiusPx))
+      const turn = (performance.now() / 1000 / this.turnSeconds) % 1
+      writeAttribute(this.$refs.map, 'x', (-50 + Math.round((turn * 40) / step) * step).toFixed(2))
       writeAttribute(this.$refs.ringsBack, 'transform', 'rotate(' + rotation + ')')
       writeAttribute(this.$refs.ringsFront, 'transform', 'rotate(' + rotation + ')')
     }

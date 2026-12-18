@@ -4,6 +4,8 @@
        page's limit in its heading; amounts chosen on sliders, with the button beside them; a good or a
        part opens in place; and anything that can't be done says what it needs. -->
   <div v-if="object && planet" class="k-panel colony-panel" :class="{ narrow }">
+    <!-- the planet's own map (libs/planet-texture.js), faint behind the heading: this is the world you're building on -->
+    <div v-if="worldMap" class="world" :style="{ backgroundImage: 'url(' + worldMap + ')' }" aria-hidden="true" />
     <header class="k-head">
       <span class="k-title"><small-icon name="colony" /><span><b>{{ object.name }}</b><small>{{ planetTypeName(planet.class) }} · size {{ planet.size }} · {{ levelName }}</small></span></span>
     </header>
@@ -133,6 +135,7 @@
 <script>
 import { mapState } from 'pinia'
 import { planetTypeName } from '@orbiter8/sdk/game/planet-types'
+import { PLANET_MAPS, planetTexture } from '@/libs/planet-texture'
 import { BUILDING_NAMES } from '@orbiter8/sdk/client'
 import { MINING_DRONE, fitsShip } from '@orbiter8/sdk/parts'
 import { useStarMapStore } from '@/stores/starmap'
@@ -202,6 +205,10 @@ export default {
     ...mapState(useGameStateStore, ['avatar', 'goods']),
     object() {
       return this.systemObjects[this.objectId]
+    },
+    /** The planet's map as a picture, for the backdrop; none where maps are off or can't be painted. */
+    worldMap() {
+      return PLANET_MAPS && this.planet && this.object?.id != null ? (planetTexture(this.object.id, this.planet?.class)?.once ?? null) : null
     },
     /** The planet as the contracts have it now (sdk/contracts.js toPlanet). */
     planet() {
@@ -432,6 +439,25 @@ export default {
 /* (room for its five tabs in one row) */
 .colony-panel:not(.narrow) {
   width: min(640px, calc(100vw - 60px));
+}
+/* The world behind the heading: the map across the top of the panel, dimmed and fading out downward,
+   so the heading and the tabs stay easy to read. */
+.colony-panel {
+  position: relative;
+}
+.world {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 150px;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.34;
+  -webkit-mask-image: linear-gradient(#000 25%, transparent);
+  mask-image: linear-gradient(#000 25%, transparent);
+  pointer-events: none;
+}
+.colony-panel > :not(.world) {
+  position: relative;
 }
 .state {
   margin: 10px 0 0;

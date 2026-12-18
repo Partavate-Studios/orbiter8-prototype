@@ -76,7 +76,28 @@ pixel. The map is painted once into a small picture and reused. Two ways to put 
 - **Where the map lives.** A seed is enough to redraw the map anywhere. What a player has built, and
   on which tile, would have to be stored.
 
-## What came of it
+## In the game: branch `planet-maps-demo`
 
-The first piece is being tried in the game on branch `planet-maps-demo`: a 32 × 16 map from each
-planet's id, as the planet's skin in the star map. See that branch's notes in `docs/review.md`.
+The first piece, tried in the real client (2026-12-17). Not merged; Koda decides after looking.
+
+- **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a 32 × 16 map from the planet's
+  id and class: one seed, so nothing is stored and the same planet always looks the same.
+  `orbiter-client/src/libs/planet-texture.js` paints it once into a small picture (384 × 192) and
+  keeps it. The planet sprite slides that picture behind its disc as the planet turns (the plain SVG
+  way, above), under the same light and shadow as before. The selection card's planet gets it too.
+- **The colony menu** shows its planet's map, faint, behind the heading.
+- **Not done:** asteroids and moons keep their old look; the story's planets and the tech tree
+  pictures still use the class's fixed marks; nothing is built on the map.
+- **Switches, in the address:** `?maps=off` draws planets as before, to compare; `?clouds=on` adds
+  thin cloud streaks over worlds with weather. Low graphics keeps the plain planets.
+
+What it costs, from 5-second idle traces in headless Chrome on Koda's machine (dev build, Sol):
+
+| View                   | Raster, maps off | Raster, maps on | Script, off → on |
+| ---------------------- | ---------------- | --------------- | ---------------- |
+| Whole system in view   | 549 ms           | 582 ms          | 1,118 → 1,101 ms |
+| Zoomed in on Earth     | 504 ms           | 544 ms          | 810 → 847 ms     |
+
+About 6 to 8% more raster time, which is close to the run-to-run difference between traces. The map
+is moved one screen pixel at a time, so a small planet is redrawn about once a second; moving it
+every frame cost about three times as much. Slower machines and phones were not measured.
