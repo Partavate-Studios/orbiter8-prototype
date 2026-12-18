@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planet maps · mockup</title>
+<!--
+  Mockup (2026-12-17): a hex map on every planet and asteroid, generated from a seed.
+  One file, no build step: open it in a browser. Nothing here is wired to the game.
+  It answers three questions: what seeded maps of each world type could look like, whether the map
+  can be the planet's texture in the system view, and what each way of drawing it costs.
+-->
+<style>
+  :root {
+    --space: #130e24; --space-deep: #0b0916; --orbit: #4a3f75;
+    --s1: #1b1531; --s2: #251d40; --s3: #302651; --border: #3f3566; --border-strong: #5a4c8c;
+    --text: #f1eefa; --text2: #bdb5d4; --text3: #9088aa;
+    --brand5: #7b4fe6; --brand4: #8b5cf6; --brand3: #b9a0ff;
+    --yellow: #ccff00; --yellow-light: #ebff99;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--space-deep); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 18px 16px 40px; }
+  h1 { font-size: 20px; margin: 0 0 2px; font-weight: 650; }
+  h2 { font-size: 13px; margin: 0 0 8px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .08em; }
+  p.lead { margin: 0 0 14px; color: var(--text2); max-width: 70ch; }
+  button, input, select { font: inherit; color: inherit; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tabs { margin-bottom: 10px; }
+  .tabs button, .seg button, .btn {
+    background: var(--s2); border: 1px solid var(--border); color: var(--text2);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .tabs button:hover, .seg button:hover, .btn:hover { background: var(--s3); color: var(--text); }
+  .tabs button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--brand5); border-color: var(--brand4); color: #fff; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+  .seg button { padding: 4px 10px; font-size: 13px; }
+  .controls { margin-bottom: 12px; gap: 14px; }
+  .controls label { color: var(--text3); display: inline-flex; gap: 6px; align-items: center; }
+  input[type="text"], select { background: var(--s2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; }
+  input[type="text"] { width: 9.5em; }
+  input[type="range"] { accent-color: var(--brand4); width: 110px; }
+  input[type="checkbox"] { accent-color: var(--brand4); }
+  :focus-visible { outline: 2px solid var(--brand3); outline-offset: 2px; }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; }
+  .panel { background: var(--s1); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .mapwrap { position: relative; padding: 0; overflow: hidden; }
+  #map { display: block; width: 100%; aspect-ratio: 2 / 1; background: var(--space-deep); cursor: grab; touch-action: none; user-select: none; }
+  #map.dragging { cursor: grabbing; }
+  .zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .zoom button { width: 34px; height: 34px; border-radius: 8px; padding: 0; font-size: 18px; background: #1b1531dd; }
+  .mapbar { padding: 8px 12px; border-top: 1px solid var(--border); color: var(--text2); display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: space-between; }
+  .mapbar .hint { color: var(--text3); }
+  .palette { padding: 2px 12px 10px; display: flex; flex-wrap: wrap; gap: 8px 22px; }
+  .palette h3 { margin: 0 0 4px; font-size: 11.5px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: .08em; }
+  .palgroup { display: flex; flex-wrap: wrap; gap: 4px; }
+  .palgroup button { width: 66px; padding: 5px 2px 4px; background: none; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--text2); font-size: 11px; line-height: 1.15; }
+  .palgroup button:hover { background: var(--s2); color: var(--text); }
+  .palgroup button[aria-pressed="true"] { background: var(--s3); border-color: var(--brand4); color: #fff; }
+  .palgroup button[aria-pressed="true"] polygon { stroke: var(--brand3); }
+  .legend { padding: 0 12px 10px; display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--text3); font-size: 12.5px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .globebox { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .globe { position: relative; border-radius: 50%; box-shadow: 0 0 18px #b9a0ff33; flex: none; }
+  .globe svg, .globe canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; display: block; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 10px 0 0; font-variant-numeric: tabular-nums; }
+  .stats dt { color: var(--text3); }
+  .stats dd { margin: 0; text-align: right; }
+  .note { color: var(--text3); font-size: 12.5px; margin: 8px 0 0; }
+
+  .sysscroll { overflow-x: auto; margin-top: 14px; padding: 0; }
+  .sys { position: relative; width: 1000px; height: 230px; margin: 0 auto;
+    background: radial-gradient(ellipse at 0% 50%, #3a2a55 0%, #1d1436 22%, var(--space) 55%, var(--space-deep) 100%); }
+  .sys > svg { position: absolute; inset: 0; }
+  .slot { position: absolute; transform: translate(-50%, -50%); background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
+  .slot[aria-pressed="true"] { outline: 2px solid var(--brand3); outline-offset: 5px; }
+  .slotlabel { position: absolute; transform: translateX(-50%); color: var(--text3); font-size: 11.5px; white-space: nowrap; pointer-events: none; }
+  .slotlabel.on { color: var(--text); }
+  .syshead { padding: 12px 12px 0; }
+  .notes { margin-top: 14px; }
+  .notes ul { margin: 0; padding-left: 18px; color: var(--text2); max-width: 85ch; }
+  .notes li { margin: 4px 0; }
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .side { flex-direction: row; flex-wrap: wrap; }
+    .side .panel { flex: 1 1 260px; }
+    #map { height: 52vh; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Planet maps</h1>
+  <p class="lead">Every planet and asteroid gets its own hex map, grown from a seed. Drag the map: it loops, so you can keep going around the world. The same map is the planet's skin in the system view below.</p>
+
+  <div class="row tabs" id="tabs" role="group" aria-label="World type"></div>
+
+  <div class="row controls">
+    <label>Seed <input type="text" id="seed" spellcheck="false" autocomplete="off"></label>
+    <button class="btn" id="reseed">New seed</button>
+    <label>Map size
+      <select id="size">
+        <option value="32">32 × 16 (512 tiles)</option>
+        <option value="64">64 × 32 (2,048)</option>
+        <option value="96" selected>96 × 48 (4,608)</option>
+        <option value="128">128 × 64 (8,192)</option>
+      </select>
+    </label>
+    <label>Clumping <input type="range" id="clump" min="1" max="5" step="1" value="3"></label>
+    <label><input type="checkbox" id="loopns" checked> Loop north–south too</label>
+    <span class="row" style="gap:6px;color:var(--text3)">Buildings <span class="seg" id="artstyle" role="group" aria-label="Building art style"></span></span>
+    <span class="row" style="gap:6px;color:var(--text3)">Detail <span class="seg" id="detail" role="group" aria-label="Terrain detail"></span></span>
+  </div>
+
+  <div class="main">
+    <div class="panel mapwrap">
+      <svg id="map" tabindex="0" aria-label="Planet map. Drag or use the arrow keys to move.">
+        <defs id="detailDefs"></defs>
+        <defs>
+          <g id="tile">
+            <g id="tileMap" stroke-width="1" stroke-linejoin="round"></g>
+            <g id="tileDetail"></g>
+            <g id="tileBuilt" stroke="#1b1531" stroke-width=".3" stroke-linejoin="round"></g>
+          </g>
+        </defs>
+        <g id="world">
+          <g id="copies"></g>
+          <polygon id="hover" fill="none" stroke="#f1eefa" stroke-width="1.4" stroke-linejoin="round" visibility="hidden" pointer-events="none"/>
+        </g>
+      </svg>
+      <div class="zoom">
+        <button class="btn" id="zin" aria-label="Zoom in">+</button>
+        <button class="btn" id="zout" aria-label="Zoom out">−</button>
+      </div>
+      <div class="mapbar"><span id="info">&nbsp;</span><span class="hint">Drag to move · scroll to zoom · click a tile to place what's picked below</span></div>
+      <div class="palette" id="tools"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="side">
+      <div class="panel globebox">
+        <h2 style="align-self:flex-start">From orbit</h2>
+        <div class="globe" id="bigglobe"></div>
+        <div class="seg" id="globemode" role="group" aria-label="How the globe is drawn"></div>
+        <label style="color:var(--text3)"><input type="checkbox" id="spin" checked> Spin</label>
+      </div>
+      <div class="panel">
+        <h2>How the map is drawn</h2>
+        <div class="seg" id="drawmode" role="group" aria-label="How the map is drawn"></div>
+        <dl class="stats">
+          <dt>SVG shapes</dt><dd id="st-els"></dd>
+          <dt>Points</dt><dd id="st-pts"></dd>
+          <dt>Markup</dt><dd id="st-kb"></dd>
+          <dt>Built in</dt><dd id="st-ms"></dd>
+          <dt>Detail level</dt><dd id="st-detail"></dd>
+          <dt>Copies on screen</dt><dd id="st-copies"></dd>
+          <dt>Frame</dt><dd id="st-frame"></dd>
+        </dl>
+        <label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="drift"> Drift the map, to watch the frame time</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel sysscroll">
+    <div class="syshead"><h2>System view: each planet wears its own map</h2></div>
+    <div class="sys" id="sys"><svg id="sysbg" viewBox="0 0 1000 230"></svg></div>
+  </div>
+
+  <div class="panel notes">
+    <h2>What to look at</h2>
+    <ul>
+      <li><b>Terrain detail.</b> Every terrain has four levels: flat color, then three steps of marks (waves, trees, dunes, peaks, craters…). Zoom in and the level rises; zoom out and it drops. "Detail" at the top pins a level so you can compare them at one zoom. A higher level keeps the lower one's marks and adds to them.</li>
+      <li><b>Drawing cost.</b> Switch "How the map is drawn" at 96 × 48 or 128 × 64 and drag. One shape per hex is thousands of elements; merging each terrain's regions into one outline gives about ten shapes and a fraction of the points, and looks the same.</li>
+      <li><b>The planet's skin.</b> In the system view a planet is 20 to 80 pixels across, so a hex is about one pixel. The map is painted once into a small picture and reused; no hexes are drawn there at all.</li>
+      <li><b>Sliding image or true sphere.</b> "Sliding image" is plain SVG: the picture slides behind a round window with shading on top. "True sphere" bends it properly, on a canvas.</li>
+      <li><b>Looping.</b> East–west looping is a globe. Looping north–south as well makes the world a doughnut, not a ball: going over the north pole brings you up from the south pole. Untick it to stop at the poles instead.</li>
+      <li><b>Building by placing.</b> Pick a building under the map and click a tile: the tech tree's chain, its planned branches, and the planet's defenses, each drawn on its tile. Chain buildings exist once (placing one again moves it); defenses and habitats can be placed many times. Habitat is new, a place for "people grow" to show. From orbit they are small points of light on the night side. Any dry tile will do here: whether a Port must touch water, or a Mine an ore vein, is the design question this opens.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+'use strict'
+/* ---------- constants ---------- */
+const S = 10                     // hex size, centre to corner, in map units
+const HW = Math.sqrt(3) * S      // hex width (pointy top)
+const RH = 1.5 * S               // row height
+// Corner offsets from a hex centre, clockwise from the top, in units of (HW/2, S/2): whole numbers,
+// so shared corners get identical keys.
+const VK = [[0, -2], [1, -1], [1, 1], [0, 2], [-1, 1], [-1, -1]]
+// Neighbour across edge e (corner e to e+1), in the same units.
+const ND = [[1, -3], [2, 0], [1, 3], [-1, 3], [-2, 0], [-1, -3]]
+const LIGHT = '#ffecaa', LIGHT_RGB = [255, 236, 170]   // lamplight on the night side
+const r1 = v => Math.round(v * 10) / 10
+
+/* ---------- terrain ---------- */
+// key: [name, color, can't build here]
+const TERRAIN = {
+  ocean: ['Deep ocean', '#1f4f8f', 1], shallows: ['Shallows', '#3b82c4', 1], reef: ['Reef', '#3fb8b0', 1],
+  seaice: ['Sea ice', '#cfe3ee'], sand: ['Beach', '#d9c98a'], grass: ['Grassland', '#6fae54'],
+  forest: ['Forest', '#2f7a45'], tundra: ['Tundra', '#8fa08a'], desert: ['Desert', '#cdb06a'],
+  mountain: ['Mountains', '#7d7468'], peak: ['Snowy peaks', '#eef2f6'], snow: ['Snow', '#e3ecf2'],
+  dunes: ['Dunes', '#d8b56a'], hardpan: ['Hardpan', '#b98f55'], saltflat: ['Salt flat', '#e6dcc4'],
+  mesa: ['Mesa', '#a5613d'], crag: ['Crags', '#6f4634'], oasis: ['Oasis', '#5fae7a'], frost: ['Polar frost', '#e9e4dc'],
+  frozensea: ['Frozen sea', '#a9c7dc'], openwater: ['Open water', '#2c5f8f', 1], snowfield: ['Snowfield', '#e6eef5'],
+  glacier: ['Glacier', '#86cfe6'], icerock: ['Bare rock', '#77808f'],
+  magma: ['Magma', '#ff8a2a', 1], lavacrust: ['Cooling crust', '#b5361e', 1], basalt: ['Basalt', '#3a2f38'],
+  obsidian: ['Obsidian', '#221a2e'], volcano: ['Volcano', '#5a3a34'], ash: ['Ash plain', '#6b6570'],
+  sulfur: ['Sulfur field', '#b59a3c'], caldera: ['Caldera', '#7a2f24'],
+  murk: ['Murky water', '#2f5d5a', 1], bog: ['Bog', '#5d6b3a'], mud: ['Mud flat', '#7a6448'],
+  mangrove: ['Mangrove', '#2f5a3a'], moss: ['Moss', '#7f9a4a'], hill: ['Hills', '#8a8a5a'],
+  mare: ['Mare', '#55525e'], regolith: ['Regolith', '#8b8792'], highland: ['Highlands', '#aeaab5'],
+  ridge: ['Ridge', '#cfccd6'], craterfloor: ['Crater floor', '#5f5b68'], rim: ['Crater rim', '#c2bec9'],
+  ironflat: ['Iron flat', '#4a5360'], rust: ['Rust plain', '#a4552f'], rustdark: ['Oxide hills', '#7a3b22'],
+  ore: ['Ore vein', '#9fb4c8'], carbon: ['Carbon rock', '#4a4650'], icepocket: ['Ice pocket', '#bfe0ea'],
+  band1: ['Cream band', '#e8d6b0', 1], band2: ['Tan band', '#d8b98a', 1], band3: ['Amber band', '#c49a6a', 1],
+  band4: ['Umber band', '#a87850', 1], storm: ['Storm', '#c75a3a', 1]
+}
+const TKEYS = Object.keys(TERRAIN)
+const TIDX = Object.fromEntries(TKEYS.map((k, i) => [k, i]))
+const tName = i => TERRAIN[TKEYS[i]][0], tColor = i => TERRAIN[TKEYS[i]][1], tNoBuild = i => !!TERRAIN[TKEYS[i]][2]
+
+// The game's planet classes (sdk/game/planet-types.js), plus an asteroid.
+const TYPES = [
+  ['terrestrial', 'Terrestrial'], ['rocky', 'Rocky'], ['oceanic', 'Oceanic'], ['desert', 'Desert'], ['ice', 'Ice'],
+  ['volcanic', 'Volcanic'], ['gaseous', 'Gaseous'], ['ferrous', 'Ferrous'], ['lava', 'Lava'], ['swamp', 'Swamp'],
+  ['asteroid', 'Asteroid']
+]
+const GAS_BANDS = ['band1', 'band2', 'band3', 'band2', 'band1', 'band4']
+// e: height and m: moisture, both as a rank from 0 to 1 (so "e < 0.55" is 55% of the map);
+// lat: 0 at the equator, 1 at a pole; cold: lat with some noise, so ice caps have ragged edges.
+const CLASSIFY = {
+  terrestrial: ({ e, m, lat, cold }) => {
+    if (e < 0.55) return cold > 0.86 ? 'seaice' : e < 0.4 ? 'ocean' : 'shallows'
+    if (cold > 0.84) return 'snow'
+    if (e > 0.955) return 'peak'
+    if (e > 0.89) return 'mountain'
+    if (e < 0.575) return 'sand'
+    if (cold > 0.68) return 'tundra'
+    if (lat < 0.42 && m < 0.3) return 'desert'
+    return m > 0.58 ? 'forest' : 'grass'
+  },
+  oceanic: ({ e, m, cold }) => {
+    if (e < 0.8) return cold > 0.9 ? 'seaice' : e < 0.55 ? 'ocean' : e < 0.73 ? 'shallows' : 'reef'
+    if (cold > 0.9) return 'snow'
+    if (e < 0.835) return 'sand'
+    if (e > 0.975) return 'mountain'
+    return m > 0.5 ? 'forest' : 'grass'
+  },
+  desert: ({ e, m, cold }) => {
+    if (cold > 0.93) return 'frost'
+    if (m > 0.93 && e < 0.45) return 'oasis'
+    return e < 0.1 ? 'saltflat' : e < 0.5 ? 'dunes' : e < 0.74 ? 'hardpan' : e < 0.9 ? 'mesa' : 'crag'
+  },
+  ice: ({ e, m }) => e < 0.3 ? (m < 0.22 ? 'openwater' : 'frozensea') : e < 0.62 ? 'snowfield' : e < 0.8 ? 'glacier' : e < 0.93 ? 'icerock' : 'peak',
+  lava: ({ e }) => e < 0.34 ? 'magma' : e < 0.42 ? 'lavacrust' : e < 0.76 ? 'basalt' : e < 0.9 ? 'obsidian' : 'volcano',
+  volcanic: ({ e, m }) => e < 0.1 ? 'magma' : e < 0.17 ? 'lavacrust' : e > 0.93 ? 'caldera' : m > 0.78 ? 'sulfur' : e < 0.55 ? 'ash' : e < 0.85 ? 'basalt' : 'volcano',
+  swamp: ({ e, m }) => e < 0.32 ? 'murk' : e < 0.5 ? 'bog' : e > 0.94 ? 'hill' : e < 0.6 ? 'mud' : m > 0.5 ? 'mangrove' : 'moss',
+  rocky: ({ e }) => e < 0.28 ? 'mare' : e < 0.74 ? 'regolith' : e < 0.92 ? 'highland' : 'ridge',
+  ferrous: ({ e, m }) => m > 0.86 ? 'ore' : e < 0.24 ? 'ironflat' : e < 0.7 ? 'rust' : e < 0.92 ? 'rustdark' : 'ridge',
+  gaseous: ({ e, m, lat, v }) => {
+    if (m > 0.975 && lat < 0.6) return 'storm'
+    const b = Math.floor(v * 12 + (e - 0.5) * 2.2)
+    return GAS_BANDS[((b % 6) + 6) % 6]
+  },
+  asteroid: ({ e, m }) => m > 0.9 ? 'ore' : m < 0.06 ? 'icepocket' : e < 0.35 ? 'carbon' : e < 0.8 ? 'regolith' : 'highland'
+}
+/* ---------- buildings ---------- */
+// Tile art: each drawing sits on a hex of size 10 centred at 0,0, ground line at y = 5, in the game's
+// lavenders. Warm yellow is lamplight, cyan is shields and signals, mint is weapons (the defense
+// layers' colors in docs/tech-trees/upgrades.md).
+const ART = (() => {
+  const L = '#e5dcf7', M = '#b9a0ff', D = '#7b62c9', X = '#2c2152', W = '#ffecaa', C = '#7fd4ff', G = '#5cffc8'
+  const line = (d, color, w) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`
+  const lamp = (x, y, w = 0.9, h = 0.9) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${W}" stroke="none"/>`
+  const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="none"/>`
+  return {
+    citadel: `<path d="M-6.2,5V.6h1.6v1h1.6v-1h6v1h1.6v-1h1.6V5z" fill="${M}"/><path d="M-3,.6a3,4 0 0 1 6,0z" fill="${L}"/>
+      ${line('M0,-3.4V-7', L, 0.5)}<path d="M0,-7l2.4,.8l-2.4,.9z" fill="${W}"/>
+      <path d="M-1.1,5V3.3a1.1,1.1 0 0 1 2.2,0V5z" fill="${X}"/>${lamp(-5, 2.6, 0.9, 1.2)}${lamp(4.1, 2.6, 0.9, 1.2)}${lamp(-1.6, -1.2, 0.8, 0.8)}${lamp(0.8, -1.2, 0.8, 0.8)}`,
+    colony: `<rect x="-5" y="3.3" width="10" height="1" fill="${D}"/><path d="M-7.2,5a2.4,3 0 0 1 4.8,0z" fill="${M}"/><path d="M2.6,5a2.3,2.7 0 0 1 4.6,0z" fill="${M}"/>
+      <path d="M-3.8,5a3.8,8 0 0 1 7.6,0z" fill="${L}"/>${line('M-3.5,1.6h7M-2.6,-1.2h5.2', D, 0.35)}${line('M0,-3V-5.6', L, 0.5)}${dot(0, -6, 0.7, C)}
+      ${lamp(-2.2, 2.8)}${lamp(-0.45, 2.8)}${lamp(1.3, 2.8)}${lamp(-5.3, 3.6, 0.8, 0.8)}${lamp(4.5, 3.7, 0.8, 0.8)}`,
+    station: `<path d="M-4.2,5l1.7,-3.2h5L4.2,5z" fill="${D}"/><path d="M-5.4,-1.6a5.4,1.6 0 0 1 10.8,0" fill="none" stroke="${D}" stroke-width="0.9"/>
+      <path d="M-1.1,1.8L-.6,-5.6h1.2L1.1,1.8z" fill="${L}"/><path d="M-5.4,-1.6a5.4,1.6 0 0 0 10.8,0" fill="none" stroke="${M}" stroke-width="0.9"/>
+      ${dot(0, -6.3, 0.9, W)}${line('M0,-7.6V-9', C, 0.4)}${lamp(-2.4, 3.2)}${lamp(1.5, 3.2)}`,
+    port: `<ellipse cx="1" cy="3" rx="6" ry="2.5" fill="${X}" stroke="${M}" stroke-width="0.5"/><ellipse cx="1" cy="3" rx="3.4" ry="1.3" fill="none" stroke="${W}" stroke-width="0.35" stroke-dasharray=".8 .8"/>
+      ${line('M-.9,3.5l.8,-1.4M2.9,3.5l-.8,-1.4', L, 0.5)}<path d="M-.6,2.4L1,-2.6L2.6,2.4z" fill="${L}"/>${dot(1, 0.4, 0.55, C)}
+      <rect x="-6.7" y="-2.4" width="1.4" height="7.4" fill="${M}"/><rect x="-7.3" y="-4" width="2.6" height="1.7" fill="${L}"/>${lamp(-7, -3.6, 2, 0.6)}
+      <rect x="4.6" y="-.9" width="1.4" height="1.4" fill="#e08a4f"/><rect x="5.7" y="0" width="1.4" height="1.4" fill="#3cc7a8"/>`,
+    yards: `<rect x="-6.7" y="-4" width="1.4" height="9" fill="${D}"/><rect x="5.3" y="-4" width="1.4" height="9" fill="${D}"/><rect x="-7.1" y="-5.2" width="14.2" height="1.4" fill="${M}"/>
+      ${line('M2,-3.8V-1.4', L, 0.4)}<rect x="-4.7" y="4.2" width="9.4" height=".8" fill="${X}"/><path d="M-4.4,4.2q1,-5 4.6,-5.6q3.4,.6 4.2,5.6z" fill="${L}"/>
+      ${line('M-2.6,4V.6M-.4,4V-1M1.8,4V-.4', D, 0.35)}${dot(3.2, 0.4, 0.7, W)}`,
+    armory: `<path d="M-6.7,5L-4.7,-.6h9.4L6.7,5z" fill="${D}"/><rect x="-5.3" y="-1.6" width="10.6" height="1.2" fill="${M}"/>
+      <path d="M-4,-1.6v-3l.65,-1.3l.65,1.3v3z" fill="${G}"/><path d="M2.7,-1.6v-3l.65,-1.3l.65,1.3v3z" fill="${G}"/>
+      <rect x="-1.7" y="1.3" width="3.4" height="3.7" fill="${X}"/>${lamp(-1.7, 1.3, 3.4, 0.5)}${lamp(-4.7, 2.2, 1.7, 0.5)}${lamp(3, 2.2, 1.7, 0.5)}`,
+    autofactory: `<rect x="4.6" y="-5" width="1.9" height="10" fill="${L}"/><rect x="4.6" y="-4" width="1.9" height=".7" fill="${G}" stroke="none"/>
+      <circle cx="6" cy="-6.4" r="1" fill="${L}" fill-opacity=".55" stroke="none"/><circle cx="7.2" cy="-7.7" r=".7" fill="${L}" fill-opacity=".4" stroke="none"/>
+      <rect x="-6.7" y=".8" width="11.3" height="4.2" fill="${D}"/><path d="M-6.7,.8V-1.9l3.7,2.7V-1.9l3.7,2.7V-1.9l3.9,2.7z" fill="${M}"/>
+      <circle cx="-3.9" cy="3.1" r="1.2" fill="none" stroke="${L}" stroke-width=".5"/>${dot(-3.9, 3.1, 0.35, L)}<rect x="-.8" y="2.5" width="3.2" height="2.5" fill="${X}"/>${lamp(-0.8, 1.5, 3.2, 0.5)}`,
+    habitat: `<rect x="-5.9" y="0" width="3.5" height="5" fill="${M}"/><rect x="2.4" y="1.2" width="3.5" height="3.8" fill="${M}"/><rect x="-2" y="-3.6" width="4" height="8.6" fill="${L}"/>
+      ${[-2.6, -1, 0.6, 2.2].map(y => lamp(-1.3, y, 0.8, 0.8) + lamp(0.5, y, 0.8, 0.8)).join('')}${lamp(-5.2, 1)}${lamp(-3.9, 2.6)}${lamp(3.1, 2.2)}${lamp(4.4, 3.5)}
+      ${line('M0,-3.6V-5.4', L, 0.4)}`,
+    deepscanner: `<path d="M-.5,1.4L-3.2,5h6.4L.7,1.4z" fill="${D}"/><path d="M-5.6,-3.4a5.4,5.4 0 0 0 9.4,5z" fill="${L}"/>${line('M-5.6,-3.4L3.8,1.6', M, 0.5)}
+      ${line('M-.9,-.9L2.4,-5', M, 0.45)}${dot(2.4, -5, 0.85, C)}${line('M4.2,-6.6a2.6,2.6 0 0 1 1.7,1.9M5.3,-7.6a4.2,4.2 0 0 1 2,2.6', C, 0.4)}`,
+    relay: `${line('M0,-4.2L-2.6,5M0,-4.2L2.6,5M-1.75,2h3.5M-.9,-1h1.8M-1.75,2L.9,-1M1.75,2L-.9,-1', L, 0.55)}${dot(0, -4.6, 0.95, W)}
+      ${line('M-2.4,-6.3a3.4,3.4 0 0 0 0,3.4M2.4,-6.3a3.4,3.4 0 0 1 0,3.4M-4.2,-7.2a5.4,5.4 0 0 0 0,5.2M4.2,-7.2a5.4,5.4 0 0 1 0,5.2', C, 0.45)}`,
+    exchange: `<rect x="-6.5" y="4" width="13" height="1" fill="${M}"/>${[-5.3, -2.3, 0.9, 3.9].map(x => `<rect x="${x}" y="-.8" width="1.4" height="4.8" fill="${L}"/>`).join('')}
+      <rect x="-6.1" y="-1.8" width="12.2" height="1" fill="${M}"/><path d="M-6.5,-1.8L0,-5.8L6.5,-1.8z" fill="${L}"/>${dot(0, -3.3, 0.85, W)}${lamp(-3.6, 1, 0.9, 3)}${lamp(2.6, 1, 0.9, 3)}`,
+    shipwright: `<path d="M-6.9,5V.4a6.9,6.2 0 0 1 13.8,0V5z" fill="${D}"/>${line('M-6.9,.4a6.9,6.2 0 0 1 13.8,0', M, 0.6)}<path d="M-4.5,5V1.6a4.5,3.9 0 0 1 9,0V5z" fill="${X}"/>
+      <path d="M0,-.8L2.5,4.6H-2.5z" fill="${L}"/>${dot(0, 2.4, 0.65, C)}${dot(-5.7, 3.7, 0.45, W)}${dot(5.7, 3.7, 0.45, W)}`,
+    shield: `<path d="M-7,4.8a7,8.8 0 0 1 14,0z" fill="${C}" fill-opacity=".18" stroke="${C}" stroke-width=".5"/>${line('M-5.2,-.4l2.4,-1.9h5.6l2.4,1.9M-2.8,-2.3L-1.6,4.6M2.8,-2.3L1.6,4.6', C, 0.25)}
+      <path d="M-2.1,5l.7,-3.4h2.8L2.1,5z" fill="${M}"/><rect x="-1" y="-.4" width="2" height="2" fill="${L}"/>${dot(0, -1.6, 1.2, C)}`,
+    railgun: `<path d="M-4.2,5a4.2,3.4 0 0 1 8.4,0z" fill="${D}"/><g transform="rotate(-28 0 1.2)"><rect x="0" y=".1" width="8.6" height=".9" fill="${L}"/><rect x="0" y="1.6" width="8.6" height=".9" fill="${L}"/><rect x="7.6" y="-.1" width="1.2" height="2.8" fill="${G}"/></g>
+      <rect x="-2.2" y="0" width="4.4" height="2.6" rx=".7" fill="${M}"/>${lamp(-1.3, 0.8, 1.2, 0.6)}`,
+    missiles: `<path d="M-5.7,5l.8,-1.8h9.8l.8,1.8z" fill="${D}"/>${[-4.1, -0.7, 2.7].map(x => `<path d="M${x},3.2v-5.6l.7,-1.7l.7,1.7v5.6z" fill="${L}"/><path d="M${x},-2.4l.7,-1.7l.7,1.7z" fill="${G}"/><rect x="${x}" y="1.4" width="1.4" height=".6" fill="${D}" stroke="none"/>`).join('')}`,
+    pointdefense: `${line('M-1,2.2L-4.4,-2.2M1,2.2L4.4,-2.2', M, 1.1)}<path d="M-3.5,5a3.5,3.7 0 0 1 7,0z" fill="${L}"/>${line('M-3.2,3.7h6.4', D, 0.4)}${dot(0, 2.6, 0.7, C)}
+      ${dot(-5.4, -3.5, 0.5, G)}${dot(-6.3, -4.7, 0.35, G)}${dot(5.4, -3.5, 0.5, G)}${dot(6.3, -4.7, 0.35, G)}`,
+    bfg: `<path d="M-6.2,5l1.7,-4.2h6.6L3.8,5z" fill="${D}"/><g transform="rotate(-32 -1 .6)"><rect x="-2.4" y="-1.3" width="9.2" height="3.6" rx=".7" fill="${L}"/><rect x=".8" y="-1.7" width="1" height="4.4" fill="${M}"/><rect x="3.6" y="-1.7" width="1" height="4.4" fill="${M}"/><circle cx="7.4" cy=".5" r="1.5" fill="${G}"/></g>
+      ${lamp(-3.4, 2.8, 3.4, 0.6)}`,
+    dronebay: `<path d="M-6.2,5V2.2l1.4,-1.4h9.6l1.4,1.4V5z" fill="${D}"/><rect x="-4.2" y="2.6" width="8.4" height="1.7" fill="${X}"/>${lamp(-4.2, 2.6, 8.4, 0.4)}
+      <path d="M-5,-1.6l2,-1l-.5,1.8z" fill="${L}"/><path d="M-.9,-4.2l2,-1l-.5,1.8z" fill="${G}"/><path d="M2.9,-1.2l2,-1l-.5,1.8z" fill="${L}"/>`,
+    platform: `${line('M-5,1.6L-6,5M5,1.6L6,5M-2,1.6V5M2,1.6V5', D, 0.7)}<rect x="-6.7" y=".4" width="13.4" height="1.4" fill="${L}"/><rect x="-5" y="-2.9" width="3.8" height="3.3" fill="${M}"/>${lamp(-4.4, -2.1, 1.5, 1)}
+      ${line('M3.8,.4V-4.6', L, 0.5)}${dot(3.8, -5, 0.75, W)}${line('M-.2,1.1h2.6', G, 0.45)}`,
+    mine: `<path d="M2.2,5l1.5,-2.5l1.2,1l1.1,-1.5L7.2,5z" fill="#9fb4c8"/><rect x="-3" y="3.8" width="2.8" height="1.2" fill="${X}"/>${line('M-1.6,-3V4.4', M, 0.35)}
+      ${line('M-4.7,5L-1.6,-4.4M1.5,5L-1.6,-4.4M-3.6,1.6h4M-2.7,-1h2.2', L, 0.7)}<circle cx="-1.6" cy="-4.6" r="1.5" fill="${X}" stroke="${L}" stroke-width=".6"/>${dot(-1.6, -4.6, 0.4, L)}
+      ${line('M0,2.6L4,3.3', M, 0.6)}${dot(-1.6, 4.3, 0.45, W)}`
+  }
+})()
+// What a player can place, mostly from docs/tech-trees/upgrades.md. one: there is one of it, so placing
+// it again moves it; the rest can be placed over and over. where: p planets, a asteroids.
+const BUILDINGS = [
+  ['citadel', 'Citadel', 'Buildings', 'p', 1], ['colony', 'Colony', 'Buildings', 'p', 1], ['station', 'Station', 'Buildings', 'p', 1],
+  ['platform', 'Platform', 'Buildings', 'a', 1], ['mine', 'Mine', 'Buildings', 'a', 1],
+  ['port', 'Port', 'Buildings', 'pa', 1], ['yards', 'Yards', 'Buildings', 'p', 1], ['armory', 'Armory', 'Buildings', 'pa', 1],
+  ['autofactory', 'Autofactory', 'Buildings', 'p', 1], ['habitat', 'Habitat', 'Buildings', 'pa', 0],
+  ['deepscanner', 'Deep Scanner', 'Planned', 'p', 1], ['relay', 'Relay', 'Planned', 'p', 1], ['exchange', 'Exchange', 'Planned', 'p', 1], ['shipwright', 'Shipwright', 'Planned', 'p', 1],
+  ['shield', 'Shield', 'Defenses', 'pa', 0], ['railgun', 'Railgun', 'Defenses', 'pa', 0], ['missiles', 'Missile rack', 'Defenses', 'pa', 0],
+  ['pointdefense', 'Point defense', 'Defenses', 'pa', 0], ['dronebay', 'Drone bay', 'Defenses', 'pa', 0], ['bfg', 'BFG', 'Defenses', 'p', 1]
+].map(([key, name, group, where, one]) => ({ key, name, group, where, one: !!one }))
+const BUILDING = Object.fromEntries(BUILDINGS.map(b => [b.key, b]))
+const buildingsFor = type => BUILDINGS.filter(b => b.where.includes(type === 'asteroid' ? 'a' : 'p'))
+// A second art style, tried on eight buildings: chunky solids seen from the front and above, each with
+// a lit top, a mid front and a dark side, no outlines, and a few props on the tile. Stone-white walls
+// with the game's purples for roofs, so they stay Orbiter 8's.
+const ART_CHUNKY = (() => {
+  const f = v => Math.round(v * 100) / 100
+  const ST = { t: '#f6f2fd', f: '#d6cdea', s: '#a69bc6' }, PU = { t: '#cdbcff', f: '#9a7cf0', s: '#6648c2' }, DK = { t: '#75649f', f: '#4c3d7c', s: '#33295a' }
+  const GR = { t: '#6fcf8a', f: '#3f9a5c', s: '#2a6f42' }, W = '#ffecaa', C = '#7fd4ff', G = '#5cffc8'
+  const P = (d, fill, o) => `<path d="${d}" fill="${fill}"${o ? ` fill-opacity="${o}"` : ''}/>`
+  const O = (x, y, rx, ry, fill, o) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}"${o ? ` fill-opacity="${o}"` : ''}/>`
+  const L = (d, color, w, o) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round"${o ? ` stroke-opacity="${o}"` : ''}/>`
+  const ground = (x, y, rx, ry) => O(x, y, rx, ry, '#0b0916', 0.3)
+  // a box: x,y is its front bottom left corner; w wide, d deep, h high
+  const box = (x, y, w, d, h, c) => { const sx = d * 0.45, sy = d * 0.5; return P(`M${f(x + w)},${f(y)}l${f(sx)},${f(-sy)}v${f(-h)}l${f(-sx)},${f(sy)}z`, c.s) + P(`M${f(x)},${f(y)}h${f(w)}v${f(-h)}h${f(-w)}z`, c.f) + P(`M${f(x)},${f(y - h)}l${f(sx)},${f(-sy)}h${f(w)}l${f(-sx)},${f(sy)}z`, c.t) }
+  // a cylinder standing on x,y (the middle of its base)
+  const cyl = (x, y, r, h, c) => { const ry = r * 0.42; return P(`M${f(x - r)},${f(y)}v${f(-h)}h${f(2 * r)}v${f(h)}a${f(r)},${f(ry)} 0 0 1 ${f(-2 * r)},0z`, c.f) + P(`M${f(x + r * 0.3)},${f(y - h)}H${f(x + r)}V${f(y)}a${f(r)},${f(ry)} 0 0 1 ${f(-r * 0.7)},${f(ry * 0.95)}z`, c.s) + O(x, y - h, r, ry, c.t) }
+  const cone = (x, y, r, h, c) => { const ry = r * 0.42; return P(`M${f(x - r)},${f(y)}L${f(x)},${f(y - h)}L${f(x + r)},${f(y)}a${f(r)},${f(ry)} 0 0 1 ${f(-2 * r)},0z`, c.f) + P(`M${f(x)},${f(y - h)}L${f(x + r)},${f(y)}a${f(r)},${f(ry)} 0 0 1 ${f(-r)},${f(ry)}z`, c.s) }
+  const dome = (x, y, r, h, c, o) => { const ry = r * 0.42; return P(`M${f(x - r)},${f(y)}a${f(r)},${f(h)} 0 0 1 ${f(2 * r)},0a${f(r)},${f(ry)} 0 0 1 ${f(-2 * r)},0z`, c.f, o) + P(`M${f(x)},${f(y - h)}a${f(r)},${f(h)} 0 0 1 ${f(r)},${f(h)}a${f(r)},${f(ry)} 0 0 1 ${f(-r)},${f(ry)}a${f(r * 0.5)},${f((h + ry) / 2)} 0 0 0 0,${f(-h - ry)}z`, c.s, o) + O(x - r * 0.42, y - h * 0.55, r * 0.2, h * 0.16, '#ffffff', 0.55) }
+  const win = (x, y, w = 0.8, h = 0.9) => `<rect x="${f(x)}" y="${f(y)}" width="${w}" height="${h}" fill="${W}"/>`
+  const fir = (x, y, s = 1) => ground(x + 0.3, y + 0.2, 1.1 * s, 0.4 * s) + cone(x, y, 1.05 * s, 2.6 * s, GR)
+  return {
+    citadel: ground(0.4, 5.4, 7.6, 1.9) + cyl(5.7, 2.9, 1.5, 4.8, ST) + cone(5.7, -1.9, 1.85, 2.9, PU) +
+      box(-3.5, 5.3, 6.3, 3.2, 4.3, ST) + dome(0.35, 0.3, 2.45, 3.1, PU) + L('M.35,-2.8V-5.6', ST.t, 0.4) + P('M.35,-5.6l2.3,.8l-2.3,.9z', W) +
+      P('M-1.3,5.3v-2.1a.95,.95 0 0 1 1.9,0v2.1z', DK.s) + win(-3, 2.2) + win(1.5, 2.2) +
+      cyl(-5.6, 4.2, 1.5, 4.8, ST) + cone(-5.6, -0.6, 1.85, 2.9, PU) + win(-6, 1.4, 0.8, 1),
+    colony: ground(0.4, 5.3, 7.8, 1.9) + box(-7.4, 4.4, 3.1, 2.4, 2.1, ST) + win(-6.8, 3) + win(-5.5, 3) + L('M-5.2,1.2V-1', ST.t, 0.35) + O(-5.2, -1.3, 0.5, 0.5, C) +
+      box(-4.3, 4.2, 2.2, 1, 0.9, DK) + cyl(0.8, 4.4, 4.5, 1, ST) + O(0.8, 3.3, 3.2, 1.15, GR.t) + cone(-0.4, 3.4, 0.6, 1.5, GR) + cone(1.9, 3.7, 0.6, 1.5, GR) +
+      dome(0.8, 3.4, 4, 5.8, { f: '#bfe6ff', s: '#86bdea' }, 0.72) + L('M.8,-2.4V4.9M-3,1.2a4,1.5 0 0 0 7.6,0', '#ffffff', 0.3, 0.6) + cyl(6, 5.6, 1.25, 2.5, PU),
+    station: ground(0.2, 5.3, 5.4, 1.7) + cyl(0, 4.9, 3.4, 1.2, DK) + L('M-5.4,-1.2a5.4,1.7 0 0 1 10.8,0', PU.s, 0.9) +
+      P('M-1.35,3.7L-.75,-5.4h1.5L1.35,3.7a1.35,.55 0 0 1 -2.7,0z', ST.f) + P('M.2,-5.4h.55L1.35,3.7a1.35,.55 0 0 1 -.9,.5z', ST.s) +
+      L('M-5.4,-1.2a5.4,1.7 0 0 0 10.8,0', PU.t, 0.9) + O(0, -6.1, 0.95, 0.95, W) + L('M0,-7.4V-9', C, 0.4) + box(3.4, 5.6, 2, 1.4, 1.4, ST) + win(3.9, 4.6, 1, 0.5),
+    port: ground(0.8, 5.3, 7.6, 2) + cyl(1.4, 4.6, 5.3, 0.75, DK) + `<ellipse cx="1.4" cy="3.85" rx="3.6" ry="1.5" fill="none" stroke="${W}" stroke-width=".35" stroke-dasharray=".9 .8"/>` +
+      P('M-.5,4.1l.7,-2h.6v2.3z', PU.s) + P('M3.3,4.1l-.7,-2h-.6v2.3z', PU.s) + cyl(1.4, 3.9, 1.15, 4.2, ST) + cone(1.4, -0.3, 1.15, 2.5, PU) + O(1.05, 1.5, 0.45, 0.45, C) +
+      box(-7.2, 4.9, 1.5, 1.2, 6, ST) + box(-7.7, -1.1, 2.5, 1.6, 1.5, PU) + win(-7.4, -2.2, 1.9, 0.6) +
+      box(5, 6.2, 1.5, 1.2, 1.3, { t: '#f3bd95', f: '#e08a4f', s: '#b36934' }) + box(6.1, 4.7, 1.4, 1.2, 1.2, { t: '#86e6d0', f: '#3cc7a8', s: '#2a977f' }),
+    autofactory: ground(0, 5.4, 8, 1.9) + O(5.2, -6.2, 1.1, 0.9, '#f1eefa', 0.45) + O(6.6, -7.4, 0.8, 0.65, '#f1eefa', 0.3) + cyl(4.4, 0.4, 0.9, 5.6, ST) + cyl(6.3, 1.5, 0.9, 4.5, ST) +
+      `<rect x="3.5" y="-3.9" width="1.8" height=".7" fill="${PU.f}"/><rect x="5.4" y="-1.8" width="1.8" height=".7" fill="${PU.f}"/>` +
+      box(-6.9, 5.1, 9.6, 3.4, 3.2, ST) + [0, 1, 2].map(i => { const x = -6.9 + i * 3.2; return P(`M${f(x)},1.9v-1.9l3.2,1.9z`, PU.f) + P(`M${f(x)},0l1.53,-1.7l3.2,1.9l-1.53,1.7z`, PU.t) }).join('') +
+      `<rect x="-2.6" y="2.9" width="2.6" height="2.2" fill="${DK.s}"/>` + win(-5.9, 3) + win(-4.5, 3) + win(0.7, 3) + box(3.6, 5.9, 3, 2, 1.8, PU) + win(4.2, 4.7, 1.4, 0.5),
+    habitat: ground(0.2, 5.4, 7.8, 1.9) + fir(6.9, 2.4, 0.9) + box(-6.6, 4.5, 3.4, 2.4, 3.7, ST) + win(-6.1, 1.6) + win(-4.7, 1.6) + win(-6.1, 3) + win(-4.7, 3) +
+      box(-2.1, 5.5, 4, 2.8, 8.2, ST) + box(-0.6, -2.9, 1.6, 1.2, 1, PU) + [-1.9, -0.3, 1.3, 2.9].map(y => win(-1.5, y) + win(0.4, y)).join('') +
+      box(3.1, 5.3, 3.4, 2.4, 4.7, PU) + win(3.6, 1.5) + win(5, 1.5) + win(3.6, 3) + win(5, 3) + fir(-7.3, 6.4, 0.8),
+    railgun: ground(0.2, 5.3, 5.4, 1.7) + cyl(0, 4.8, 4.1, 1.2, DK) + cyl(0, 3.5, 2.7, 2.1, PU) + P('M-.9,.5L5.9,-4.9l.9,.8L.1,1.5z', ST.t) + P('M.5,1.8L7.2,-3.6l.9,.8L1.5,2.8z', ST.f) +
+      O(6.5, -4.6, 0.75, 0.75, G) + O(7.8, -3.3, 0.75, 0.75, G) + box(-1.5, 2.6, 2.4, 1.6, 1.3, ST) + win(-1.1, 1.7, 1.5, 0.5),
+    shield: ground(0, 5.3, 7.4, 1.9) + cyl(0, 4.9, 2.3, 1, DK) + cyl(0, 3.9, 1.1, 2.7, ST) + O(0, 0.3, 1.35, 1.35, C) + O(-0.4, -0.2, 0.4, 0.35, '#ffffff', 0.7) +
+      `<path d="M-7,4.4a7,8.4 0 0 1 14,0a7,2.5 0 0 1 -14,0z" fill="${C}" fill-opacity=".2" stroke="${C}" stroke-width=".45"/>` + L('M-5.2,-.8l2.4,-1.9h5.6l2.4,1.9M-2.8,-2.7L-1.7,6.4M2.8,-2.7L1.7,6.4M-7,4.4a7,2.5 0 0 1 14,0', C, 0.22, 0.7)
+  }
+})()
+// The drawing for a building, in the style picked; a building not yet drawn chunky keeps its flat drawing.
+const isChunky = key => state.art === 'chunky' && !!ART_CHUNKY[key]
+const artOn = (x, y, key) => isChunky(key)
+  ? `<g transform="translate(${r1(x)} ${r1(y - 2)}) scale(1.12)" stroke="none">${ART_CHUNKY[key]}</g>`
+  : `<g transform="translate(${r1(x)} ${r1(y)})"><ellipse cy="5.3" rx="6.6" ry="1.5" fill="#0b0916" fill-opacity=".5" stroke="none"/>${ART[key]}</g>`
+const CRATERS = { rocky: 150, ferrous: 320, asteroid: 70 }   // one crater per this many tiles
+
+/* ---------- terrain detail ---------- */
+// Four levels of detail per terrain. Level 1 is the flat color. Levels 2 to 4 are marks drawn over
+// it: few and bold at 2, more and finer at 3, the most at 4 (highlights, shadows, small things).
+// The marks are not drawn per tile. Each terrain and level is one repeating fill, a block of 4 x 4
+// hexes that tiles the whole map, laid over that terrain's merged regions. A level adds to the one
+// before: the same trees and waves stay where they were and more appear between them.
+const DETAIL = (() => {
+  const mix = (a, b, t) => {
+    const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16)
+    let o = '#'
+    for (const s of [16, 8, 0]) { const x = (pa >> s) & 255, y = (pb >> s) & 255; o += Math.round(x + (y - x) * t).toString(16).padStart(2, '0') }
+    return o
+  }
+  const lt = (c, t) => mix(c, '#ffffff', t), dk = (c, t) => mix(c, '#0b0916', t)
+  const f = v => Math.round(v * 100) / 100
+  const op = o => o < 1 ? ` opacity="${o}"` : ''
+  const S_ = (d, color, w, o = 1) => `<path d="${d}" fill="none" stroke="${color}" stroke-width="${f(w)}" stroke-linecap="round" stroke-linejoin="round"${op(o)}/>`
+  const F_ = (d, color, o = 1) => `<path d="${d}" fill="${color}"${op(o)}/>`
+  const O_ = (x, y, rx, ry, color, o = 1) => `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" fill="${color}"${op(o)}/>`
+  const all = (list, fn) => list.map(fn).join('')
+  // marks
+  const wave = (x, y, w) => `M${f(x - w / 2)},${f(y)}q${f(w / 4)},${f(-w * 0.22)} ${f(w / 2)},0t${f(w / 2)},0`
+  const crack = (p, len) => {
+    const a = p.b * 6.283
+    let d = `M${f(p.x - Math.cos(a) * len / 2)},${f(p.y - Math.sin(a) * len / 2)}`
+    for (let i = 0; i < 3; i++) { const t = a + ((p.d * 7.3 * (i + 1)) % 1 - 0.5) * 1.5; d += `l${f(Math.cos(t) * len / 3)},${f(Math.sin(t) * len / 3)}` }
+    return d
+  }
+  const tuft = (p, h, color) => S_(`M${f(p.x - 0.7 * h.k)},${f(p.y)}l${f(0.4 * h.k)},${f(-1.4 * h.k)}M${f(p.x)},${f(p.y)}v${f(-1.9 * h.k)}M${f(p.x + 0.7 * h.k)},${f(p.y)}l${f(-0.4 * h.k)},${f(-1.4 * h.k)}`, color, h.sw * 0.9)
+  const reed = (p, color) => S_(`M${f(p.x)},${f(p.y)}v-2.6`, color, 0.3) + O_(p.x, p.y - 2.9, 0.32, 0.65, '#6b4a2a')
+  const shadow = (x, y, r) => O_(x + r * 0.35, y + r * 0.8, r * 0.95, r * 0.4, '#0b0916', 0.28)
+  const tree = (p, r, t, lv) => (lv > 3 ? shadow(p.x, p.y, r) : '') + O_(p.x, p.y, r, r, t.dark) + (lv > 2 ? O_(p.x - r * 0.22, p.y - r * 0.26, r * 0.64, r * 0.62, t.mid) : '') + (lv > 3 ? O_(p.x - r * 0.4, p.y - r * 0.45, r * 0.26, r * 0.23, t.light) : '')
+  const fir = (p, s, t, lv) => {
+    const x = p.x, y = p.y + s * 0.8
+    return (lv > 3 ? shadow(x, y - s * 0.75, s * 0.8) : '') + F_(`M${f(x)},${f(y - s * 2)}l${f(s * 0.85)},${f(s * 2)}h${f(-s * 1.7)}z`, t.dark) +
+      (lv > 2 ? F_(`M${f(x)},${f(y - s * 2)}l${f(-s * 0.85)},${f(s * 2)}h${f(s * 0.85)}z`, t.mid) : '') +
+      (lv > 3 ? S_(`M${f(x - s * 0.42)},${f(y - s)}h${f(s * 0.84)}M${f(x - s * 0.22)},${f(y - s * 1.45)}h${f(s * 0.44)}`, t.dark, 0.22) : '')
+  }
+  const rock = (p, r, h) => F_(`M${f(p.x - r)},${f(p.y)}l${f(r * 0.5)},${f(-r * 0.9)}l${f(r * 0.9)},${f(r * 0.1)}l${f(r * 0.5)},${f(r * 0.8)}z`, h.c.deep) +
+    (h.lv > 3 ? F_(`M${f(p.x - r)},${f(p.y)}l${f(r * 0.5)},${f(-r * 0.9)}l${f(r * 0.35)},${f(r * 0.9)}z`, h.c.lit) : '')
+  const dune = (p, w, h, shade, lit) => {
+    const x = f(p.x - w / 2), y = f(p.y), top = `M${x},${y}q${f(w / 2)},${f(-w * 0.42)} ${f(w)},0`
+    return (h.lv > 2 ? F_(`${top}q${f(-w / 2)},${f(-w * 0.14)} ${f(-w)},0z`, shade, 0.5) : '') + S_(top, h.lv > 2 ? lit : shade, h.sw, h.lv > 2 ? 0.9 : 0.65)
+  }
+  const crater = (p, r, h) => O_(p.x, p.y, r, r * 0.8, h.c.shade, h.lv > 2 ? 0.95 : 0.6) +
+    (h.lv > 2 ? S_(`M${f(p.x - r)},${f(p.y)}a${f(r)},${f(r * 0.8)} 0 0 1 ${f(2 * r)},0`, h.c.hi, h.sw * 0.9) : '') + (h.lv > 3 ? O_(p.x + r * 0.15, p.y + r * 0.15, r * 0.55, r * 0.42, h.c.deep, 0.6) : '')
+  const crystal = (p, s, a, b) => F_(`M${f(p.x)},${f(p.y - s)}l${f(-s * 0.36)},${f(s * 0.75)}l${f(s * 0.36)},${f(s * 0.45)}z`, a) + F_(`M${f(p.x)},${f(p.y - s)}l${f(s * 0.36)},${f(s * 0.75)}l${f(-s * 0.36)},${f(s * 0.45)}z`, b)
+  const peak = (x, y, w, ht, h, o) => F_(`M${f(x - w / 2)},${f(y)}L${f(x)},${f(y - ht)}L${f(x + w / 2)},${f(y)}z`, h.c.lit) +
+    F_(`M${f(x)},${f(y - ht)}L${f(x + w / 2)},${f(y)}H${f(x + w * 0.06)}l${f(-w * 0.1)},${f(-ht * 0.3)}l${f(w * 0.08)},${f(-ht * 0.3)}z`, h.c.deep, h.lv > 2 ? 0.75 : 0.5) +
+    (h.lv > 3 && o.snow ? F_(`M${f(x)},${f(y - ht)}l${f(w * 0.17)},${f(ht * 0.34)}l${f(-w * 0.1)},${f(-ht * 0.08)}l${f(-w * 0.07)},${f(ht * 0.1)}l${f(-w * 0.08)},${f(-ht * 0.09)}l${f(-w * 0.09)},${f(ht * 0.07)}z`, o.snow) : '') +
+    (h.lv > 3 && !o.snow ? S_(`M${f(x - w * 0.3)},${f(y - ht * 0.25)}l${f(w * 0.12)},${f(-ht * 0.3)}`, h.c.hi, 0.25, 0.8) : '')
+  const hump = (x, y, w, ht, h) => F_(`M${f(x - w / 2)},${f(y)}q${f(w / 2)},${f(-ht * 2)} ${f(w)},0z`, h.c.lit) +
+    (h.lv > 2 ? F_(`M${f(x)},${f(y - ht)}q${f(w * 0.36)},${f(ht * 0.1)} ${f(w / 2)},${f(ht)}h${f(-w * 0.32)}q${f(0.02 * w)},${f(-ht * 0.6)} ${f(-w * 0.18)},${f(-ht)}z`, h.c.deep, 0.45) : '')
+
+  const TREE = base => ({ dark: dk(base, 0.38), mid: lt(base, 0.08), light: lt(base, 0.38) })
+  const kinds = {
+    water: (h, o) => (h.lv > 3 ? all(h.A.slice(7, 9), p => O_(p.x, p.y, 3.4, 1.9, h.c.shade, 0.3)) : '') +
+      all(h.take(h.A, [0, 0, 2, 4, 6][h.lv]), (p, i) => S_(wave(p.x, p.y, (2.6 + p.a * 2.2) * h.k), i % 2 ? h.c.hi : h.c.lit, h.sw, h.lv === 2 ? 0.6 : 0.85)) +
+      (h.lv > 3 ? all(h.B.slice(0, 3), p => O_(p.x, p.y, 0.26, 0.26, '#ffffff', 0.8)) : '') +
+      (o.reef && h.lv > 2 ? all(h.take(h.C, h.lv - 1), p => O_(p.x, p.y, 1.3 + p.a, 0.8 + p.b * 0.5, p.d > 0.5 ? '#a6eadb' : '#d9c98a', 0.8) + (h.lv > 3 ? O_(p.x + 0.4, p.y - 0.1, 0.35, 0.3, '#f1eefa', 0.85) : '')) : '') +
+      (o.murk && h.lv > 2 ? all(h.take(h.C, h.lv), p => O_(p.x, p.y, 0.85, 0.5, '#6f9a4a', 0.95)) + (h.lv > 3 ? all(h.B.slice(4, 7), p => reed(p, '#1f3a34')) : '') : ''),
+    cracks: (h, o) => (o.blobs && h.lv > 2 ? all(h.B.slice(0, h.lv - 1), p => O_(p.x, p.y, 2.4 + p.a, 1.3 + p.b * 0.6, o.blobs, 0.5)) : '') +
+      all(h.A.slice(0, h.lv - 1 + (o.more || 0)), p => S_(crack(p, (3.4 + p.a * 2) * h.k), o.line || h.c.shade, h.sw) + (o.core && h.lv > 3 ? S_(crack(p, (3.4 + p.a * 2) * h.k), o.core, h.sw * 0.4) : '')) +
+      (o.rocks && h.lv > 2 ? all(h.take(h.C, h.lv - 3 + o.rocks), p => rock(p, 0.7 + p.a * 0.5, h)) : '') +
+      (o.sparkle && h.lv > 3 ? all(h.C.slice(5, 9), p => O_(p.x, p.y, 0.25, 0.25, o.sparkle, 0.9)) : ''),
+    drifts: (h, o) => all(h.take(h.A, h.lv - 1 + (o.more || 0)), p => dune(p, (4.2 + p.a * 2.6) * h.k, h, o.shade || h.c.shade, o.lit || h.c.hi)) +
+      (h.lv > 3 ? all(h.B.slice(0, 5), p => O_(p.x, p.y, 0.24, 0.24, o.speck || h.c.deep, 0.7)) : '') +
+      (o.rocks && h.lv > 2 ? all(h.C.slice(0, h.lv - 2), p => rock(p, 0.7 + p.a * 0.4, h)) : ''),
+    glacier: h => all(h.A.slice(0, h.lv), p => { const l = (1.8 + p.a * 1.4) * h.k; return S_(`M${f(p.x - l)},${f(p.y - l * 0.5)}l${f(2 * l)},${f(l)}`, '#3f97bd', h.sw) + (h.lv > 2 ? S_(`M${f(p.x - l)},${f(p.y - l * 0.5 - 0.5)}l${f(2 * l)},${f(l)}`, '#d8f3fb', h.sw * 0.7) : '') }) +
+      (h.lv > 3 ? all(h.B.slice(0, 3), p => crystal(p, 1.3 + p.a * 0.6, '#eefbff', '#b4e4f2')) : ''),
+    salt: h => all(h.A.slice(0, h.lv - 1), p => { const r = (1.7 + p.a * 0.8) * h.k; let d = ''; for (let i = 0; i < 5; i++) { const a = p.b * 6.283 + i * 1.2566, rr = r * (0.8 + ((p.d * (i + 3) * 3.7) % 1) * 0.4); d += (i ? 'L' : 'M') + f(p.x + Math.cos(a) * rr) + ',' + f(p.y + Math.sin(a) * rr * 0.8) } return S_(d + 'z', h.c.deep, h.sw * 0.8, 0.55) }) +
+      (h.lv > 3 ? all(h.B.slice(0, 5), p => O_(p.x, p.y, 0.26, 0.26, '#ffffff', 0.95)) : ''),
+    beach: h => all(h.A.slice(0, 3 * (h.lv - 1)), (p, i) => O_(p.x, p.y, 0.3 * h.k, 0.3 * h.k, i % 2 ? h.c.hi : h.c.deep, 0.7)) +
+      (h.lv > 2 ? all(h.B.slice(0, h.lv - 2), p => S_(wave(p.x, p.y, 4 + p.a * 2), h.c.shade, h.sw, 0.8)) : '') +
+      (h.lv > 3 ? all(h.C.slice(0, 2), p => O_(p.x, p.y, 0.42, 0.3, '#f8f3e6') + S_(`M${f(p.x - 0.3)},${f(p.y)}h.6`, '#c9a98a', 0.14)) : ''),
+    grass: h => (h.lv > 2 ? all(h.B.slice(0, 2), p => O_(p.x, p.y, 2.7, 1.5, h.c.lit, 0.4)) : '') + all(h.take(h.A, [0, 0, 3, 6, 9][h.lv]), p => tuft(p, h, dk(h.c.base, 0.32))) +
+      (h.lv > 3 ? all(h.C.slice(0, 4), (p, i) => O_(p.x, p.y, 0.3, 0.3, i % 2 ? '#f1eefa' : '#ffecaa')) + tree(h.C[5], 1.1, TREE('#2f7a45'), 4) : ''),
+    tundra: h => (h.lv > 2 ? all(h.B.slice(0, h.lv - 2), p => O_(p.x, p.y, 2.2 + p.a, 1.1, '#e3ecf2', 0.75)) : '') + all(h.take(h.A, h.lv), p => tuft(p, h, '#5d6e58')) +
+      (h.lv > 2 ? all(h.C.slice(0, h.lv - 2), p => rock(p, 0.8 + p.a * 0.4, h)) : ''),
+    moss: h => all(h.B.slice(0, h.lv), p => O_(p.x, p.y, (1.6 + p.a) * h.k * 0.8, (0.9 + p.b * 0.5) * h.k * 0.8, h.c.lit, 0.6) + (h.lv > 2 ? O_(p.x - 0.3, p.y - 0.2, 0.8 + p.a * 0.4, 0.45, h.c.hi, 0.6) : '')) +
+      all(h.take(h.A, h.lv - 1), p => tuft(p, h, dk(h.c.base, 0.4))) + (h.lv > 3 ? all(h.C.slice(0, 4), p => O_(p.x, p.y, 0.25, 0.25, h.c.deep, 0.7)) : ''),
+    forest: h => all(h.take(h.A, [0, 0, 3, 5, 8][h.lv]), p => p.a > 0.45 ? fir(p, (0.95 + p.b * 0.4) * h.k, TREE(h.c.base), h.lv) : tree(p, (1.45 + p.b * 0.6) * h.k, TREE(h.c.base), h.lv)),
+    mangrove: h => (h.lv > 2 ? all(h.B.slice(0, h.lv - 1), p => S_(wave(p.x, p.y, 3 + p.a * 2), '#6fa9a2', h.sw, 0.8)) : '') + all(h.take(h.A, [0, 0, 2, 4, 5][h.lv]), p => tree(p, (1.5 + p.b * 0.6) * h.k, TREE(h.c.base), h.lv)),
+    oasis: h => O_(0.6, 1.8, 3.4, 1.9, '#3b82c4') + (h.lv > 2 ? S_(wave(0.6, 1.9, 3), '#9cc8ee', h.sw, 0.9) : '') +
+      all(h.take(h.A.filter(p => p.y < 0.5), h.lv - 1), p => tree(p, 1.3 * h.k, TREE('#3f9a5c'), h.lv)) + (h.lv > 3 ? all(h.B.filter(p => p.y > 3).slice(0, 3), p => tuft(p, h, '#2f6a45')) : ''),
+    bog: h => all(h.B.slice(0, h.lv - 1), p => O_(p.x, p.y, (1.6 + p.a * 1.2) * h.k * 0.8, (0.9 + p.b * 0.5) * h.k * 0.8, '#2f5d5a', 0.9) + (h.lv > 3 ? S_(wave(p.x, p.y, 1.6), '#7fb0a8', 0.25) : '')) +
+      all(h.take(h.A, h.lv), p => tuft(p, h, '#39451f')) + (h.lv > 3 ? all(h.C.slice(0, 3), p => reed(p, '#39451f')) : ''),
+    peaks: (h, o) => { const z = o.size || 1, j = h.A[0].a - 0.5; return all([[j, 4.6, 9.6, 8.8], [-4.3, 5.5, 6.2, 5], [4.5, 5.7, 5.6, 4.2]].slice(0, h.lv - 1), ([x, y, w, ht]) => peak(x, y, w * z, ht * z * (o.tall || 1), h, o)) +
+      (h.lv > 3 ? all(h.B.filter(p => p.y > 4.2).slice(0, 4), p => O_(p.x, p.y + 1.6, 0.3, 0.22, h.c.deep, 0.7)) : '') },
+    humps: (h, o) => all([[-0.6, 4.4, 9.4, 3.6], [-3.9, 5.7, 6, 2.4], [4, 5.9, 5.6, 2.2]].slice(0, h.lv - 1), ([x, y, w, ht]) => hump(x, y, w, ht, h)) +
+      (h.lv > 3 ? all(h.B.slice(0, 3), p => o.rocks ? rock(p, 0.6 + p.a * 0.3, h) : tuft(p, h, dk(h.c.base, 0.4))) : ''),
+    mesa: h => all([[-0.4, 4.6, 10, 5.4], [4.4, 6, 5.2, 3]].slice(0, h.lv > 3 ? 2 : 1), ([x, y, w, ht]) => F_(`M${f(x - w / 2)},${f(y)}l${f(w * 0.13)},${f(-ht)}h${f(w * 0.74)}l${f(w * 0.13)},${f(ht)}z`, h.c.shade) +
+      F_(`M${f(x - w * 0.37)},${f(y - ht)}h${f(w * 0.74)}l${f(-w * 0.07)},${f(ht * 0.17)}h${f(-w * 0.6)}z`, h.c.hi) +
+      (h.lv > 2 ? S_(`M${f(x - w * 0.41)},${f(y - ht * 0.5)}h${f(w * 0.82)}M${f(x - w * 0.45)},${f(y - ht * 0.24)}h${f(w * 0.9)}`, h.c.deep, h.sw * 0.7, 0.7) : '') +
+      (h.lv > 3 ? F_(`M${f(x + w * 0.37)},${f(y - ht)}l${f(w * 0.13)},${f(ht)}h${f(-w * 0.2)}z`, h.c.deep, 0.5) : '')),
+    volcano: h => F_('M-5.4,5L-1.7,-2.6h3.4L5.4,5z', h.c.hi) + (h.lv > 2 ? F_('M1.7,-2.6L5.4,5H.8l.6,-3.6z', h.c.deep, 0.6) : '') + O_(0, -2.6, 1.7, 0.62, '#ff8a2a') +
+      (h.lv > 2 ? O_(0, -2.6, 0.95, 0.32, '#ffe08a') : '') +
+      (h.lv > 3 ? S_('M-.5,-2.1q-1.1,2.4 .1,3.7t-.7,3', '#ff8a2a', 0.4) + O_(1.1, -5, 1.25, 1, '#cfc6d8', 0.35) + O_(2.4, -6.5, 0.9, 0.75, '#cfc6d8', 0.25) : ''),
+    caldera: h => O_(0, 1, 5.8, 3.7, h.c.hi) + O_(0, 1.4, 4.3, 2.5, h.c.deep) + (h.lv > 2 ? O_(0, 1.7, 2.7, 1.4, '#ff8a2a') + S_('M-5.8,1a5.8,3.7 0 0 1 11.6,0', lt(h.c.base, 0.5), h.sw * 0.8) : '') +
+      (h.lv > 3 ? O_(-0.4, 1.5, 1.2, 0.55, '#ffe08a') + all(h.A.filter(p => Math.abs(p.y - 1) > 4).slice(0, 3), p => S_(crack(p, 2.6), h.c.deep, 0.3)) : ''),
+    dust: (h, o) => all(h.A.slice(0, (o.specks || 2) * (h.lv - 1)), (p, i) => O_(p.x, p.y, 0.3 * h.k, 0.26 * h.k, i % 2 ? h.c.hi : h.c.deep, 0.7)) +
+      (o.ripples && h.lv > 2 ? all(h.C.slice(0, h.lv - 2), p => S_(wave(p.x, p.y, 4 + p.a * 2), h.c.shade, h.sw, 0.8)) : '') +
+      all(h.take(h.B, (o.craters || [0, 0, 0])[h.lv - 2]), p => crater(p, (0.95 + p.a * 0.8) * h.k, h)) +
+      (o.rocks && h.lv > 2 ? all(h.C.slice(4, 4 + h.lv - 3 + o.rocks), p => rock(p, 0.7 + p.a * 0.5, h)) : ''),
+    crystals: (h, o) => all(h.B.slice(0, h.lv), p => O_(p.x, p.y, 0.28 * h.k, 0.24 * h.k, h.c.deep, 0.6)) + all(h.take(h.A, o.n[h.lv - 2]), p => crystal(p, (1.5 + p.a) * h.k, o.a, o.b)) +
+      (h.lv > 3 ? all(h.C.slice(0, 3), p => S_(`M${f(p.x - 0.5)},${f(p.y)}h1M${f(p.x)},${f(p.y - 0.5)}v1`, '#ffffff', 0.18, 0.9)) : ''),
+    plates: h => all(h.A.slice(0, h.lv - 1), p => { const l = (2.4 + p.a * 1.6) * h.k; return S_(`M${f(p.x - l)},${f(p.y)}h${f(2 * l)}` + (h.lv > 2 ? `M${f(p.x - l * 0.3)},${f(p.y)}v${f(l * 0.8)}` : ''), h.c.deep, h.sw, 0.85) + (h.lv > 2 ? O_(p.x - l, p.y, 0.3, 0.3, h.c.hi) + O_(p.x + l, p.y, 0.3, 0.3, h.c.hi) : '') }) +
+      (h.lv > 3 ? all(h.B.slice(0, 4), p => S_(`M${f(p.x)},${f(p.y)}l${f(1 + p.a)},${f(-0.5 - p.b)}`, h.c.hi, 0.2, 0.8)) : ''),
+    sulfur: h => all(h.B.slice(0, h.lv - 1), p => O_(p.x, p.y, (2 + p.a) * h.k * 0.8, (1.1 + p.b * 0.5) * h.k * 0.8, '#dcc866', 0.65)) +
+      (h.lv > 2 ? all(h.take(h.A, h.lv - 2), p => O_(p.x, p.y, 0.95, 0.6, '#efe2a0') + O_(p.x, p.y, 0.6, 0.36, '#3e3215') + (h.lv > 3 ? O_(p.x + 0.5, p.y - 1.7, 1.1, 0.9, '#f1eefa', 0.28) : '')) : '') +
+      (h.lv > 3 ? all(h.C.slice(0, 4), p => O_(p.x, p.y, 0.26, 0.26, '#7d6a26', 0.8)) : ''),
+    magma: h => (h.lv > 3 ? all(h.C.slice(0, 2), p => O_(p.x, p.y, 1.8, 1, '#fff0b0', 0.5)) : '') + all(h.take(h.A, h.lv), (p, i) => S_(wave(p.x, p.y, (3.6 + p.a * 2.4) * h.k), i % 2 ? '#ffe08a' : '#ffbe4a', h.sw * 1.3, 0.9)) +
+      all(h.B.slice(0, h.lv - 1), p => F_(`M${f(p.x - 1)},${f(p.y)}l.6,-.7l1.1,.1l.5,.7l-.9,.5z`, '#8a2f14', 0.9)),
+    band: h => all([-1, -5.4, 4].slice(0, h.lv - 1), (y, i) => S_(`M-8.66,${y}q4.33,${i % 2 ? 1.3 : -1.3} 8.66,0t8.66,0`, i % 2 ? h.c.deep : h.c.hi, h.sw * 1.2, 0.55)) +
+      (h.lv > 3 ? all(h.A.slice(0, 2), p => S_(`M${f(p.x)},${f(p.y)}a1,.6 0 1 1 -1,-.6`, h.c.hi, 0.25, 0.8)) : ''),
+    storm: h => O_(0, 0, 6.2, 3.9, h.c.shade, 0.6) + S_('M-5,0a5,3 0 1 1 10,0a5,3 0 1 1 -10,0', h.c.hi, h.sw) +
+      (h.lv > 2 ? S_('M-2.8,0a2.8,1.6 0 1 1 5.6,0a2.8,1.6 0 1 1 -5.6,0', h.c.lit, h.sw) + O_(0, 0, 0.95, 0.55, h.c.deep) : '') +
+      (h.lv > 3 ? S_('M-7.4,1.6q2.4,3.6 7.4,2.6M7.4,-1.6q-2.4,-3.6 -7.4,-2.6', h.c.hi, 0.3, 0.8) + S_('M-3.6,-1.5a4,2.3 0 0 1 4,-1', '#ffffff', 0.25, 0.7) : '')
+  }
+  const ICE = { c: { shade: '#8fb0cc', deep: '#6f93b4' } }
+  const SPEC = {
+    ocean: ['water'], shallows: ['water'], openwater: ['water'], reef: ['water', { reef: 1 }], murk: ['water', { murk: 1 }],
+    seaice: ['cracks', { ...ICE, blobs: '#ffffff', sparkle: '#ffffff' }], frozensea: ['cracks', { ...ICE, more: 1, blobs: '#c9dfee', sparkle: '#ffffff' }],
+    snowfield: ['drifts', { shade: '#b4c8de', lit: '#ffffff', speck: '#ffffff' }], snow: ['drifts', { shade: '#b0c4da', lit: '#ffffff', speck: '#ffffff' }],
+    frost: ['drifts', { shade: '#c4baa8', lit: '#ffffff', speck: '#ffffff', rocks: 1 }], saltflat: ['salt'], glacier: ['glacier'],
+    sand: ['beach'], desert: ['drifts', { rocks: 1 }], dunes: ['drifts', { more: 1 }], hardpan: ['cracks', { rocks: 1, more: 1 }], mud: ['cracks', { blobs: '#5c4a34', rocks: 1 }],
+    grass: ['grass'], tundra: ['tundra'], moss: ['moss'], forest: ['forest'], mangrove: ['mangrove'], oasis: ['oasis'], bog: ['bog'],
+    mountain: ['peaks', { snow: '#eef2f6' }], peak: ['peaks', { c: { lit: '#ffffff', deep: '#8fa6c6', hi: '#ffffff' } }], crag: ['peaks', { tall: 1.12, size: 0.92 }],
+    icerock: ['peaks', { snow: '#e6eef5', size: 0.9 }], ridge: ['peaks', { size: 0.8, c: { lit: '#e6e3ec', deep: '#77727f' } }],
+    hill: ['humps'], highland: ['humps', { rocks: 1 }], rustdark: ['humps', { rocks: 1 }], mesa: ['mesa'], volcano: ['volcano'], caldera: ['caldera'],
+    basalt: ['cracks', { rocks: 2, more: 1, c: { shade: '#1d1622', deep: '#1d1622', lit: '#62546a' } }], craterfloor: ['cracks', { rocks: 1 }],
+    lavacrust: ['cracks', { line: '#ff8a2a', core: '#ffe08a', more: 1, blobs: '#6e1f12', sparkle: '#ffd36a' }],
+    ash: ['drifts', { speck: '#3c3742' }], regolith: ['dust', { craters: [1, 1, 2], rocks: 1 }], mare: ['dust', { specks: 1, craters: [0, 1, 1] }],
+    rust: ['dust', { ripples: 1, rocks: 1 }], carbon: ['dust', { rocks: 2, craters: [0, 0, 1] }], rim: ['dust', { rocks: 3, specks: 1 }],
+    ore: ['crystals', { n: [2, 3, 5], a: '#f1f7fc', b: '#6f8aa6' }], icepocket: ['crystals', { n: [2, 3, 5], a: '#ffffff', b: '#86c3d6' }], obsidian: ['crystals', { n: [1, 2, 4], a: '#8d78b8', b: '#0f0a18' }],
+    ironflat: ['plates'], sulfur: ['sulfur'], magma: ['magma'],
+    band1: ['band'], band2: ['band'], band3: ['band'], band4: ['band'], storm: ['storm']
+  }
+  const ONE_EACH = new Set(['peaks', 'humps', 'mesa', 'volcano', 'caldera', 'storm'])
+  const PW = 4 * HW, PH = 6 * S, REACH = 6.6
+  function points(rnd, count) {
+    const pts = []
+    for (let t = 0; t < 260 && pts.length < count; t++) {
+      const p = { x: (rnd() * 2 - 1) * REACH, y: (rnd() * 2 - 1) * REACH / 0.866, a: rnd(), b: rnd(), d: rnd() }
+      if (Math.abs(p.x) * 0.5 + Math.abs(p.y) * 0.866 > REACH) continue
+      if (pts.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 2.3)) pts.push(p)
+    }
+    while (pts.length < count) pts.push({ x: 0, y: 0, a: 0.5, b: 0.5, d: 0.5 })
+    return pts
+  }
+  const take = (list, n) => list.slice(0, Math.max(0, n)).sort((p, q) => p.y - q.y)
+  // The marks of one terrain at one level, for the sixteen hexes of the repeating block.
+  function block(key, lv) {
+    const [kind, o = {}] = SPEC[key], base = TERRAIN[key][1]
+    const c = { base, lit: lt(base, 0.2), hi: lt(base, 0.42), shade: dk(base, 0.2), deep: dk(base, 0.42), ...o.c }
+    let out = ''
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 4; col++) {
+      // the same seed at every level, so a higher level keeps the lower one's marks and adds to them
+      const rnd = mulberry32(xmur3(key + '#' + r + col)())
+      const h = { lv, k: [0, 0, 1.45, 1.15, 1][lv], sw: [0, 0, 0.5, 0.4, 0.32][lv], c, A: points(rnd, 10), B: points(rnd, 10), C: points(rnd, 10), take }
+      let marks = kinds[kind](h, o)
+      // one-drawing-per-hex terrains (a mesa, a volcano) would repeat like wallpaper: each hex gets its own size, place and facing
+      if (ONE_EACH.has(kind)) {
+        const v = h.C[9], sc = 0.8 + v.a * 0.3
+        marks = `<g transform="translate(${f((v.b - 0.5) * 3)} ${f((v.d - 0.5) * 2.2)}) scale(${f(v.x > 0 ? sc : -sc)} ${f(sc)})">${marks}</g>`
+      }
+      const x = (col + 0.5 * (r & 1)) * HW, y = r * RH
+      // a hex near the block's edge is drawn again on the far side, so the fill repeats without a cut
+      for (const ox of x - HW / 2 - 3 < 0 ? [0, PW] : x + HW / 2 + 3 > PW ? [0, -PW] : [0]) for (const oy of y - S - 3 < 0 ? [0, PH] : y + S + 3 > PH ? [0, -PH] : [0]) {
+        out += `<g transform="translate(${(x + ox).toFixed(3)} ${(y + oy).toFixed(3)})">${marks}</g>`
+      }
+    }
+    return out
+  }
+  const pattern = (key, lv) => `<pattern id="d-${key}-${lv}" patternUnits="userSpaceOnUse" width="${PW.toFixed(4)}" height="${PH}">${block(key, lv)}</pattern>`
+  return { pattern }
+})()
+
+/* ---------- seeded randomness and looping noise ---------- */
+function xmur3(str) {
+  let h = 1779033703 ^ str.length
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19 }
+  return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return (h ^= h >>> 16) >>> 0 }
+}
+function mulberry32(a) {
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 }
+}
+function lattice(x, y, s) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1013904223) | 0
+  n = Math.imul(n ^ n >>> 13, 1274126177)
+  return ((n ^ n >>> 16) >>> 0) / 4294967296
+}
+// Value noise summed over octaves. u and v run 0..1 and the lattice wraps at fx by fy cells, so the
+// result loops seamlessly both ways. Low frequencies carry most of the weight: that is the clumping.
+function fbm(u, v, fx, fy, seed, octaves) {
+  let sum = 0, amp = 1, total = 0
+  for (let o = 0; o < octaves; o++) {
+    const X = u * fx, Y = v * fy, xi = Math.floor(X), yi = Math.floor(Y), tx = X - xi, ty = Y - yi
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty)
+    const x0 = ((xi % fx) + fx) % fx, x1 = (x0 + 1) % fx, y0 = ((yi % fy) + fy) % fy, y1 = (y0 + 1) % fy
+    const s = seed + o * 101
+    const a = lattice(x0, y0, s), b = lattice(x1, y0, s), c = lattice(x0, y1, s), d = lattice(x1, y1, s)
+    sum += amp * (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy)
+    total += amp; amp *= 0.5; fx *= 2; fy *= 2
+  }
+  return sum / total
+}
+function rank(arr) {
+  const order = Array.from(arr.keys()).sort((a, b) => arr[a] - arr[b]), out = new Float32Array(arr.length)
+  order.forEach((i, k) => { out[i] = k / (arr.length - 1) })
+  return out
+}
+
+/* ---------- the map ---------- */
+// Cells are in rows, odd rows shifted half a hex right. rows is even, so the shift lines up across the seam.
+function neighbor(c, r, e, cols, rows) {
+  const nr = r + ND[e][1] / 3, nc = (2 * c + (r & 1) + ND[e][0] - (nr & 1)) / 2
+  return (((nr % rows) + rows) % rows) * cols + ((nc % cols) + cols) % cols
+}
+function generate(type, seedStr, cols, clump) {
+  const rows = cols / 2, n = cols * rows
+  const next = xmur3(type + '|' + seedStr), s1 = next(), s2 = next(), s3 = next(), rnd = mulberry32(next())
+  const W = cols * HW, H = rows * RH
+  const f = 6 - clump
+  let e = new Float32Array(n), m = new Float32Array(n)
+  const tn = new Float32Array(n)
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const u = (c + 0.5 * (r & 1)) / cols, v = r / rows, i = r * cols + c
+    // a gas giant's weather is stretched along its bands
+    e[i] = type === 'gaseous' ? fbm(u, v, 3, 6, s1, 4) : fbm(u, v, 2 * f, f, s1, 5)
+    m[i] = fbm(u, v, 2 * f + 2, f + 1, s2, 4)
+    tn[i] = fbm(u, v, 6, 3, s3, 3)
+  }
+  e = rank(e); m = rank(m)
+  const cells = new Uint8Array(n), classify = CLASSIFY[type]
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c, v = (r + 0.5) / rows, lat = Math.abs(v - 0.5) * 2
+    cells[i] = TIDX[classify({ e: e[i], m: m[i], lat, v, cold: lat + (tn[i] - 0.5) * 0.5 })]
+  }
+  // Tidy stragglers: a tile mostly surrounded by one other terrain joins it.
+  for (let pass = 0; pass < (clump >= 4 ? 2 : clump >= 2 ? 1 : 0); pass++) {
+    const src = cells.slice(), count = new Uint8Array(TKEYS.length)
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      count.fill(0)
+      let best = 0, bestN = 0
+      for (let k = 0; k < 6; k++) { const t = src[neighbor(c, r, k, cols, rows)]; if (++count[t] > bestN) { bestN = count[t]; best = t } }
+      if (bestN >= 4) cells[r * cols + c] = best
+    }
+  }
+  if (CRATERS[type]) {
+    const floor = TIDX.craterfloor, rim = TIDX.rim
+    for (let k = Math.round(n / CRATERS[type]); k > 0; k--) {
+      const cc = Math.floor(rnd() * cols), cr = Math.floor(rnd() * rows), R = 1 + rnd() * rnd() * Math.min(3.5, cols / 16)
+      const x0 = (cc + 0.5 * (cr & 1)) * HW, y0 = cr * RH
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        let dx = Math.abs((c + 0.5 * (r & 1)) * HW - x0), dy = Math.abs(r * RH - y0)
+        dx = Math.min(dx, W - dx); dy = Math.min(dy, H - dy)
+        const d = Math.hypot(dx, dy) / HW
+        if (d < R - 0.55) cells[r * cols + c] = floor
+        else if (d < R + 0.45) cells[r * cols + c] = rim
+      }
+    }
+  }
+  // A sample colony: a hub on buildable ground (by the water if it finds some) and tiles around it.
+  const built = new Map()
+  if (type !== 'gaseous') {
+    let hub = -1
+    for (let t = 0; t < 400 && hub < 0; t++) {
+      const c = Math.floor(rnd() * cols), r = Math.floor(rows * (0.25 + rnd() * 0.5)), i = r * cols + c
+      if (tNoBuild(cells[i])) continue
+      let coast = false
+      for (let k = 0; k < 6; k++) coast = coast || tNoBuild(cells[neighbor(c, r, k, cols, rows)])
+      if (coast || t > 200) hub = i
+    }
+    if (hub >= 0) {
+      // the first buildings of the game's chain, on the hub and the ground around it
+      const todo = (type === 'asteroid' ? ['platform', 'mine', 'dronebay', 'habitat'] : ['citadel', 'colony', 'station', 'port', 'habitat', 'railgun', 'shield']).reverse()
+      built.set(hub, todo.pop())
+      const c = hub % cols, r = (hub - c) / cols, start = Math.floor(rnd() * 6)
+      for (let k = 0; k < 6 && todo.length; k++) {
+        const j = neighbor(c, r, (start + k) % 6, cols, rows)
+        if (!tNoBuild(cells[j])) built.set(j, todo.pop())
+      }
+    }
+  }
+  return { type, cols, rows, cells, built, W, H }
+}
+const cellX = (c, r) => (c + 0.5 * (r & 1)) * HW, cellY = r => r * RH
+function hexPoints(cx, cy) {
+  let s = ''
+  for (let k = 0; k < 6; k++) s += r1(cx + VK[k][0] * HW / 2) + ',' + r1(cy + VK[k][1] * S / 2) + ' '
+  return s
+}
+
+// Outline each terrain's regions: keep only the edges where the terrain meets another, and chain
+// them into loops. A corner joins three hexes, so each has at most one such edge leaving it.
+function traceRegions(w) {
+  const { cols, rows, cells } = w, maps = TKEYS.map(() => null)
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const k = cells[r * cols + c], X = 2 * c + (r & 1), Y = 3 * r
+    for (let e = 0; e < 6; e++) {
+      const nr = r + ND[e][1] / 3, nc = (X + ND[e][0] - (nr & 1)) / 2
+      if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && cells[nr * cols + nc] === k) continue
+      const a = VK[e], b = VK[(e + 1) % 6]
+      ;(maps[k] ??= new Map()).set((X + a[0] + 2) * 4096 + Y + a[1] + 4, (X + b[0] + 2) * 4096 + Y + b[1] + 4)
+    }
+  }
+  const paths = []
+  let points = 0
+  maps.forEach((map, k) => {
+    if (!map) return
+    let d = ''
+    while (map.size) {
+      const start = map.keys().next().value
+      let cur = start
+      d += 'M'
+      do {
+        d += r1(((cur >> 12) - 2) * HW / 2) + ',' + r1(((cur & 4095) - 4) * S / 2) + ' '
+        points++
+        const nx = map.get(cur); map.delete(cur); cur = nx
+      } while (cur !== undefined && cur !== start)
+      d += 'Z'
+    }
+    paths.push([k, d])
+  })
+  return { paths, points }
+}
+
+// Paint the map into a canvas of any size: the bitmap way to draw it, and every globe's texture.
+function paintMap(canvas, w, pxW, pxH) {
+  canvas.width = pxW; canvas.height = pxH
+  const ctx = canvas.getContext('2d', { willReadFrequently: true }), { cols, rows, cells, W, H } = w
+  ctx.setTransform(pxW / W, 0, 0, pxH / H, 0, 0)
+  ctx.lineWidth = 0.8; ctx.lineJoin = 'round'
+  const hex = (cx, cy) => {
+    // tiles that poke over an edge are painted again on the far side
+    const xs = cx - HW / 2 < 0 ? [0, W] : cx + HW / 2 > W ? [0, -W] : [0], ys = cy - S < 0 ? [0, H] : cy + S > H ? [0, -H] : [0]
+    for (const ox of xs) for (const oy of ys) {
+      ctx.moveTo(cx + ox, cy + oy - S)
+      for (let k = 1; k < 6; k++) ctx.lineTo(cx + ox + VK[k][0] * HW / 2, cy + oy + VK[k][1] * S / 2)
+      ctx.closePath()
+    }
+  }
+  for (let t = 0; t < TKEYS.length; t++) {
+    let any = false
+    ctx.beginPath()
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (cells[r * cols + c] === t) { hex(cellX(c, r), cellY(r)); any = true }
+    if (any) { ctx.fillStyle = ctx.strokeStyle = tColor(t); ctx.fill(); ctx.stroke() }
+  }
+  return ctx
+}
+function makeTexture(w, pxPerHex) {
+  const canvas = document.createElement('canvas'), tw = w.cols * pxPerHex, th = tw / 2
+  const ctx = paintMap(canvas, w, tw, th)
+  // The sliding globe gets the map twice, side by side: one picture, so no join can show as it slides.
+  const twice = document.createElement('canvas')
+  twice.width = tw * 2; twice.height = th
+  const c2 = twice.getContext('2d')
+  c2.drawImage(canvas, 0, 0); c2.drawImage(canvas, tw, 0)
+  // City lights: a small dot in the middle of every built tile, kept apart from the map so only the night side shows them.
+  const lit = document.createElement('canvas')
+  lit.width = tw * 2; lit.height = th
+  const lc = lit.getContext('2d', { willReadFrequently: true })
+  lc.fillStyle = LIGHT
+  for (let copy = 0; copy < 2; copy++) {
+    lc.setTransform(tw / w.W, 0, 0, th / w.H, copy * tw, 0)
+    lc.beginPath()
+    for (const i of w.built.keys()) {
+      const c = i % w.cols, r = (i - c) / w.cols, x = cellX(c, r), y = cellY(r)
+      for (const ox of x < HW ? [0, w.W] : [0]) for (const oy of y < S ? [0, w.H] : [0]) { lc.moveTo(x + ox + S * 0.22, y + oy); lc.arc(x + ox, y + oy, S * 0.22, 0, 7) }
+    }
+    lc.fill()
+  }
+  const la = lc.getImageData(0, 0, tw, th).data, lights = new Uint8Array(tw * th)
+  for (let i = 0; i < lights.length; i++) lights[i] = la[i * 4 + 3]
+  return { w: tw, h: th, data: ctx.getImageData(0, 0, tw, th).data, lights, url: twice.toDataURL(), lightsUrl: lit.toDataURL() }
+}
+
+/* ---------- globes ---------- */
+const DPR = Math.min(2, window.devicePixelRatio || 1)
+const SVGNS = 'http://www.w3.org/2000/svg'
+let globeCount = 0
+class Globe {
+  // light: unit vector towards the star, x right, y down, z towards the viewer
+  constructor(host, size, light) {
+    this.size = size; this.tex = null
+    host.classList.add('globe'); host.style.width = host.style.height = size + 'px'
+    const id = 'gl' + (++globeCount)
+    // 1. plain SVG: the picture slides behind a round window, with shading on top
+    const svg = this.svg = document.createElementNS(SVGNS, 'svg')
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`)
+    svg.innerHTML = `<defs><clipPath id="${id}c"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}"/></clipPath>
+      <radialGradient id="${id}s" cx="${0.5 + light[0] * 0.42}" cy="${0.5 + light[1] * 0.42}" r="0.85">
+      <stop offset=".35" stop-color="#0b0916" stop-opacity="0"/>
+      <stop offset=".8" stop-color="#0b0916" stop-opacity=".6"/><stop offset="1" stop-color="#05020f" stop-opacity=".92"/></radialGradient>
+      <radialGradient id="${id}n" cx="${0.5 + light[0] * 0.42}" cy="${0.5 + light[1] * 0.42}" r="0.85"><stop offset=".78" stop-color="#000"/><stop offset=".92" stop-color="#fff"/></radialGradient>
+      <mask id="${id}m"><circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="url(#${id}n)"/></mask></defs>
+      <g clip-path="url(#${id}c)"><image width="${size * 4}" height="${size}" preserveAspectRatio="none"/>
+      <circle cx="${size / 2}" cy="${size / 2}" r="${size / 2}" fill="url(#${id}s)"/>
+      <g mask="url(#${id}m)"><image width="${size * 4}" height="${size}" preserveAspectRatio="none"/></g></g>`
+    const images = svg.querySelectorAll('image')
+    this.image = images[0]; this.lightsImage = images[1]
+    // 2. a true sphere on a canvas: for every pixel of the disc, which point of the map shows there
+    const N = this.N = Math.round(size * DPR), R = N / 2
+    const canvas = this.canvas = document.createElement('canvas')
+    canvas.width = canvas.height = N
+    this.ctx = canvas.getContext('2d'); this.out = this.ctx.createImageData(N, N)
+    const at = [], lon = [], lat = [], shade = [], alpha = []
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let nx = (x + 0.5 - R) / R, ny = (y + 0.5 - R) / R
+      const d = Math.hypot(nx, ny)
+      if (d * R > R + 0.5) continue
+      if (d > 0.999) { nx *= 0.999 / d; ny *= 0.999 / d }
+      const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))
+      const lit = nx * light[0] + ny * light[1] + nz * light[2]
+      at.push((y * N + x) * 4)
+      lon.push(Math.atan2(nx, nz) / (2 * Math.PI))
+      lat.push(0.5 + Math.asin(ny) / Math.PI)
+      shade.push(Math.round(256 * (0.1 + 0.9 * Math.pow(Math.max(0, (lit + 0.1) / 1.1), 0.8))))
+      alpha.push(Math.round(255 * Math.min(1, Math.max(0, R - d * R + 0.5))))
+    }
+    this.at = Int32Array.from(at); this.lon = Float32Array.from(lon); this.lat = Float32Array.from(lat)
+    this.shade = Uint16Array.from(shade); this.alpha = Uint8Array.from(alpha)
+    host.append(svg, canvas)
+  }
+  setMode(mode) { this.mode = mode; this.svg.style.display = mode === 'slide' ? '' : 'none'; this.canvas.style.display = mode === 'sphere' ? '' : 'none' }
+  setTexture(tex) { this.tex = tex; this.image.setAttribute('href', tex.url); this.lightsImage.setAttribute('href', tex.lightsUrl) }
+  draw(rot) {
+    const tex = this.tex
+    if (!tex) return
+    rot -= Math.floor(rot)
+    if (this.mode === 'slide') {
+      this.image.setAttribute('x', (rot - 1) * this.size * 2); this.lightsImage.setAttribute('x', (rot - 1) * this.size * 2)
+      return
+    }
+    const { at, lon, lat, shade, alpha } = this, o = this.out.data, src = tex.data, lights = tex.lights, tw = tex.w, th = tex.h, base = 1.25 - rot
+    for (let k = 0; k < at.length; k++) {
+      let f = lon[k] + base; f -= Math.floor(f)
+      const t = Math.min(th - 1, lat[k] * th | 0) * tw + (f * tw | 0), s = t * 4, p = at[k], sh = shade[k]
+      let r = src[s] * sh >> 8, g = src[s + 1] * sh >> 8, b = src[s + 2] * sh >> 8
+      if (sh < 50 && lights[t]) {
+        // past the terminator, what's built there lights up
+        const a = lights[t] / 255 * Math.min(1, (50 - sh) / 16)
+        r += (LIGHT_RGB[0] - r) * a; g += (LIGHT_RGB[1] - g) * a; b += (LIGHT_RGB[2] - b) * a
+      }
+      o[p] = r; o[p + 1] = g; o[p + 2] = b; o[p + 3] = alpha[k]
+    }
+    this.ctx.putImageData(this.out, 0, 0)
+  }
+}
+
+/* ---------- state and elements ---------- */
+const $ = id => document.getElementById(id)
+const state = { type: 'terrestrial', seed: 'O8-4217', cols: 96, clump: 3, draw: 'merged', globe: 'sphere', detail: 'auto', art: 'chunky', loopNS: true, spin: true, drift: false }
+const cam = { x: 0, y: 0, z: 2.6 }
+let world, mapDirty = true, globesDirty = true, rot = 0
+const mapEl = $('map'), worldEl = $('world'), copiesEl = $('copies'), hoverEl = $('hover')
+const bigGlobe = new Globe($('bigglobe'), 220, norm([-0.8, -0.3, 0.38]))
+function norm(v) { const l = Math.hypot(...v); return v.map(x => x / l) }
+
+function segmented(el, options, get, set) {
+  for (const [value, label] of options) {
+    const b = document.createElement('button')
+    b.textContent = label; b.dataset.value = value
+    b.onclick = () => { set(value); sync() }
+    el.append(b)
+  }
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === get())))
+  sync()
+  return sync
+}
+const syncTabs = segmented($('tabs'), TYPES, () => state.type, selectType)
+segmented($('drawmode'), [['hex', 'Each hex'], ['terrain', 'One path per terrain'], ['merged', 'Merged regions'], ['bitmap', 'Bitmap']],
+  () => state.draw, v => { state.draw = v; buildTile() })
+segmented($('detail'), [['auto', 'By zoom'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], () => state.detail, v => { state.detail = v; mapDirty = true })
+segmented($('artstyle'), [['chunky', 'Chunky (trial)'], ['flat', 'Flat']], () => state.art, v => { state.art = v; buildPalette(); buildBuilt() })
+segmented($('globemode'), [['sphere', 'True sphere'], ['slide', 'Sliding image']], () => state.globe, v => { state.globe = v; applyGlobeMode() })
+
+/* ---------- the system view ---------- */
+// Hot worlds near the star, cold ones far out. [type, diameter, seconds per turn]
+const SYSTEM = [['lava', 36, 50], ['volcanic', 42, 70], ['rocky', 28, 90], ['desert', 40, 60], ['terrestrial', 48, 55], ['oceanic', 52, 65],
+  ['swamp', 44, 80], ['ferrous', 32, 75], ['gaseous', 84, 35], ['ice', 36, 85], ['asteroid', 18, 30]]
+const sysLight = norm([-0.9, -0.08, 0.3])
+const sysSlots = SYSTEM.map(([type, size, period], i) => {
+  const x = 96 + i * 82 + (i > 8 ? 26 : i === 8 ? 12 : 0), y = 108 + Math.sin(i * 2.4) * 34
+  const slot = document.createElement('button'), label = document.createElement('div')
+  slot.className = 'slot'; slot.style.left = x + 'px'; slot.style.top = y + 'px'
+  slot.setAttribute('aria-label', TYPES.find(t => t[0] === type)[1])
+  slot.onclick = () => selectType(type)
+  label.className = 'slotlabel'; label.style.left = x + 'px'; label.style.top = (y + size / 2 + 8) + 'px'
+  label.textContent = TYPES.find(t => t[0] === type)[1]
+  $('sys').append(slot, label)
+  return { type, x, y, period, slot, label, phase: i * 0.37, globe: new Globe(slot, size, sysLight) }
+})
+$('sysbg').innerHTML = `<defs><radialGradient id="star"><stop offset="0" stop-color="#fff8e0"/><stop offset=".35" stop-color="#ffe9a8"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>
+  ${sysSlots.map(s => `<circle cx="-60" cy="115" r="${r1(Math.hypot(s.x + 60, s.y - 115))}" fill="none" stroke="#4a3f75" stroke-opacity=".55"/>`).join('')}
+  <circle cx="-60" cy="115" r="150" fill="url(#star)"/>`
+function rebuildSystem() {
+  for (const s of sysSlots) s.globe.setTexture(makeTexture(generate(s.type, state.seed, s.type === 'asteroid' ? 32 : 64, state.clump), 4))
+  globesDirty = true
+}
+function applyGlobeMode() {
+  bigGlobe.setMode(state.globe); sysSlots.forEach(s => s.globe.setMode(state.globe)); globesDirty = true
+}
+
+/* ---------- building the map's drawing ---------- */
+function rebuild(recentre) {
+  world = generate(state.type, state.seed, state.cols, state.clump)
+  const { W, H, cols } = world
+  world.traced = traceRegions(world)
+  // the detail layer: each terrain's regions again, filled with that terrain's marks at the level in use
+  $('detailDefs').innerHTML = world.traced.paths.map(([t]) => [2, 3, 4].map(lv => DETAIL.pattern(TKEYS[t], lv)).join('')).join('')
+  $('tileDetail').innerHTML = world.traced.paths.map(([t, d]) => `<path d="${d}" data-key="${TKEYS[t]}"/>`).join('')
+  shownDetail = 0
+  buildTile(); buildBuilt(); retexture()
+  if (recentre) {
+    const hub = world.built.keys().next().value
+    if (hub !== undefined) { const c = hub % cols, r = (hub - c) / cols; cam.x = cellX(c, r); cam.y = cellY(r) } else { cam.x = W / 2; cam.y = H / 2 }
+    hoverEl.setAttribute('visibility', 'hidden')
+  }
+  // legend: what this world is made of
+  const count = new Map()
+  for (const t of world.cells) count.set(t, (count.get(t) || 0) + 1)
+  $('legend').innerHTML = [...count].sort((a, b) => b[1] - a[1])
+    .map(([t, k]) => `<span><i style="background:${tColor(t)}"></i>${tName(t)} ${Math.round(100 * k / world.cells.length)}%</span>`).join('')
+  mapDirty = true
+}
+function retexture() { bigGlobe.setTexture(makeTexture(world, 8)); globesDirty = true }
+function buildTile() {
+  const { cols, rows, cells, W, H } = world, t0 = performance.now()
+  let html = '', shapes = 0, points = 0
+  if (state.draw === 'hex') {
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const col = tColor(cells[r * cols + c])
+      html += `<polygon points="${hexPoints(cellX(c, r), cellY(r))}" fill="${col}" stroke="${col}"/>`
+    }
+    shapes = cells.length; points = shapes * 6
+  } else if (state.draw === 'terrain') {
+    const d = TKEYS.map(() => '')
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) d[cells[r * cols + c]] += 'M' + hexPoints(cellX(c, r), cellY(r)) + 'Z'
+    d.forEach((path, t) => { if (path) { html += `<path d="${path}" fill="${tColor(t)}" stroke="${tColor(t)}"/>`; shapes++ } })
+    points = cells.length * 6
+  } else if (state.draw === 'merged') {
+    const traced = world.traced
+    for (const [t, path] of traced.paths) { html += `<path d="${path}" fill="${tColor(t)}" stroke="${tColor(t)}"/>`; shapes++ }
+    points = traced.points
+  } else {
+    const k = Math.min(2, 4096 / W), canvas = document.createElement('canvas')
+    paintMap(canvas, world, Math.round(W * k), Math.round(H * k))
+    html = `<image href="${canvas.toDataURL()}" width="${W}" height="${H}" preserveAspectRatio="none"/>`
+    shapes = 1
+  }
+  $('tileMap').innerHTML = html
+  const ms = performance.now() - t0
+  $('st-els').textContent = shapes.toLocaleString() + (state.draw === 'bitmap' ? ' picture' : '')
+  $('st-pts').textContent = state.draw === 'bitmap' ? 'none' : points.toLocaleString()
+  $('st-kb').textContent = Math.round(html.length / 1024).toLocaleString() + ' KB'
+  $('st-ms').textContent = ms.toFixed(0) + ' ms'
+  mapDirty = true
+}
+function buildBuilt() {
+  const { cols } = world
+  let html = ''
+  // Top row first, so a building's top can stand over the tile above it; and every tile's dark wash
+  // before any building, so no wash is drawn across a roof.
+  const order = [...world.built].sort((a, b) => a[0] - b[0])
+  let art = ''
+  for (const [i, kind] of order) {
+    const c = i % cols, r = (i - c) / cols, x = cellX(c, r), y = cellY(r)
+    html += `<polygon points="${hexPoints(x, y)}" fill="#1b1531" fill-opacity="${isChunky(kind) ? 0.18 : 0.5}" stroke="none"/>`
+    art += artOn(x, y, kind)
+  }
+  html += art
+  $('tileBuilt').innerHTML = html
+  mapDirty = true
+}
+
+/* ---------- the camera ---------- */
+// Detail follows zoom: by how many pixels wide a hex is on screen.
+let shownDetail = 0
+function detailLevel() {
+  if (state.detail !== 'auto') return +state.detail
+  const px = HW * cam.z
+  return px < 22 ? 1 : px < 40 ? 2 : px < 64 ? 3 : 4
+}
+function applyDetail() {
+  const lv = detailLevel()
+  $('st-detail').textContent = lv + (state.detail === 'auto' ? ' (by zoom)' : ' (pinned)')
+  if (lv === shownDetail) return
+  shownDetail = lv
+  const layer = $('tileDetail')
+  layer.style.display = lv > 1 ? '' : 'none'
+  if (lv > 1) for (const path of layer.children) path.setAttribute('fill', `url(#d-${path.dataset.key}-${lv})`)
+}
+function renderMap() {
+  const vw = mapEl.clientWidth, vh = mapEl.clientHeight, { W, H } = world
+  cam.z = Math.max(cam.z, minZoom())
+  applyDetail()
+  const z = cam.z
+  if (!state.loopNS) {
+    const lo = -S + vh / 2 / z, hi = H - RH + S - vh / 2 / z
+    cam.y = lo > hi ? (H - RH) / 2 : Math.min(hi, Math.max(lo, cam.y))
+  }
+  const left = cam.x - vw / 2 / z, top = cam.y - vh / 2 / z
+  const i0 = Math.floor((left - HW) / W), i1 = Math.floor((left + vw / z + HW) / W)
+  const j0 = state.loopNS ? Math.floor((top - S) / H) : 0, j1 = state.loopNS ? Math.floor((top + vh / z + S) / H) : 0
+  const need = (i1 - i0 + 1) * (j1 - j0 + 1)
+  while (copiesEl.childElementCount < need) { const u = document.createElementNS(SVGNS, 'use'); u.setAttribute('href', '#tile'); copiesEl.append(u) }
+  while (copiesEl.childElementCount > need) copiesEl.lastChild.remove()
+  let k = 0
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) copiesEl.children[k++].setAttribute('transform', `translate(${i * W} ${j * H})`)
+  worldEl.setAttribute('transform', `translate(${vw / 2 - cam.x * z} ${vh / 2 - cam.y * z}) scale(${z})`)
+  // each region's own-color edge stays about two pixels wide on screen: it hides the hairline where copies of the map meet
+  $('tileMap').setAttribute('stroke-width', Math.max(0.6, 2 / z))
+  $('st-copies').textContent = need
+}
+// The tile under a point of the (endless) map: its real cell, and where that copy of it is drawn.
+function cellAt(px, py) {
+  const r0 = Math.round(py / RH)
+  let best = null
+  for (let r = r0 - 1; r <= r0 + 1; r++) {
+    const c = Math.round(px / HW - 0.5 * (r & 1)), d = Math.hypot(px - cellX(c, r), py - cellY(r))
+    if (!best || d < best.d) best = { c, r, d }
+  }
+  const { cols, rows } = world
+  if (!state.loopNS && (best.r < 0 || best.r >= rows)) return null
+  const c = ((best.c % cols) + cols) % cols, r = ((best.r % rows) + rows) % rows
+  return { i: r * cols + c, c, r, x: cellX(best.c, best.r), y: cellY(best.r) }
+}
+function pointerCell(ev) {
+  const box = mapEl.getBoundingClientRect()
+  return cellAt(cam.x + (ev.clientX - box.left - box.width / 2) / cam.z, cam.y + (ev.clientY - box.top - box.height / 2) / cam.z)
+}
+function describe(cell) {
+  if (!cell) return ' '
+  const b = world.built.get(cell.i)
+  return `Tile ${cell.c}, ${cell.r} · ${tName(world.cells[cell.i])}${b ? ' · your ' + BUILDING[b].name : ''}`
+}
+let drag = null
+mapEl.addEventListener('pointerdown', ev => {
+  mapEl.setPointerCapture(ev.pointerId); mapEl.classList.add('dragging')
+  drag = { x: ev.clientX, y: ev.clientY, moved: 0 }
+})
+mapEl.addEventListener('pointermove', ev => {
+  if (drag) {
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y
+    drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = ev.clientX; drag.y = ev.clientY
+    cam.x -= dx / cam.z; cam.y -= dy / cam.z; mapDirty = true
+  }
+  const cell = pointerCell(ev)
+  if (cell) { hoverEl.setAttribute('points', hexPoints(cell.x, cell.y)); hoverEl.setAttribute('visibility', 'visible') } else hoverEl.setAttribute('visibility', 'hidden')
+  $('info').textContent = describe(cell)
+})
+mapEl.addEventListener('pointerup', ev => {
+  const wasDrag = drag && drag.moved > 5
+  drag = null; mapEl.classList.remove('dragging')
+  if (wasDrag) return
+  const cell = pointerCell(ev)
+  if (!cell) return
+  if (state.tool === 'clear') world.built.delete(cell.i)
+  else if (tNoBuild(world.cells[cell.i])) { $('info').textContent = `Can't build on ${tName(world.cells[cell.i]).toLowerCase()}`; return }
+  else {
+    if (BUILDING[state.tool].one) for (const [i, kind] of world.built) if (kind === state.tool) world.built.delete(i)
+    world.built.set(cell.i, state.tool)
+  }
+  buildBuilt(); retexture(); $('info').textContent = describe(cell)
+})
+mapEl.addEventListener('pointercancel', () => { drag = null; mapEl.classList.remove('dragging') })
+mapEl.addEventListener('pointerleave', () => { if (!drag) hoverEl.setAttribute('visibility', 'hidden') })
+// Zoomed all the way out, the whole map just fits; what's left over at the edges is the repeat.
+function minZoom() { return Math.min(mapEl.clientWidth / world.W, mapEl.clientHeight / world.H) }
+function zoomBy(factor, sx, sy) {
+  const vw = mapEl.clientWidth, vh = mapEl.clientHeight, z = Math.max(minZoom(), Math.min(8, cam.z * factor))
+  sx ??= vw / 2; sy ??= vh / 2
+  // keep the point under the pointer where it is
+  cam.x += (sx - vw / 2) * (1 / cam.z - 1 / z); cam.y += (sy - vh / 2) * (1 / cam.z - 1 / z); cam.z = z; mapDirty = true
+}
+mapEl.addEventListener('wheel', ev => {
+  ev.preventDefault()
+  const box = mapEl.getBoundingClientRect()
+  zoomBy(Math.exp(-ev.deltaY * 0.0015), ev.clientX - box.left, ev.clientY - box.top)
+}, { passive: false })
+mapEl.addEventListener('keydown', ev => {
+  const step = 40 / cam.z, move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key]
+  if (move) { cam.x += move[0]; cam.y += move[1]; mapDirty = true; ev.preventDefault() }
+  else if (ev.key === '+' || ev.key === '=') zoomBy(1.25)
+  else if (ev.key === '-') zoomBy(0.8)
+})
+$('zin').onclick = () => zoomBy(1.3)
+$('zout').onclick = () => zoomBy(1 / 1.3)
+new ResizeObserver(() => { mapDirty = true }).observe(mapEl)
+
+/* ---------- controls ---------- */
+// The palette: every building as a picture on its tile, grouped as the tech tree groups them.
+function buildPalette() {
+  const el = $('tools'), hex = hexPoints(0, 0)
+  el.textContent = ''
+  const add = (group, key, name, inner) => {
+    const b = document.createElement('button')
+    b.dataset.value = key; b.title = name
+    b.innerHTML = `<svg viewBox="-10 -10.6 20 21.2" width="46" height="49" style="overflow:visible" stroke="#1b1531" stroke-width=".3" stroke-linejoin="round"><polygon points="${hex}" fill="#302651" stroke="#5a4c8c" stroke-width=".7"/>${inner}</svg><span>${name}</span>`
+    b.onclick = () => { state.tool = key; sync() }
+    group.append(b)
+  }
+  const sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === state.tool)))
+  let group, last
+  for (const b of buildingsFor(state.type)) {
+    if (b.group !== last) {
+      group = document.createElement('div'); group.className = 'palgroup'; group.setAttribute('role', 'group'); group.setAttribute('aria-label', b.group)
+      const h = document.createElement('h3'); h.textContent = b.group === 'Planned' ? 'Planned and ideas' : b.group
+      const wrap = document.createElement('div'); wrap.append(h, group); el.append(wrap); last = b.group
+    }
+    add(group, b.key, b.name, artOn(0, 0, b.key))
+  }
+  add(group, 'clear', 'Clear a tile', '<path d="M-3.5,-3.5L3.5,3.5M3.5,-3.5L-3.5,3.5" stroke="#bdb5d4" stroke-width="1.4" stroke-linecap="round" fill="none"/>')
+  sync()
+}
+function selectType(type) {
+  // an asteroid is a small world; give it a small map, and give a planet its size back
+  if (type === 'asteroid' && state.type !== 'asteroid') { state.planetCols = state.cols; state.cols = 32 }
+  else if (type !== 'asteroid' && state.type === 'asteroid') state.cols = state.planetCols || 96
+  $('size').value = state.cols
+  state.type = type
+  syncTabs()
+  state.tool = type === 'asteroid' ? 'port' : 'yards'
+  buildPalette()
+  sysSlots.forEach(s => { s.slot.setAttribute('aria-pressed', String(s.type === type)); s.label.classList.toggle('on', s.type === type) })
+  rebuild(true)
+}
+$('seed').value = state.seed
+$('seed').addEventListener('change', ev => { state.seed = ev.target.value.trim() || 'O8'; ev.target.value = state.seed; rebuild(true); rebuildSystem() })
+$('reseed').onclick = () => { state.seed = 'O8-' + String(Math.floor(Math.random() * 9000) + 1000); $('seed').value = state.seed; rebuild(true); rebuildSystem() }
+$('size').onchange = ev => { state.cols = +ev.target.value; rebuild(true) }
+$('clump').oninput = ev => { state.clump = +ev.target.value; rebuild(false); rebuildSystem() }
+$('loopns').onchange = ev => { state.loopNS = ev.target.checked; mapDirty = true }
+$('spin').onchange = ev => { state.spin = ev.target.checked }
+$('drift').onchange = ev => { state.drift = ev.target.checked }
+
+/* ---------- the loop ---------- */
+let last = performance.now(), frames = [], shown = 0
+function frame(now) {
+  const dt = Math.min(250, now - last); last = now
+  frames.push(dt); if (frames.length > 45) frames.shift()
+  if (state.drift && !drag) { cam.x += dt * 0.05 / cam.z; cam.y += dt * 0.012 / cam.z; mapDirty = true }
+  if (mapDirty) { renderMap(); mapDirty = false }
+  if (state.spin) rot += dt / 1000
+  if (state.spin || globesDirty) {
+    bigGlobe.draw(rot / 45)
+    for (const s of sysSlots) s.globe.draw(rot / s.period + s.phase)
+    globesDirty = false
+  }
+  if (now - shown > 500) {
+    const avg = frames.reduce((a, b) => a + b, 0) / frames.length
+    $('st-frame').textContent = `${avg.toFixed(1)} ms · ${Math.round(1000 / avg)} fps`
+    shown = now
+  }
+  requestAnimationFrame(frame)
+}
+applyGlobeMode()
+rebuildSystem()
+selectType(state.type)
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

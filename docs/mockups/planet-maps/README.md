@@ -1,0 +1,82 @@
+# Planet maps: a demo (2026-12-17)
+
+An idea Koda wants to come back to: every planet and asteroid has its own hex map, grown from a seed,
+and players build by placing buildings on it. Today a planet has a class, a size and a place; a lava
+world is like any other lava world. A map would make each one its own, and give its owner somewhere
+to build and show off.
+
+Nothing here is wired to the game. It is one page, [`index.html`](index.html), with no build step.
+
+## Seeing it
+
+Open `index.html` in a browser, or serve the folder:
+
+```sh
+cd docs/mockups/planet-maps && python3 -m http.server 8777 --bind 127.0.0.1
+```
+
+## What the page shows
+
+- **A map per world type.** Tabs for the ten planet classes and an asteroid. The same seed always
+  makes the same map. Land, water, ice and the rest clump into regions; a slider sets how strongly.
+- **A world you can go around.** Drag, scroll to zoom, arrow keys. The map loops east–west and, with
+  a checkbox, north–south too.
+- **Building by placing.** A palette of the tech tree's buildings, its planned branches and the
+  planet's defenses. Pick one and click a tile. In two art styles: flat, and a chunky three-quarter
+  style tried on eight buildings.
+- **Four levels of terrain detail** that follow zoom: flat color, then three steps of marks (waves,
+  trees, dunes, peaks, craters). A control pins a level.
+- **The planet from orbit**, and a system of eleven planets, each wearing its own map and turning.
+  Buildings show as small lights on the night side.
+- **Four ways to draw the map**, with live counts, to compare what each costs.
+
+## What we learned
+
+**Drawing the map.** At 96 × 48 tiles:
+
+| How it's drawn             | SVG shapes | Points | Markup   |
+| -------------------------- | ---------- | ------ | -------- |
+| One shape per hex          | 4,608      | 27,648 | 504 KB   |
+| One path per terrain       | 11         | 27,648 | 279 KB   |
+| Merged regions             | 11         | 6,584  | 65 KB    |
+| One picture (bitmap)       | 1          | none   | 1,814 KB |
+
+Merging each terrain's regions into one outline looks the same as drawing every hex and is about ten
+shapes. That is the way to draw it in an SVG client. In headless Chrome on Koda's machine every way
+held 60 fps, so the difference will show on slower machines and phones, which were not measured.
+
+**Terrain detail costs almost nothing.** The marks are not drawn per tile. Each terrain at each
+level is one repeating fill (a block of 4 × 4 hexes) laid over that terrain's merged regions, so the
+map stays about ten shapes at any level. A higher level keeps the lower one's marks and adds more.
+
+**The planet's skin.** In the system view a planet is 20 to 80 pixels across, so a hex is about a
+pixel. The map is painted once into a small picture and reused. Two ways to put it on the disc:
+
+- _Sliding picture_: plain SVG. The picture slides behind a round window, with shading on top.
+- _True sphere_: a lookup table and a copy loop on a small canvas. For each pixel of the disc, which
+  point of the map shows there and how brightly it is lit, worked out once; each redraw copies pixels.
+  About 0.1 ms for a 40-pixel planet and 3 ms for a 220-pixel one, at twice pixel density.
+
+**32 × 16 is enough** for a planet to look like its own place from orbit.
+
+## Open questions
+
+- **A ball or a doughnut?** Looping north–south as well as east–west makes the world a doughnut:
+  going over the north pole brings you up from the south. Stopping at the poles is the honest globe.
+- **Does terrain matter for building?** In the demo any dry tile takes any building. Should a Port
+  touch water, a Mine an ore vein?
+- **Star and distance.** A planet's star, and how far it orbits, should shape its map (ice caps,
+  water, lava), and the classes themselves should sit in sensible places: earth-like worlds in the
+  habitable zone, ice far out. Nobody has checked what the contracts place where.
+- **Night lights** need another pass: at system-view size a dot is under a pixel.
+- **One of each, or many?** The demo keeps the chain's buildings to one each and lets defenses and
+  habitats repeat. Habitat is new, not from the tech tree.
+- **Art style.** The chunky style is a trial: eight buildings, tidier and more symmetrical than the
+  reference Koda showed. The other twelve are still flat.
+- **Where the map lives.** A seed is enough to redraw the map anywhere. What a player has built, and
+  on which tile, would have to be stored.
+
+## What came of it
+
+The first piece is being tried in the game on branch `planet-maps-demo`: a 32 × 16 map from each
+planet's id, as the planet's skin in the star map. See that branch's notes in `docs/review.md`.
