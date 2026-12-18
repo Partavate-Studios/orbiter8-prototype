@@ -152,8 +152,11 @@
         <ellipse cx="5" cy="-6" rx="2.5" ry="1.4" />
       </g>
     </g>
-    <!-- High graphics: light and shadow over the surface, turning with the light -->
-    <circle v-if="graphicsQuality > 2" cx="0" cy="0" r="10" fill="url(#planetShade)" />
+    <!-- Light and shadow, turning with the light (the sprite keeps -x toward the star). Over a painted
+         face always: the face covers the class gradient, which is where the shadow used to come from.
+         Over the class's marks, on high graphics only. -->
+    <circle v-if="texture" cx="0" cy="0" r="10" fill="url(#planetNight)" />
+    <circle v-else-if="graphicsQuality > 2" cx="0" cy="0" r="10" fill="url(#planetShade)" />
 
     <!-- What's settled (libs/station-art.js): the Citadel's gun on the limb, the Colony's lights on the
          night side (the sprite keeps -x toward the star). In the art's frame, where the planet's radius is 40. -->

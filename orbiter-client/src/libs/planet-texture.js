@@ -14,10 +14,10 @@ export const PLANET_CLOUDS = params?.get('clouds') !== 'off'
 
 /** Hexes around the equator: 32 by 16 is plenty for a planet to look like its own place. */
 const COLS = 32
-/** Pixels per hex, across: the flat map is 384 by 192. */
-const PX = 12
+/** Pixels per hex, across: the flat map is 512 by 256. */
+const PX = 16
 /** The planet's face, in pixels across: enough for the selection card and a close zoom. */
-const FACE = 192
+const FACE = 384
 // Worlds with weather: Terrestrial, Oceanic, Ice, Swamp.
 const CLOUDY = [0, 2, 4, 9]
 
@@ -141,7 +141,7 @@ function paintFace(flat, seed) {
       const v = 0.5 + Math.asin(ny) / Math.PI
       const from = (Math.min(flat.height - 1, Math.floor(v * flat.height)) * flat.width + Math.floor(u * flat.width)) * 4
       const to = (y * FACE + x) * 4
-      const light = 0.62 + 0.38 * Math.pow(nz, 0.55)
+      const light = 0.74 + 0.26 * Math.pow(nz, 0.55)
       out.data[to] = source[from] * light
       out.data[to + 1] = source[from + 1] * light
       out.data[to + 2] = source[from + 2] * light

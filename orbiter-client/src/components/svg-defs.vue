@@ -123,6 +123,16 @@
         <stop offset="100%" stop-color="#160631" stop-opacity="0.7" />
       </radialGradient>
 
+      <!-- Over a planet's painted face (libs/planet-texture.js), which hides the class gradient's own
+           lit side: full color toward the star, a real night side away from it (the demo's globe,
+           docs/mockups/planet-maps). -->
+      <radialGradient id="planetNight" cx="12%" cy="50%" r="85%">
+        <stop offset="25%" stop-color="#0b0916" stop-opacity="0" />
+        <stop offset="50%" stop-color="#0b0916" stop-opacity="0.32" />
+        <stop offset="68%" stop-color="#07040f" stop-opacity="0.86" />
+        <stop offset="86%" stop-color="#05020f" stop-opacity="0.95" />
+      </radialGradient>
+
       <!-- Black holes: Koda's portal art (star-map/sprites/portal.svg.vue) -->
       <radialGradient id="portalGradient">
         <stop offset="0%" stop-color="#c3b3da" stop-opacity="1" />

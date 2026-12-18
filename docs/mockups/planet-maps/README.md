@@ -85,7 +85,9 @@ The first piece, tried in the real client (2026-12-17). Not merged; Koda decides
 - **Painted once.** A planet doesn't turn (Koda: the old marks never scrolled either), so
   `orbiter-client/src/libs/planet-texture.js` paints its face once and keeps it: the map bent onto a
   sphere, clouds on worlds with weather, and a darkening toward the limb. The sprite shows that one
-  picture, held upright. On high graphics the sprite's own light and shadow goes over it, as before.
+  picture, held upright. Over it goes one gradient that turns with the star: full color on the day side, a real night side
+  away from it, like the demo's globe (the painted face hides the class gradient, where the shadow
+  used to come from).
   The selection card's planet gets it too.
 - **The colony menu** shows its planet's map, laid flat and faint, behind the heading.
 - **Not done:** asteroids and moons keep their old look; the story's planets and the tech tree
