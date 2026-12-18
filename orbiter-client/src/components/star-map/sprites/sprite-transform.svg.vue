@@ -10,7 +10,7 @@
         <!-- Only a few pixels across: a plain dot looks the same and costs far less to draw. -->
         <circle v-if="isTiny" cx="0" cy="0" :r="dotRadius" :fill="dotColor" />
         <template v-else>
-          <planet v-if="type === 'planet'" :sprite="sprite" :radius-px="trueRadiusPx * zoomedOutBoost" />
+          <planet v-if="type === 'planet'" :sprite="sprite" />
           <moon v-if="type === 'moon'" />
           <station v-if="type === 'station'" :station="sprite.object" />
           <station v-if="type === 'shell'" />

@@ -82,22 +82,28 @@ The first piece, tried in the real client (2026-12-17). Not merged; Koda decides
 
 - **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a 32 × 16 map from the planet's
   id and class: one seed, so nothing is stored and the same planet always looks the same.
-  `orbiter-client/src/libs/planet-texture.js` paints it once into a small picture (384 × 192) and
-  keeps it. The planet sprite slides that picture behind its disc as the planet turns (the plain SVG
-  way, above), under the same light and shadow as before. The selection card's planet gets it too.
-- **The colony menu** shows its planet's map, faint, behind the heading.
+- **Painted once.** A planet doesn't turn (Koda: the old marks never scrolled either), so
+  `orbiter-client/src/libs/planet-texture.js` paints its face once and keeps it: the map bent onto a
+  sphere, clouds on worlds with weather, and a darkening toward the limb. The sprite shows that one
+  picture, held upright. On high graphics the sprite's own light and shadow goes over it, as before.
+  The selection card's planet gets it too.
+- **The colony menu** shows its planet's map, laid flat and faint, behind the heading.
 - **Not done:** asteroids and moons keep their old look; the story's planets and the tech tree
   pictures still use the class's fixed marks; nothing is built on the map.
-- **Switches, in the address:** `?maps=off` draws planets as before, to compare; `?clouds=on` adds
-  thin cloud streaks over worlds with weather. Low graphics keeps the plain planets.
+- **Switches, in the address:** `?maps=off` draws planets as before, to compare; `?clouds=off` leaves
+  the clouds out. Low graphics keeps the plain planets.
 
-What it costs, from 5-second idle traces in headless Chrome on Koda's machine (dev build, Sol):
+What it costs, from 5-second idle traces in headless Chrome on Koda's machine (dev build, a system
+of five planets, all built up):
 
 | View                   | Raster, maps off | Raster, maps on | Script, off → on |
 | ---------------------- | ---------------- | --------------- | ---------------- |
-| Whole system in view   | 549 ms           | 582 ms          | 1,118 → 1,101 ms |
-| Zoomed in on Earth     | 504 ms           | 544 ms          | 810 → 847 ms     |
+| Whole system in view   | 206 ms           | 190 ms          | 836 → 846 ms     |
+| Zoomed in on a planet  | 384 ms           | 432 ms          | 713 → 645 ms     |
 
-About 6 to 8% more raster time, which is close to the run-to-run difference between traces. The map
-is moved one screen pixel at a time, so a small planet is redrawn about once a second; moving it
-every frame cost about three times as much. Slower machines and phones were not measured.
+No difference that stands out from the run-to-run spread: there is nothing to do per frame. The
+one-time cost is painting a planet's pictures the first time it is seen. Slower machines and phones
+were not measured.
+
+A first version slid the flat map behind the disc so the planet turned. It cost 6 to 8% more raster
+time moved a screen pixel at a time, and about three times that moved every frame.
