@@ -94,10 +94,10 @@ The first piece, tried in the real client (2026-12-17). Not merged; Koda decides
   | 1–3   | 32 × 16   | 512     | Pluto, Mercury          |
   | 4–8   | 64 × 32   | 2,048   | Mars                    |
   | 9–16  | 128 × 64  | 8,192   | Venus, Earth            |
-  | 17–40 | 256 × 128 | 32,768  | Saturn, Uranus, Neptune |
-  | 41–63 | 512 × 256 | 131,072 | Jupiter                 |
+  | 17–63 | 256 × 128 | 32,768  | Jupiter, Saturn, Uranus, Neptune |
 
-  Only gas giants are bigger than 16, so the two largest maps are only ever gas giants.
+  Only gas giants are bigger than 16, so the largest map is only ever a gas giant's. 512 × 256 was
+  tried for the biggest (41–63): it looked great, but Koda found it too huge a map.
 - **Painted once.** A planet doesn't turn (Koda: the old marks never scrolled either), so
   `orbiter-client/src/libs/planet-texture.js` paints its face once and keeps it: the map bent onto a
   sphere, clouds on worlds with weather, and a darkening toward the limb. The sprite shows that one
@@ -121,8 +121,8 @@ of five planets, all built up):
 
 No difference that stands out from the run-to-run spread: there is nothing to do per frame. The
 one-time cost is painting a planet's face the first time it is seen (`?maptime` logs it), in the
-same setup: 17 to 31 ms for maps up to 128 × 64, about 40 ms at 256 × 128, 115 ms for Jupiter's
-512 × 256. (The face reads the map's cells directly; drawing 8,192 hexes first took 140 to 200 ms.)
+same setup: 17 to 31 ms for maps up to 128 × 64, about 40 ms at 256 × 128 (115 ms at
+512 × 256, which `?tiles=512` still shows). (The face reads the map's cells directly; drawing 8,192 hexes first took 140 to 200 ms.)
 The table above was measured at 32 × 16. Slower machines and phones
 were not measured.
 

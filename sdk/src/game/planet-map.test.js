@@ -45,8 +45,8 @@ describe('planetMap', () => {
     expect(seam).toBeLessThan(middle * 1.6 + 10)
   })
 
-  it('gives bigger planets bigger maps: Pluto 32 across, Earth 128, Jupiter 512', () => {
-    expect([1, 3, 6, 12, 24, 36, 54].map(mapColumns)).toEqual([32, 32, 64, 128, 256, 256, 512])
+  it('gives bigger planets bigger maps: Pluto 32 across, Earth 128, gas giants 256', () => {
+    expect([1, 3, 6, 12, 24, 36, 54].map(mapColumns)).toEqual([32, 32, 64, 128, 256, 256, 256])
   })
 
   it('finds neighbors across the edges', () => {

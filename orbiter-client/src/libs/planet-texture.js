@@ -15,7 +15,7 @@ export const PLANET_MAPS = params?.get('maps') !== 'off'
 export const PLANET_CLOUDS = params?.get('clouds') !== 'off'
 
 // Hexes around the equator: by the planet's size (the SDK's mapColumns), 32 for the smallest worlds to
-// 512 for the biggest gas giants. `?tiles=128` (or 32, 64, 256, 512) in the address gives every planet
+// 256 for gas giants. `?tiles=128` (or 32, 64, 256, 512) in the address gives every planet
 // that size instead, for comparing.
 const TILES = [32, 64, 128, 256, 512].find((size) => size === Number(params?.get('tiles')))
 /** The flat map (the menu's backdrop), in pixels across, whatever the map's size. */

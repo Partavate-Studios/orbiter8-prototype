@@ -10,14 +10,14 @@
  * How many hexes go around a planet's equator, by its size (contracts' SystemGen: 1–16, gas giants
  * 16–63; Sol: Pluto 1, Mercury 3, Mars 6, Earth 12, Uranus 24, Saturn 36, Jupiter 54). The map is
  * half as many rows. Each step up is four times the tiles, about what twice the size is in surface.
+ * Every gas giant gets the biggest, 256 by 128: Koda found 512 by 256 too huge a map.
  * (A trial, 2026-12-18: the steps are a guess for Koda to tune.)
  */
 export function mapColumns(size) {
   if (size <= 3) return 32
   if (size <= 8) return 64
   if (size <= 16) return 128
-  if (size <= 40) return 256
-  return 512
+  return 256
 }
 
 /** Every terrain: its key, display name, color, and whether it's liquid (nothing stands on it). */
