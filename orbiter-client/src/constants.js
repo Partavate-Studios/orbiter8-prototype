@@ -28,10 +28,15 @@ export const CAMERA = {
    * neighborSwitchScale; components/star-map/galaxy-map.vue).
    */
   NEIGHBOR_SWITCH_SHARE: 0.42,
-  /** Most zoomed in the camera goes. */
-  MIN_SCALE: 0.001,
-  /** Below this the camera snaps to MIN_SCALE. */
-  MIN_SCALE_SNAP: 0.0015,
+  /**
+   * Most zoomed in the camera goes: until the planet, asteroid or star being looked at (the selection,
+   * or the body it orbits) spans this share of the screen's shorter side (ui store closestScale).
+   * Any closer and one body filled the screen and drew slowly; an asteroid's station is about a
+   * third of its rock, so it stays well inside.
+   */
+  CLOSEST_FILL: 0.7,
+  /** Most zoomed in with nothing like that selected: about where the biggest asteroid fits a desktop screen. */
+  CLOSEST_FREE_SCALE: 0.006,
   /** How far (world units) the camera can pan from the star. */
   MAX_PAN: 5200,
   /** Easing toward a newly selected sprite. */

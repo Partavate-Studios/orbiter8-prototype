@@ -4,6 +4,8 @@ import Tween from '@/libs/tween'
 import { STAR_KEY } from '@orbiter8/sdk/system'
 import { CAMERA, MAP_GROUP_SCALE, MAP_RESOLUTION, WORLD_OFFSET_Y, HELIOPAUSE_RADIUS } from '@/constants'
 import { useConfigStore } from '@/stores/config'
+import { useStarMapStore } from '@/stores/starmap'
+import { ART, spriteScaleOf } from '@/libs/sprite-types'
 import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, slidesWanted } from '@/libs/jump-slide'
 
 // Camera zooms this long or longer are flights (arrivals, selections), not wheel steps (ms).
@@ -27,6 +29,8 @@ let onCruise = []
 /** The free space right of an open menu that's worth moving the selection into (CSS pixels). */
 const MIN_ROOM_BESIDE_MENU_PX = 180
 /** (`objects` is the list of what's in the system: it took in the old planets, ports and ships menus.) */
+/** What the closest zoom is measured against (closestScale). */
+const BODIES = ['planet', 'asteroid', 'star']
 const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid']
 
 /** The old list menus' names still open the list, on that kind (the P key, older callers). */
@@ -157,6 +161,32 @@ export const useUIStore = defineStore('UI', {
     neighborSwitchScale() {
       const short = Math.min(this.screenSize.width, this.screenSize.height) || 1
       return Math.min(CAMERA.MAX_SCALE, (HELIOPAUSE_RADIUS * this.groupPixels) / (CAMERA.NEIGHBOR_SWITCH_SHARE * short))
+    },
+    /**
+     * As far in as the camera goes (CAMERA.CLOSEST_FILL): until the body being looked at fills most of
+     * the screen. That body is the selection if it's a planet, an asteroid or the star, else what the
+     * selection orbits (a moon's or a station's planet, a station's asteroid).
+     */
+    closestScale() {
+      const starMap = useStarMapStore()
+      const objects = starMap.systemObjects ?? {}
+      const short = Math.min(this.screenSize.width, this.screenSize.height) || 1
+      const scaleFor = (body) => Math.min(CAMERA.MAX_SCALE, (2 * ART[body.type] * spriteScaleOf(body, objects) * this.groupPixels) / (CAMERA.CLOSEST_FILL * short))
+      let body = objects[this.selectedSprite]
+      for (let hops = 0; body && !BODIES.includes(body.type) && hops < 3; hops++) body = objects[body.orbiting]
+      if (body && BODIES.includes(body.type)) return scaleFor(body)
+      // Nothing like that selected (the camera is free, or follows a ship in open space): the limit of
+      // any body the middle of the view is on or near, so panning over a planet can't fill the screen
+      // with it either. (Sprites' positions aren't reactive: reading the camera's makes this follow it.)
+      let closest = CAMERA.CLOSEST_FREE_SCALE
+      const { x, y, scale } = this.viewport
+      for (const sprite of Object.values(starMap.sprites ?? {})) {
+        const object = sprite?.object
+        if (!scale || !object || !BODIES.includes(object.type) || !sprite.telemetry) continue
+        const reach = 2 * ART[object.type] * spriteScaleOf(object, objects)
+        if (Math.hypot(sprite.telemetry.translatex + x, sprite.telemetry.translatey + y) < reach) closest = Math.max(closest, scaleFor(object))
+      }
+      return closest
     },
     /** Screen pixels per world unit as the world layer is drawn (changes only on a redraw). */
     drawnPixelsPerUnit() {
@@ -372,8 +402,10 @@ export const useUIStore = defineStore('UI', {
       if (this.viewport.scale > CAMERA.MAX_SCALE) {
         this.viewport.scale = CAMERA.MAX_SCALE
       }
-      if (this.viewport.scale < CAMERA.MIN_SCALE_SNAP) {
-        this.viewport.scale = CAMERA.MIN_SCALE
+      // (eased, not snapped: the closest zoom changes with what's selected and with the screen)
+      const closest = this.closestScale
+      if (this.viewport.scale < closest && this.viewport.scaleTween == null) {
+        this.viewport.scale = this.viewport.scale > closest * 0.995 ? closest : this.viewport.scale * Math.pow(closest / this.viewport.scale, 0.2)
       }
 
       // confine x
@@ -413,19 +445,28 @@ export const useUIStore = defineStore('UI', {
         CAMERA.NUDGE_TWEEN_MS
       )
     },
+    /**
+     * Whether a zoom step in (a factor under 1) has nowhere to go: the camera rests at its closest.
+     * Such a step must start no tween: one that goes nowhere reads as "fly to the selection's own zoom"
+     * (setSelectedTelemetry), which would zoom back out.
+     */
+    atClosest(factor) {
+      return factor < 1 && this.viewport.scaleTween == null && this.viewport.scale <= this.closestScale
+    },
     scaleBy(scaler) {
-      this.viewport.scale = Math.min(CAMERA.MAX_SCALE, scaler * this.viewport.scale)
+      this.viewport.scale = Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scaler * this.viewport.scale))
     },
     scaleAnimateBy({ scaler, time }) {
+      if (this.atClosest(scaler)) return
       if (this.viewport.scaleTween == null) {
         this.viewport.scaleTween = new Tween(
           this.viewport.scale,
-          Math.min(CAMERA.MAX_SCALE, scaler * this.viewport.scale),
+          Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scaler * this.viewport.scale)),
           time
         )
         this.viewport.scaleTween.useLinear()
       } else {
-        this.viewport.scaleTween.updateTarget(Math.min(CAMERA.MAX_SCALE, scaler * this.viewport.scaleTween.target))
+        this.viewport.scaleTween.updateTarget(Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scaler * this.viewport.scaleTween.target)))
       }
     },
     scaleTo(scale) {
@@ -436,10 +477,12 @@ export const useUIStore = defineStore('UI', {
      * (`time` 0), or there over `time` ms. Takes over from any zoom under way, including a flight.
      */
     zoomTo(scale, time = 0) {
-      const target = Math.min(CAMERA.MAX_SCALE, Math.max(CAMERA.MIN_SCALE, scale))
+      const target = Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scale))
       this.zoomAnchor = null
       this.neighborViewPending = false
-      if (!time) {
+      // (straight there too when it's there already: a tween that goes nowhere reads as "fly to the
+      // selection's own zoom", setSelectedTelemetry)
+      if (!time || target === this.viewport.scale) {
         this.viewport.scaleTween = null
         this.viewport.scale = target
         return
@@ -479,15 +522,16 @@ export const useUIStore = defineStore('UI', {
         this.viewport.scaleTween = null
         this.neighborViewPending = false
       }
+      if (this.atClosest(scale)) return
       if (this.viewport.scaleTween == null) {
         this.viewport.scaleTween = new Tween(
           this.viewport.scale,
-          Math.min(CAMERA.MAX_SCALE, scale * this.viewport.scale),
+          Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scale * this.viewport.scale)),
           time
         )
         this.viewport.scaleTween.useLinear()
       } else {
-        this.viewport.scaleTween.updateTarget(Math.min(CAMERA.MAX_SCALE, scale * this.viewport.scaleTween.target))
+        this.viewport.scaleTween.updateTarget(Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scale * this.viewport.scaleTween.target)))
       }
     },
 
@@ -529,7 +573,7 @@ export const useUIStore = defineStore('UI', {
     pinchTo({ scale, screenX, screenY, x, y }) {
       this.zoomAnchor = null
       this.viewport.scaleTween = null
-      this.viewport.scale = Math.min(CAMERA.MAX_SCALE, Math.max(CAMERA.MIN_SCALE, scale))
+      this.viewport.scale = Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scale))
       this.keepUnder({ screenX, screenY, x, y })
     },
     /** The pointer moved onto a sprite (its key), or off one (null, with the key it left). */
