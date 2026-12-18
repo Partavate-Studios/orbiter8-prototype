@@ -14,13 +14,16 @@
     </g>
 
     <!-- The sphere in its class's colors, lit on the side facing the star (the sprite turns it) -->
-    <circle cx="0" cy="0" r="10" :stroke="colors.light" stroke-width="0.25" :fill="'url(#planet-' + planet.class + ')'" />
+    <circle cx="0" cy="0" r="10" :stroke="texture ? 'none' : colors.light" stroke-width="0.25" :fill="'url(#planet-' + planet.class + ')'" />
 
     <!-- The planet's own face (libs/planet-texture.js): its map, grown from its id, bent onto a sphere
          with its clouds, painted once. Held upright against the sprite's rotation, like the surface. -->
     <g v-if="texture" ref="face">
       <image :href="texture" x="-10" y="-10" width="20" height="20" />
     </g>
+    <!-- A thin pale rim where there is air to catch the light (not on Rocky and Ferrous worlds); the
+         night shade below goes over it, so it fades out on the dark side. -->
+    <circle v-if="texture && hasAir" cx="0" cy="0" r="9.92" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="0.16" />
 
     <!-- The surface turns against the sprite's rotation, so it appears to spin under the clip.
          Its rotation is written every frame by writeSurface, not by Vue. (Without a map: the class's
@@ -155,7 +158,7 @@
     <!-- Light and shadow, turning with the light (the sprite keeps -x toward the star). Over a painted
          face always: the face covers the class gradient, which is where the shadow used to come from.
          Over the class's marks, on high graphics only. -->
-    <circle v-if="texture" cx="0" cy="0" r="10" fill="url(#planetNight)" />
+    <circle v-if="texture" cx="0" cy="0" r="10.05" fill="url(#planetNight)" />
     <circle v-else-if="graphicsQuality > 2" cx="0" cy="0" r="10" fill="url(#planetShade)" />
 
     <!-- What's settled (libs/station-art.js): the Citadel's gun on the limb, the Colony's lights on the
@@ -203,6 +206,9 @@ export default {
     texture() {
       if (!PLANET_MAPS || this.graphicsQuality < 2) return null
       return planetTexture(this.planet.id ?? this.planet.objectId ?? 0, this.planet.class)?.face ?? null
+    },
+    hasAir() {
+      return ![1, 7].includes(Number(this.planet.class))
     },
     // The ring band: wider with more rings; its fine lines on high graphics.
     ringRx() {
