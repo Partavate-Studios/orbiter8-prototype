@@ -80,7 +80,7 @@ pixel. The map is painted once into a small picture and reused. Two ways to put 
 
 The first piece, tried in the real client (2026-12-17). Not merged; Koda decides after looking.
 
-- **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a 32 × 16 map from the planet's
+- **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a 128 × 64 map (a trial; first 32 × 16) from the planet's
   id and class: one seed, so nothing is stored and the same planet always looks the same.
 - **Painted once.** A planet doesn't turn (Koda: the old marks never scrolled either), so
   `orbiter-client/src/libs/planet-texture.js` paints its face once and keeps it: the map bent onto a
@@ -104,7 +104,9 @@ of five planets, all built up):
 | Zoomed in on a planet  | 384 ms           | 432 ms          | 713 → 645 ms     |
 
 No difference that stands out from the run-to-run spread: there is nothing to do per frame. The
-one-time cost is painting a planet's pictures the first time it is seen. Slower machines and phones
+one-time cost is painting a planet's face the first time it is seen: 21 to 31 ms a planet at
+128 × 64 in the same setup (`?maptime` logs it), after the face was changed to read the map's cells
+directly; drawing the 8,192 hexes first took 140 to 200 ms. The table above was measured at 32 × 16. Slower machines and phones
 were not measured.
 
 A first version slid the flat map behind the disc so the planet turned. It cost 6 to 8% more raster

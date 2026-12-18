@@ -3,7 +3,9 @@
 // planet-maps-demo): the map is only looked at, nothing is built on it.
 //
 // The planet doesn't turn, so everything that would cost something every frame is painted into the
-// picture instead: the map bent onto a sphere, its clouds, and a darkening toward the limb.
+// picture instead: the map bent onto a sphere, its clouds, and a darkening toward the limb. The face
+// reads the map's cells directly, pixel by pixel (drawing 8,000 hexes first took 100 ms a planet);
+// the flat picture is only painted when a menu asks for it.
 //
 // `?maps=off` in the address draws planets as before, for comparing; `?clouds=off` leaves the clouds out.
 import { TERRAINS, planetMap } from '@orbiter8/sdk/game/planet-map'
@@ -12,12 +14,12 @@ const params = typeof location === 'undefined' ? null : new URLSearchParams(loca
 export const PLANET_MAPS = params?.get('maps') !== 'off'
 export const PLANET_CLOUDS = params?.get('clouds') !== 'off'
 
-/** Hexes around the equator: 32 by 16 is plenty for a planet to look like its own place. */
-const COLS = 32
-/** Pixels per hex, across: the flat map is 512 by 256. */
-const PX = 16
+/** Hexes around the equator: the map is 128 by 64 (a trial; 32 by 16 was the first). */
+const COLS = 128
+/** Pixels per hex, across: the flat map (the menu's backdrop) is 1024 by 512. */
+const PX = 8
 /** The planet's face, in pixels across: enough for the selection card and a close zoom. */
-const FACE = 384
+const FACE = 512
 // Worlds with weather: Terrestrial, Oceanic, Ice, Swamp.
 const CLOUDY = [0, 2, 4, 9]
 
@@ -84,12 +86,16 @@ function stream(seed) {
   }
 }
 
-/** Clouds over the flat map: long soft streaks along the latitudes, each from a few overlapping puffs. */
-function paintClouds(flat, seed) {
-  const ctx = flat.getContext('2d')
+/** Clouds, as a small picture of their own (white, only its alpha is read): long soft streaks along
+ *  the latitudes, each from a few overlapping puffs. Returns the alpha of each pixel. */
+const CLOUD_W = 512
+const CLOUD_H = 256
+function paintClouds(seed) {
+  const canvas = document.createElement('canvas')
+  const width = (canvas.width = CLOUD_W)
+  const height = (canvas.height = CLOUD_H)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   const rnd = stream(seed)
-  const { width, height } = flat
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.fillStyle = '#ffffff'
   for (let band = 0; band < 9; band++) {
     const y = height * (0.12 + rnd() * 0.76)
@@ -108,23 +114,49 @@ function paintClouds(flat, seed) {
       }
     }
   }
-  ctx.globalAlpha = 1
+  const data = ctx.getImageData(0, 0, width, height).data
+  const alpha = new Uint8Array(width * height)
+  for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3]
+  return alpha
 }
 
-/**
- * The flat map bent onto a sphere: the face a planet shows. For every pixel of the disc, the point
- * of the map that lies there (longitudes bunch up toward the edge), a little darker toward the limb.
- * Lit evenly: the star's light is the sprite's own shading, which turns as the planet orbits.
- */
-function paintFace(flat, seed) {
-  const source = flat.getContext('2d').getImageData(0, 0, flat.width, flat.height).data
-  const face = document.createElement('canvas')
-  face.width = face.height = FACE
-  const ctx = face.getContext('2d')
-  const out = ctx.createImageData(FACE, FACE)
+/** Each terrain's color as [r, g, b]. */
+const RGB = TERRAINS.map(({ color }) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16)))
+
+/** The cell under a point of the map (u around the world, v pole to pole, both 0 to 1): the hex whose
+ *  center is nearest, which is the hex the point is in. */
+function cellAt(map, u, v) {
+  const { cols, rows, cells } = map
+  const x = u * cols
+  const y = v * rows
+  const near = Math.round(y)
+  let best = 0
+  let bestDistance = Infinity
+  for (let row = near - 1; row <= near + 1; row++) {
+    const shift = 0.5 * (row & 1)
+    const col = Math.round(x - shift)
+    const dx = (x - shift - col) * SQRT3
+    const dy = (y - row) * 1.5
+    const distance = dx * dx + dy * dy
+    if (distance < bestDistance) {
+      bestDistance = distance
+      best = (((row % rows) + rows) % rows) * cols + (((col % cols) + cols) % cols)
+    }
+  }
+  return cells[best]
+}
+
+/** Where each pixel of the face looks on the world, worked out once for every planet: how far round
+ *  from the middle (u) and from pole to pole (v), its light (darker toward the limb) and its alpha
+ *  (a soft edge, so the disc needs no clip). */
+let lens = null
+function faceLens() {
+  if (lens) return lens
+  const u = new Float32Array(FACE * FACE)
+  const v = new Float32Array(FACE * FACE)
+  const light = new Float32Array(FACE * FACE)
+  const alpha = new Uint8Array(FACE * FACE)
   const radius = FACE / 2
-  // which side of the world faces us: the planet's own
-  const turned = (Number(seed) % 97) / 97
   for (let y = 0; y < FACE; y++) {
     for (let x = 0; x < FACE; x++) {
       let nx = (x + 0.5 - radius) / radius
@@ -136,40 +168,74 @@ function paintFace(flat, seed) {
         ny *= 0.999 / d
       }
       const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))
-      let u = Math.atan2(nx, nz) / (2 * Math.PI) + turned
-      u -= Math.floor(u)
-      const v = 0.5 + Math.asin(ny) / Math.PI
-      const from = (Math.min(flat.height - 1, Math.floor(v * flat.height)) * flat.width + Math.floor(u * flat.width)) * 4
-      const to = (y * FACE + x) * 4
-      const light = 0.74 + 0.26 * Math.pow(nz, 0.55)
-      out.data[to] = source[from] * light
-      out.data[to + 1] = source[from + 1] * light
-      out.data[to + 2] = source[from + 2] * light
-      // (a soft edge, so the disc needs no clip)
-      out.data[to + 3] = 255 * Math.min(1, Math.max(0, radius - d * radius + 0.5))
+      const at = y * FACE + x
+      u[at] = Math.atan2(nx, nz) / (2 * Math.PI) + 0.25
+      v[at] = 0.5 + Math.asin(ny) / Math.PI
+      light[at] = 0.74 + 0.26 * Math.pow(nz, 0.55)
+      alpha[at] = 255 * Math.min(1, Math.max(0, radius - d * radius + 0.5))
     }
+  }
+  return (lens = { u, v, light, alpha })
+}
+
+/**
+ * The map bent onto a sphere: the face a planet shows. For every pixel of the disc, the point of the
+ * map that lies there (longitudes bunch up toward the edge), under its clouds, a little darker toward
+ * the limb. Lit evenly: the star's light is the sprite's own shading, which turns as the planet orbits.
+ */
+function paintFace(map, seed, clouds) {
+  const face = document.createElement('canvas')
+  face.width = face.height = FACE
+  const ctx = face.getContext('2d')
+  if (!ctx) return null
+  const out = ctx.createImageData(FACE, FACE)
+  const data = out.data
+  const { u, v, light, alpha } = faceLens()
+  // which side of the world faces us: the planet's own
+  const turned = (Number(seed) % 97) / 97
+  for (let at = 0; at < alpha.length; at++) {
+    if (!alpha[at]) continue
+    let around = u[at] + turned
+    if (around >= 1) around -= 1
+    const color = RGB[cellAt(map, around, v[at])]
+    const white = clouds ? clouds[Math.min(CLOUD_H - 1, Math.floor(v[at] * CLOUD_H)) * CLOUD_W + Math.floor(around * CLOUD_W)] / 255 : 0
+    const to = at * 4
+    data[to] = (color[0] + (255 - color[0]) * white) * light[at]
+    data[to + 1] = (color[1] + (255 - color[1]) * white) * light[at]
+    data[to + 2] = (color[2] + (255 - color[2]) * white) * light[at]
+    data[to + 3] = alpha[at]
   }
   ctx.putImageData(out, 0, 0)
   return face
 }
 
 /**
- * A planet's pictures, as data URLs: `map` (2:1, the whole world laid flat) and `face` (the round face
- * it shows in the star map, clouds and all). Null where there's no canvas to paint on (tests).
+ * A planet's pictures, as data URLs: `face` (the round face it shows in the star map, clouds and all)
+ * and `map` (2:1, the whole world laid flat; painted when first asked for). Null where there's no
+ * canvas to paint on (tests).
  * @param {number | string} id  the planet's id: the map's seed
  * @param {number} planetClass
- * @returns {{ map: string, face: string } | null}
+ * @returns {{ face: string, map: string | null } | null}
  */
 export function planetTexture(id, planetClass) {
   const key = planetClass + '|' + id
   if (!textures.has(key)) {
     let texture = null
     try {
-      const flat = paint(planetMap(id, planetClass, COLS))
-      if (flat) {
-        const map = flat.toDataURL()
-        if (PLANET_CLOUDS && CLOUDY.includes(Number(planetClass))) paintClouds(flat, id)
-        texture = { map, face: paintFace(flat, id).toDataURL() }
+      const started = performance.now()
+      const map = planetMap(id, planetClass, COLS)
+      const clouds = PLANET_CLOUDS && CLOUDY.includes(Number(planetClass)) ? paintClouds(id) : null
+      const face = paintFace(map, id, clouds)
+      if (face) {
+        let flat
+        texture = {
+          face: face.toDataURL(),
+          get map() {
+            flat ??= paint(map)?.toDataURL() ?? null
+            return flat
+          }
+        }
+        if (params?.has('maptime')) console.log('[maptime] planet ' + id + ': ' + (performance.now() - started).toFixed(0) + ' ms')
       }
     } catch {
       // no canvas here: the planet keeps its plain look
