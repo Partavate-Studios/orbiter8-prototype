@@ -6,6 +6,20 @@
 // Cells are in rows, odd rows shifted half a hex right (pointy-top hexes). `rows` is even, so the
 // shift lines up where the top row meets the bottom one.
 
+/**
+ * How many hexes go around a planet's equator, by its size (contracts' SystemGen: 1–16, gas giants
+ * 16–63; Sol: Pluto 1, Mercury 3, Mars 6, Earth 12, Uranus 24, Saturn 36, Jupiter 54). The map is
+ * half as many rows. Each step up is four times the tiles, about what twice the size is in surface.
+ * (A trial, 2026-12-18: the steps are a guess for Koda to tune.)
+ */
+export function mapColumns(size) {
+  if (size <= 3) return 32
+  if (size <= 8) return 64
+  if (size <= 16) return 128
+  if (size <= 40) return 256
+  return 512
+}
+
 /** Every terrain: its key, display name, color, and whether it's liquid (nothing stands on it). */
 export const TERRAINS = [
   ['ocean', 'Deep ocean', '#1f4f8f', true],
@@ -186,11 +200,20 @@ function noise(u, v, fx, fy, seed, octaves) {
 
 /** Each value's rank among the others, 0 to 1: thresholds then mean shares of the map. */
 function rank(values) {
-  const order = Array.from(values.keys()).sort((a, b) => values[a] - values[b])
+  // (sorted as numbers, then each value looked up: far quicker on a big map than sorting indexes)
+  const sorted = Float32Array.from(values).sort()
   const out = new Float32Array(values.length)
-  order.forEach((i, k) => {
-    out[i] = k / (values.length - 1)
-  })
+  const last = values.length - 1
+  for (let i = 0; i <= last; i++) {
+    let low = 0
+    let high = last
+    while (low < high) {
+      const middle = (low + high) >> 1
+      if (sorted[middle] < values[i]) low = middle + 1
+      else high = middle
+    }
+    out[i] = low / last
+  }
   return out
 }
 

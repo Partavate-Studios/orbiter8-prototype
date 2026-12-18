@@ -208,7 +208,7 @@ export default {
     },
     /** The planet's map as a picture, for the backdrop; none where maps are off or can't be painted. */
     worldMap() {
-      return PLANET_MAPS && this.planet && this.object?.id != null ? (planetTexture(this.object.id, this.planet?.class)?.map ?? null) : null
+      return PLANET_MAPS && this.planet && this.object?.id != null ? (planetTexture(this.object.id, this.planet?.class, this.planet?.size)?.map ?? null) : null
     },
     /** The planet as the contracts have it now (sdk/contracts.js toPlanet). */
     planet() {

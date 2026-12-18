@@ -8,17 +8,18 @@
 // the flat picture is only painted when a menu asks for it.
 //
 // `?maps=off` in the address draws planets as before, for comparing; `?clouds=off` leaves the clouds out.
-import { TERRAINS, planetMap } from '@orbiter8/sdk/game/planet-map'
+import { TERRAINS, mapColumns, planetMap } from '@orbiter8/sdk/game/planet-map'
 
 const params = typeof location === 'undefined' ? null : new URLSearchParams(location.search)
 export const PLANET_MAPS = params?.get('maps') !== 'off'
 export const PLANET_CLOUDS = params?.get('clouds') !== 'off'
 
-/** Hexes around the equator: the map is 128 by 64 (a trial; 32 by 16 was the first). */
-// `?tiles=256` (or 32, 64) in the address tries another size, for comparing.
-const COLS = [32, 64, 128, 256].find((size) => size === Number(params?.get('tiles'))) ?? 128
-/** Pixels per hex, across: the flat map (the menu's backdrop) is 1024 by 512. */
-const PX = 1024 / COLS
+// Hexes around the equator: by the planet's size (the SDK's mapColumns), 32 for the smallest worlds to
+// 512 for the biggest gas giants. `?tiles=128` (or 32, 64, 256, 512) in the address gives every planet
+// that size instead, for comparing.
+const TILES = [32, 64, 128, 256, 512].find((size) => size === Number(params?.get('tiles')))
+/** The flat map (the menu's backdrop), in pixels across, whatever the map's size. */
+const FLAT = 1024
 /** The planet's face, in pixels across: enough for the selection card and a close zoom. */
 const FACE = 512
 // Worlds with weather: Terrestrial, Oceanic, Ice, Swamp.
@@ -42,8 +43,8 @@ function paint(map) {
   const width = cols * SQRT3
   const height = rows * 1.5
   const canvas = document.createElement('canvas')
-  canvas.width = cols * PX
-  canvas.height = (cols * PX) / 2
+  canvas.width = FLAT
+  canvas.height = FLAT / 2
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
   ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0)
@@ -216,15 +217,16 @@ function paintFace(map, seed, clouds) {
  * canvas to paint on (tests).
  * @param {number | string} id  the planet's id: the map's seed
  * @param {number} planetClass
+ * @param {number} size  the planet's size: bigger worlds have more tiles
  * @returns {{ face: string, map: string | null } | null}
  */
-export function planetTexture(id, planetClass) {
+export function planetTexture(id, planetClass, size) {
   const key = planetClass + '|' + id
   if (!textures.has(key)) {
     let texture = null
     try {
       const started = performance.now()
-      const map = planetMap(id, planetClass, COLS)
+      const map = planetMap(id, planetClass, TILES ?? mapColumns(Number(size)))
       const clouds = PLANET_CLOUDS && CLOUDY.includes(Number(planetClass)) ? paintClouds(id) : null
       const face = paintFace(map, id, clouds)
       if (face) {
@@ -236,7 +238,7 @@ export function planetTexture(id, planetClass) {
             return flat
           }
         }
-        if (params?.has('maptime')) console.log('[maptime] planet ' + id + ': ' + (performance.now() - started).toFixed(0) + ' ms')
+        if (params?.has('maptime')) console.log('[maptime] planet ' + id + ', ' + map.cols + ' across: ' + (performance.now() - started).toFixed(0) + ' ms')
       }
     } catch {
       // no canvas here: the planet keeps its plain look

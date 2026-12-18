@@ -65,6 +65,10 @@ pixel. The map is painted once into a small picture and reused. Two ways to put 
   going over the north pole brings you up from the south. Stopping at the poles is the honest globe.
 - **Does terrain matter for building?** In the demo any dry tile takes any building. Should a Port
   touch water, a Mine an ore vein?
+- **Different rules on different worlds** (Koda, 2026-12-18; to look into later). Building shouldn't
+  work the same everywhere: some worlds have air and others don't, and nothing can stand on the
+  surface of a gas giant. What each class allows, and what a gas giant offers instead (stations in
+  its clouds? only its moons?), is undecided.
 - **Star and distance.** A planet's star, and how far it orbits, should shape its map (ice caps,
   water, lava), and the classes themselves should sit in sensible places: earth-like worlds in the
   habitable zone, ice far out. Nobody has checked what the contracts place where.
@@ -80,8 +84,20 @@ pixel. The map is painted once into a small picture and reused. Two ways to put 
 
 The first piece, tried in the real client (2026-12-17). Not merged; Koda decides after looking.
 
-- **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a 128 × 64 map (a trial; first 32 × 16) from the planet's
+- **Each planet wears its own map.** `sdk/src/game/planet-map.js` grows a map from the planet's
   id and class: one seed, so nothing is stored and the same planet always looks the same.
+- **Bigger planets have bigger maps** (`mapColumns`, a trial: the steps are a guess). By the planet's
+  size, hexes around the equator, half as many rows:
+
+  | Size  | Map       | Tiles   | In Sol                  |
+  | ----- | --------- | ------- | ----------------------- |
+  | 1–3   | 32 × 16   | 512     | Pluto, Mercury          |
+  | 4–8   | 64 × 32   | 2,048   | Mars                    |
+  | 9–16  | 128 × 64  | 8,192   | Venus, Earth            |
+  | 17–40 | 256 × 128 | 32,768  | Saturn, Uranus, Neptune |
+  | 41–63 | 512 × 256 | 131,072 | Jupiter                 |
+
+  Only gas giants are bigger than 16, so the two largest maps are only ever gas giants.
 - **Painted once.** A planet doesn't turn (Koda: the old marks never scrolled either), so
   `orbiter-client/src/libs/planet-texture.js` paints its face once and keeps it: the map bent onto a
   sphere, clouds on worlds with weather, and a darkening toward the limb. The sprite shows that one
@@ -104,9 +120,10 @@ of five planets, all built up):
 | Zoomed in on a planet  | 384 ms           | 432 ms          | 713 → 645 ms     |
 
 No difference that stands out from the run-to-run spread: there is nothing to do per frame. The
-one-time cost is painting a planet's face the first time it is seen: 21 to 31 ms a planet at
-128 × 64 in the same setup (`?maptime` logs it), after the face was changed to read the map's cells
-directly; drawing the 8,192 hexes first took 140 to 200 ms. The table above was measured at 32 × 16. Slower machines and phones
+one-time cost is painting a planet's face the first time it is seen (`?maptime` logs it), in the
+same setup: 17 to 31 ms for maps up to 128 × 64, about 40 ms at 256 × 128, 115 ms for Jupiter's
+512 × 256. (The face reads the map's cells directly; drawing 8,192 hexes first took 140 to 200 ms.)
+The table above was measured at 32 × 16. Slower machines and phones
 were not measured.
 
 A first version slid the flat map behind the disc so the planet turned. It cost 6 to 8% more raster

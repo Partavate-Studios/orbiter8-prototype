@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TERRAINS, neighbor, planetMap } from './planet-map'
+import { TERRAINS, mapColumns, neighbor, planetMap } from './planet-map'
 
 const share = (map, keys) => map.cells.filter((t) => keys.includes(TERRAINS[t].key)).length / map.cells.length
 
@@ -43,6 +43,10 @@ describe('planetMap', () => {
       }
     }
     expect(seam).toBeLessThan(middle * 1.6 + 10)
+  })
+
+  it('gives bigger planets bigger maps: Pluto 32 across, Earth 128, Jupiter 512', () => {
+    expect([1, 3, 6, 12, 24, 36, 54].map(mapColumns)).toEqual([32, 32, 64, 128, 256, 256, 512])
   })
 
   it('finds neighbors across the edges', () => {

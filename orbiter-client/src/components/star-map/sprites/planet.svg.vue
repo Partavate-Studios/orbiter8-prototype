@@ -205,7 +205,7 @@ export default {
     /** The planet's face as a picture; none on low graphics (or with ?maps=off), where it keeps its plain look. */
     texture() {
       if (!PLANET_MAPS || this.graphicsQuality < 2) return null
-      return planetTexture(this.planet.id ?? this.planet.objectId ?? 0, this.planet.class)?.face ?? null
+      return planetTexture(this.planet.id ?? this.planet.objectId ?? 0, this.planet.class, this.planet.size)?.face ?? null
     },
     hasAir() {
       return ![1, 7].includes(Number(this.planet.class))
