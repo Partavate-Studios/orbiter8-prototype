@@ -15,9 +15,10 @@ export const PLANET_MAPS = params?.get('maps') !== 'off'
 export const PLANET_CLOUDS = params?.get('clouds') !== 'off'
 
 /** Hexes around the equator: the map is 128 by 64 (a trial; 32 by 16 was the first). */
-const COLS = 128
+// `?tiles=256` (or 32, 64) in the address tries another size, for comparing.
+const COLS = [32, 64, 128, 256].find((size) => size === Number(params?.get('tiles'))) ?? 128
 /** Pixels per hex, across: the flat map (the menu's backdrop) is 1024 by 512. */
-const PX = 8
+const PX = 1024 / COLS
 /** The planet's face, in pixels across: enough for the selection card and a close zoom. */
 const FACE = 512
 // Worlds with weather: Terrestrial, Oceanic, Ice, Swamp.
