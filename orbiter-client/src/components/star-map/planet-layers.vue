@@ -24,6 +24,7 @@
             v-for="childIndex in childrenOf(planetIndex)"
             :key="'ring-' + childIndex"
             :r="systemObjects[childIndex].orbit.radius"
+            :sprite="sprites[childIndex]"
             :selected="childIndex === selected || childIndex === hovered"
           />
           <sprite-transform :sprite="sprites[planetIndex]" :object-index="planetIndex" type="planet" frame-of="self" />

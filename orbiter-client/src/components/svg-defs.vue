@@ -133,6 +133,18 @@
         <stop offset="86%" stop-color="#05020f" stop-opacity="0.95" />
       </radialGradient>
 
+      <!-- Orbit trails (sprites/orbit-ring.svg.vue): bright at the body, fading out behind it. The trail is
+           drawn with its body at 0°, so its box has the body at one corner and its end at the opposite one:
+           "back" for a trail at smaller angles (above the body in the drawing), "on" for one at larger. -->
+      <linearGradient id="trailBack" x1="1" y1="1" x2="0" y2="0">
+        <stop offset="0%" :stop-color="RING_COLOR.faint" stop-opacity="1" />
+        <stop offset="100%" :stop-color="RING_COLOR.faint" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="trailOn" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0%" :stop-color="RING_COLOR.faint" stop-opacity="1" />
+        <stop offset="100%" :stop-color="RING_COLOR.faint" stop-opacity="0" />
+      </linearGradient>
+
       <!-- Black holes: Koda's portal art (star-map/sprites/portal.svg.vue) -->
       <radialGradient id="portalGradient">
         <stop offset="0%" stop-color="#c3b3da" stop-opacity="1" />
@@ -245,11 +257,12 @@ import { mapState } from 'pinia'
 import { useConfigStore } from '@/stores/config'
 import { STAR_CLASSES, PLANET_COLORS } from '@/libs/palette'
 import { CARD_THEMES } from '@/libs/card-theme'
+import { RING_COLOR } from '@/libs/sprite-types'
 
 export default {
   name: 'SvgDefs',
   data() {
-    return { STAR_CLASSES, PLANET_COLORS, CARD_THEMES }
+    return { STAR_CLASSES, PLANET_COLORS, CARD_THEMES, RING_COLOR }
   },
   computed: {
     ...mapState(useConfigStore, ['graphicsQuality'])

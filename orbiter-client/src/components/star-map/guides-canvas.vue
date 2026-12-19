@@ -15,7 +15,7 @@ import { useConfigStore } from '@/stores/config'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { WORLD_OFFSET_Y, HELIOPAUSE_RADIUS, BELT_WIDTH } from '@/constants'
 import { writeStyle } from '@/libs/dom-writes'
-import { RING_COLOR, RING_FAINT, ringOpacity, ringWidth } from '@/libs/sprite-types'
+import { ART, ORBIT_TRAILS, TRAIL_DEGREES, TRAIL_BRIGHTER, RING_COLOR, RING_FAINT, ringOpacity, ringWidth, spriteScaleOf } from '@/libs/sprite-types'
 import { STAR_CLASSES, PLANET_COLORS, BELT } from '@/libs/palette'
 
 // A dim glow around the star (normal and high graphics): deep space's purple, warmed or cooled toward
@@ -54,7 +54,7 @@ export default {
       'systemHidden',
       'neighborView'
     ]),
-    ...mapState(useStarMapStore, ['systemObjects', 'mapDataLoaded']),
+    ...mapState(useStarMapStore, ['systemObjects', 'sprites', 'mapDataLoaded']),
     ...mapState(useConfigStore, ['graphicsQuality']),
     oversizedBox() {
       return {
@@ -102,7 +102,8 @@ export default {
         drawn.hovered === this.hovered &&
         drawn.quality === this.graphicsQuality &&
         drawn.objects === this.systemObjects &&
-        drawn.neighborView === this.neighborView
+        drawn.neighborView === this.neighborView &&
+        !this.trailsMoved()
       if (sameScene) {
         const dpr = window.devicePixelRatio || 1
         const pixels = this.groupPixels / scale
@@ -136,6 +137,7 @@ export default {
         objects: this.systemObjects,
         neighborView: this.neighborView
       }
+      this.drawn.trails = {}
       const ctx = this.$refs.canvas.getContext('2d')
       ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height)
@@ -225,13 +227,14 @@ export default {
         const opacity = ringOpacity(radius * pixels) * (emphasized ? 1 : RING_FAINT)
         if (opacity === 0) continue
         ctx.lineWidth = ringWidth(emphasized, pixels)
+        let color
         if (object.type === 'planet') {
           const colors = PLANET_COLORS[object.class] ?? PLANET_COLORS[1]
-          ctx.strokeStyle = colors.light
+          color = colors.light
           ctx.globalAlpha = emphasized ? 0.6 : opacity * 0.55
           ctx.setLineDash([])
         } else {
-          ctx.strokeStyle = emphasized ? RING_COLOR.bright : RING_COLOR.faint
+          color = emphasized ? RING_COLOR.bright : RING_COLOR.faint
           if ((DOT_ON + DOT_OFF) * pixels >= MIN_DOT_PERIOD_PX) {
             ctx.globalAlpha = opacity
             ctx.setLineDash([DOT_ON, DOT_OFF])
@@ -240,12 +243,57 @@ export default {
             ctx.setLineDash([])
           }
         }
+        ctx.strokeStyle = color
         ctx.beginPath()
-        ctx.arc(0, 0, radius, 0, Math.PI * 2)
+        // An ordinary orbit shows only the stretch its body has just covered, fading out behind it
+        // (ORBIT_TRAILS); the selected or hovered one, its whole ring.
+        const angle = !emphasized && ORBIT_TRAILS && ctx.createConicGradient ? this.angleOf(key) : null
+        if (angle == null) {
+          ctx.arc(0, 0, radius, 0, Math.PI * 2)
+        } else {
+          const length = (TRAIL_DEGREES * Math.PI) / 180
+          // (a positive speed turns toward larger angles, so the trail lies at smaller ones)
+          const forward = Number(object.orbit.speed ?? 1) >= 0
+          const from = forward ? angle - length : angle
+          const fade = ctx.createConicGradient(from, 0, 0)
+          const clear = rgba(rgb(color), 0)
+          fade.addColorStop(0, forward ? clear : color)
+          fade.addColorStop(length / (Math.PI * 2), forward ? color : clear)
+          fade.addColorStop(1, forward ? color : clear)
+          ctx.strokeStyle = fade
+          // (always solid: a trail's dots would be dragged along with its body)
+          ctx.setLineDash([])
+          ctx.globalAlpha = Math.min(1, ctx.globalAlpha * TRAIL_BRIGHTER)
+          ctx.arc(0, 0, radius, from, from + length)
+          this.drawn.trails[key] = angle
+        }
         ctx.stroke()
       }
       ctx.globalAlpha = 1
       ctx.setLineDash([])
+    },
+    /** Where a body is on its orbit around the star (radians), or null before its sprite has a place. */
+    angleOf(key) {
+      const telemetry = this.sprites[key]?.telemetry
+      if (!telemetry || (!telemetry.translatex && !telemetry.translatey)) return null
+      return Math.atan2(telemetry.translatey, telemetry.translatex)
+    },
+    /**
+     * Whether a body has left the head of its drawn trail: moved further than half its own radius (or
+     * a pixel, when it's smaller than that), which is as far as the body itself hides. So a trail
+     * costs a redraw only now and then, not every frame.
+     */
+    trailsMoved() {
+      const pixels = this.groupPixels / this.viewport.scale
+      for (const [key, drawnAngle] of Object.entries(this.drawn.trails ?? {})) {
+        const object = this.systemObjects[key]
+        const angle = this.angleOf(key)
+        if (!object || angle == null) continue
+        const hidden = Math.max(0.5 * (ART[object.type] ?? 1) * spriteScaleOf(object, this.systemObjects), 1 / pixels)
+        const turned = Math.abs(Math.atan2(Math.sin(angle - drawnAngle), Math.cos(angle - drawnAngle)))
+        if (turned * object.orbit.radius > hidden) return true
+      }
+      return false
     }
   }
 }
