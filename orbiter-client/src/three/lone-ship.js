@@ -64,6 +64,7 @@ export function createLoneShip(canvas, object = { fitted: null }) {
       ship.group.scale.set((scale || 1) * (stretch?.across ?? 1), (scale || 1) * (stretch?.along ?? 1), (scale || 1) * (stretch?.across ?? 1))
       spots.reset()
       ship.update({ sprite: { transit: burning, power, spin }, sprites: {}, objects: {}, stage, now, scale })
+      spots.settle(0, 0)
       renderer.render(scene, camera)
     },
     dispose() {
