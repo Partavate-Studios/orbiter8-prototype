@@ -116,10 +116,12 @@
         </g>
       </g>
       <!-- your ship, circling your star (racing round while a jump waits for the wallet); placed every frame -->
-      <g ref="ship" class="ship" display="none">
+      <g v-if="!shipIn3d" ref="ship" class="ship" display="none">
         <g transform="scale(2.1)"><fleet-ship type="orbiter8" :engines="true" /></g>
       </g>
     </svg>
+    <!-- (3D trial) the ship as its model, on a canvas over the map -->
+    <canvas v-if="shipIn3d" ref="shipCanvas" class="map ship" />
 
     <!-- the hovered star: its name and where it stands, beside the pointer -->
     <div v-if="tip" class="tip" :style="{ left: tip.x + 'px', top: tip.y + 'px' }">
@@ -183,6 +185,7 @@ import { position, cellAt, distance, neighbors } from '@orbiter8/sdk/hex'
 import { CARD_THEMES } from '@/libs/card-theme'
 import { fitText } from '@/libs/fit-text'
 import { timeOf } from '@orbiter8/sdk/drand'
+import { useStarMapStore } from '@/stores/starmap'
 import { usePlayerStore } from '@/stores/player'
 import { useGameStateStore } from '@/stores/gamestate'
 import { useUIStore } from '@/stores/ui'
@@ -192,6 +195,7 @@ import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeAttribute } from '@/libs/dom-writes'
 import { HELIOPAUSE_RADIUS, WORLD_OFFSET_Y } from '@/constants'
 import FleetShip from '@/components/assets/fleet-ship.svg'
+import { THREE_MODE } from '@/libs/three-mode'
 import Portal from '@/components/star-map/sprites/portal.svg.vue'
 
 // Pixels between neighboring stars at zoom 1. The grid is regular, as in the color study (no squash).
@@ -216,6 +220,8 @@ const FLY_IN = 3.5
 const ORBIT_SECONDS = 7
 const RACING_SECONDS = 0.9
 const ORBIT_GAP = 16
+// (3D trial) the model's length on screen: a little longer than the SVG ship's 15, to show what it is.
+const SHIP_3D_PX = 26
 // The background's stars shift this share of the map's own movement (its parallax, as in the system).
 const BACKGROUND_SHARE = 0.22
 const BACKGROUND_PARALLAX = 20 // background-canvas.vue PARALLAX
@@ -237,6 +243,7 @@ export default {
   data() {
     return {
       player: usePlayerStore(),
+      shipIn3d: THREE_MODE,
       width: window.innerWidth,
       height: window.innerHeight,
       camera: { x: 0, y: 0, zoom: 1.5 },
@@ -560,8 +567,14 @@ export default {
     this.openedAt = performance.now()
     this.orbit = { angle: -Math.PI / 2 - 0.3, speed: (2 * Math.PI) / ORBIT_SECONDS }
     this.stopFrames = onFrame(this.onFrame, FRAME_ORDER.render)
+    if (this.shipIn3d) {
+      import('@/three/lone-ship.js').then(({ createLoneShip }) => {
+        if (this.$refs.shipCanvas) this.ship3d = createLoneShip(this.$refs.shipCanvas, { fitted: useStarMapStore().systemObjects?.['ship:' + this.player.ship?.id]?.fitted ?? null })
+      })
+    }
   },
   unmounted() {
+    this.ship3d?.dispose()
     window.removeEventListener('resize', this.onResize)
     clearTimeout(this.timer)
     clearInterval(this.seconds)
@@ -614,8 +627,12 @@ export default {
         const y = center.y + radius * Math.sin(this.orbit.angle)
         // Nose along the orbit (the art points up; angles grow clockwise on screen).
         const heading = (this.orbit.angle * 180) / Math.PI + 180
-        writeAttribute(this.$refs.ship, 'display', reveal > 0.05 ? 'inline' : 'none')
-        writeAttribute(this.$refs.ship, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(${reveal.toFixed(3)})`)
+        if (this.shipIn3d) {
+          this.ship3d?.draw({ width: this.width, height: this.height, x, y, heading, length: reveal > 0.05 ? SHIP_3D_PX * reveal : 0, star: { x: center.x, y: center.y, color: star.blackHole ? undefined : star.color }, burning: this.waiting, now })
+        } else {
+          writeAttribute(this.$refs.ship, 'display', reveal > 0.05 ? 'inline' : 'none')
+          writeAttribute(this.$refs.ship, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(${reveal.toFixed(3)})`)
+        }
       }
       // The starfield pans with the map, a share of its movement, as it does under the system.
       const [hx, hy] = position(this.shipCell)
