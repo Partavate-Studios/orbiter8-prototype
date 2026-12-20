@@ -414,6 +414,12 @@ Claude's notes:
 - UI: the selection card's actions become Dock / In line (3rd, about 2 min) / Your turn (4 min left),
   and Minerva is the one who tells you your turn has come.
 
+## Black holes need their own words (Koda, 2026-12-20; for later)
+
+The jump screen, the audio and the BRB say things like "jumping to star system" when the jump is
+through a black hole. They should say something of their own ("traveling through wormhole, oh my", or
+the like). Not to build now. It will come with new words for Koda to record as voice.
+
 ## Platform: chains, gas and decentralization
 
 The platform is undecided between Ethereum (L2s) and Polkadot. Gas is the Achilles heel, and everything must work with no servers.

@@ -129,26 +129,28 @@ const EFFECTS = {
  * @param {object} mix
  * @param {number} mix.seconds
  * @param {{ at: number, kind: string }[]} mix.cues  the effects (the rest of each cue is the effect's own)
- * @param {ArrayBuffer | null} mix.music  an encoded track, or none
- * @param {number} mix.musicFrom  where in the track the reel starts, seconds
+ * @param {{ music: ArrayBuffer | null, at: number, until: number, from?: number, fadeIn?: number, fadeOut?: number }[]} mix.tracks
+ *   the music: each encoded track, when it plays (seconds of the reel), where in the track it starts, and its fades
  * @param {number} mix.musicLevel
  * @param {number} mix.effectsLevel
  * @returns {Promise<AudioBuffer>}
  */
-export async function soundtrack({ seconds, cues, music, musicFrom = 0, musicLevel = 0.8, effectsLevel = 0.7 }) {
+export async function soundtrack({ seconds, cues, tracks = [], musicLevel = 0.8, effectsLevel = 0.7 }) {
   const ctx = new OfflineAudioContext(2, Math.ceil(seconds * RATE), RATE)
   const master = new DynamicsCompressorNode(ctx, { threshold: -10, ratio: 4, attack: 0.004, release: 0.2 })
   master.connect(ctx.destination)
-  if (music) {
+  for (const { music, at, until, from = 0, fadeIn = 0.35, fadeOut = 1.2 } of tracks) {
+    if (!music) continue
     const track = new AudioBufferSourceNode(ctx, { buffer: await ctx.decodeAudioData(music.slice(0)) })
     const level = new GainNode(ctx, { gain: 0 })
-    // in over a third of a second; out under the title
-    level.gain.setValueAtTime(0, 0)
-    level.gain.linearRampToValueAtTime(musicLevel, 0.35)
-    level.gain.setValueAtTime(musicLevel, seconds - 1.2)
-    level.gain.linearRampToValueAtTime(0, seconds)
+    const end = Math.min(until, seconds)
+    level.gain.setValueAtTime(0, at)
+    level.gain.linearRampToValueAtTime(musicLevel, at + fadeIn)
+    level.gain.setValueAtTime(musicLevel, end - fadeOut)
+    level.gain.linearRampToValueAtTime(0, end)
     track.connect(level).connect(master)
-    track.start(0, musicFrom)
+    track.start(at, from)
+    track.stop(end + 0.05)
   }
   const effects = new GainNode(ctx, { gain: effectsLevel })
   effects.connect(master)

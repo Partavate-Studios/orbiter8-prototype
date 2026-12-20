@@ -8,7 +8,7 @@
 //   ?size=1920x1080   the picture's size (the preview's default is 1280x720)
 //   ?t=12.5           open at this second
 //   ?bare             no controls (shoot.mjs uses it)
-//   ?music=title|jump|map|discovery|off   &from=12   the track, and where in it the reel starts
+//   ?music=off        no music, the effects alone
 //
 // Units: the station art's (a station 14.5 across, the Orbiter 8 7.5 long). The star is at the origin
 // and lights everything from there; +z is "up" out of the orbital plane, as the game's map sees it.
@@ -22,7 +22,7 @@ import { SHIP_LENGTH } from '@/libs/sprite-types'
 import { DOCK_3D } from '@/libs/three-mode'
 import { STAR_CLASSES, PLANET_COLORS, SPACE } from '@/libs/palette'
 import { starTraits, rnd } from '@orbiter8/sdk/traits'
-import { disc, distance, position as cellPlace, toIndex } from '@orbiter8/sdk/hex'
+import { disc, position as cellPlace, toIndex } from '@orbiter8/sdk/hex'
 import logoFile from '@/components/assets/Orbiter8Logo.svg.vue?raw'
 import { NIGHT } from '@/three/stage.js'
 import { createSpots } from '@/three/spots.js'
@@ -31,13 +31,14 @@ import { createMoon } from '@/three/bodies/moon.js'
 import { createStation } from '@/three/bodies/station.js'
 import { createShip } from '@/three/bodies/ship.js'
 import { SHAPE } from '@/three/ship-fittings.js'
+import deckFile from '@/assets/art/observation-deck-frame.svg'
 import { soundtrack, wav } from './sound.js'
+import { createTown, createCraft } from './town.js'
 
 const params = new URLSearchParams(location.search)
 const [WIDTH, HEIGHT] = (params.get('size') ?? '1280x720').split('x').map(Number)
 const FPS = 60
 const MUSIC = {
-  title: '/audio/music/title/WhereNoManHasGoneBefore.mp3',
   jump: '/audio/music/jumping/BeyondTheSkies.mp3',
   map: '/audio/music/starmap/UnderwaterWorld.mp3',
   discovery: '/audio/music/discovery/ReflectionsInTheWind.mp3'
@@ -173,6 +174,7 @@ const sun = (() => {
   scene.add(group)
   return {
     group,
+    sheet: glow.material.map,
     /** Its class (libs/palette.js STAR_CLASSES) and its radius. */
     set(spectral, radius) {
       const color = STAR_CLASSES[spectral].mid
@@ -265,14 +267,36 @@ const streaks = (() => {
   return { lines, material }
 })()
 
-// Every star anyone has reached: the game's own stars (sdk/traits.js: each cell's class and how far it
-// sits off the grid), in a patch of the hex map with a ragged edge, each a point of its own colour.
-// The star the ship has just reached is one of them, and sits at the origin.
+// Every star anyone has reached: a patch of the hex map, each star a point of its own colour (sdk/traits.js:
+// its class, and how far it sits off the grid). Where the stars are follows the galaxy's two spiral
+// arms, as the contracts lay them (contracts/src/galaxy/Spiral.sol: thick with stars on an arm, thin
+// between). The star the ship has just reached is one of them, and sits at the origin.
 const CELL = 22000 // from one star to the next
+const SPIRAL = { rot: 0.6, pitch: 1.25, flare: 0.13, core: 1.4, width: 2.7 } // (within the ranges Spiral.fromSeed rolls)
+/** 1 on an arm, falling toward 0 between arms (Spiral.density), for a place in cells. */
+function armDensity(x, y) {
+  const { rot, pitch, flare, core, width } = SPIRAL
+  const radius = Math.hypot(x, y)
+  const theta0 = radius <= core ? 0 : (-pitch + Math.sqrt(pitch * pitch - 4 * pitch * flare * (core - radius))) / (2 * pitch * flare)
+  let best = Infinity
+  for (const arm of [0, 1]) {
+    const base = (((Math.atan2(y, x) - rot - arm * Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)
+    const k = Math.round((theta0 - base) / (Math.PI * 2))
+    for (let kk = k - 1; kk <= k + 1; kk++) {
+      const theta = base + Math.PI * 2 * kk
+      if (theta < 0) continue
+      const r = core + pitch * theta * (1 + flare * theta)
+      const slope = pitch * (1 + 2 * flare * theta)
+      best = Math.min(best, (Math.abs(radius - r) * r) / Math.hypot(r, slope))
+    }
+    best = Math.min(best, Math.hypot(x - core * Math.cos(rot + arm * Math.PI), y - core * Math.sin(rot + arm * Math.PI)))
+  }
+  return Math.exp(-0.5 * (best / width) ** 2)
+}
 const galaxy = (() => {
   const SEED = '0x' + '8'.repeat(64)
   const HERE = toIndex(3, -1)
-  const REACH = 34
+  const REACH = 62
   const place = (cell) => {
     const [x, y] = cellPlace(cell)
     const { jitter, spectral, size } = starTraits(SEED, cell)
@@ -283,9 +307,9 @@ const galaxy = (() => {
   for (const cell of disc(0, REACH)) {
     const [x, y] = cellPlace(cell)
     const turn = Math.atan2(y, x)
-    // explored space isn't a neat hexagon: further out some ways than others, and not every cell is a star
-    const edge = REACH * (0.62 + 0.17 * Math.sin(turn * 3 + 1) + 0.12 * Math.sin(turn * 5 + 4) + 0.09 * Math.sin(turn * 9))
-    if (cell !== HERE && cell !== 0 && (distance(0, cell) > edge || rnd(SEED, cell, 'reel: a star here') > 0.6)) continue
+    // explored space isn't a neat hexagon: further out some ways than others
+    const edge = REACH * (0.84 + 0.07 * Math.sin(turn * 3 + 1) + 0.05 * Math.sin(turn * 5 + 4) + 0.03 * Math.sin(turn * 9))
+    if (cell !== HERE && cell !== 0 && (Math.hypot(x, y) > edge || rnd(SEED, cell, 'reel: a star here') > 0.05 + 0.8 * armDensity(x, y) ** 1.3)) continue
     spots_.push(place(cell))
   }
   const positions = new Float32Array(spots_.length * 3)
@@ -295,7 +319,7 @@ const galaxy = (() => {
     positions.set([star.x - here.x, star.y - here.y, 0], i * 3)
     const color = new THREE.Color(STAR_CLASSES[star.spectral].mid)
     colors.set([color.r, color.g, color.b], i * 3)
-    sizes[i] = 2.2 + 4.2 * star.size
+    sizes[i] = 2.6 + 3.6 * star.size
   })
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
@@ -308,17 +332,43 @@ const galaxy = (() => {
     blending: THREE.AdditiveBlending,
     uniforms: { scale: { value: HEIGHT / 720 }, shown: { value: 0 } },
     vertexShader: 'attribute vec3 color; attribute float size; uniform float scale; varying vec3 tint; void main() { tint = color; gl_PointSize = size * scale; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float shown; varying vec3 tint; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(1.0, 0.0, d); gl_FragColor = vec4(mix(tint, vec3(1.0), core * core * 0.6) * core * 1.5 * shown, 1.0); }'
+    fragmentShader: 'uniform float shown; varying vec3 tint; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float core = smoothstep(1.0, 0.25, d); gl_FragColor = vec4(mix(tint, vec3(1.0), core * core * 0.6) * core * 2.6 * shown, 1.0); }'
   })
   const points = new THREE.Points(geometry, material)
   points.frustumCulled = false
   points.visible = false
-  scene.add(points)
-  const wide = Math.max(...spots_.map((star) => Math.hypot(star.x, star.y)))
-  return { points, material, middle: v(-here.x, -here.y, 0), count: spots_.length, wide }
+  // the arms themselves, as a haze behind their stars: a soft patch on every cell an arm passes through
+  const hazy = []
+  for (const cell of disc(0, REACH)) {
+    const [x, y] = cellPlace(cell)
+    const thick = armDensity(x, y)
+    if (thick > 0.12 && Math.hypot(x, y) < REACH * 0.9) hazy.push(x * CELL - here.x, -y * CELL - here.y, 0, thick)
+  }
+  const hazeGeometry = new THREE.BufferGeometry()
+  hazeGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(hazy.filter((_, i) => i % 4 < 3)), 3))
+  hazeGeometry.setAttribute('thick', new THREE.BufferAttribute(new Float32Array(hazy.filter((_, i) => i % 4 === 3)), 1))
+  const hazeMaterial = new THREE.ShaderMaterial({
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    uniforms: { perUnit: { value: 0 }, shown: { value: 0 } },
+    vertexShader: `attribute float thick; uniform float perUnit; varying float dense; void main() { dense = thick; gl_PointSize = min(${(CELL * 3.4).toFixed(1)} * perUnit, 200.0); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: 'uniform float shown; varying float dense; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(0.42, 0.25, 0.8) * dense * 0.055 * shown * smoothstep(1.0, 0.0, d), 1.0); }'
+  })
+  const haze = new THREE.Points(hazeGeometry, hazeMaterial)
+  haze.frustumCulled = false
+  haze.visible = false
+  haze.renderOrder = -1
+  scene.add(haze, points)
+  const wide = REACH * 0.84 * CELL
+  return { points, material, haze, middle: v(-here.x, -here.y, 0), count: spots_.length, wide }
 })()
 const GALAXY_MIDDLE = galaxy.middle
-const GALAXY_WIDE = galaxy.wide * 2.9 // how high the camera is with all of it in view
+// How high the camera is when the picture has gone black: the explored patch's edge is only then
+// reaching the sides of the frame, so little of the empty dark beyond it is ever shown.
+const GALAXY_WIDE = galaxy.wide * 1.5
+const GROUND_TIME = 100000 // the game time the worlds are held at
 
 // Orbits round the other star, as the game's map draws a planet's (in its class's colour), for the view from above.
 const orbits = (() => {
@@ -381,33 +431,49 @@ composer.addPass(bloom)
 composer.addPass(lens)
 composer.addPass(new OutputPass())
 
-// ---------------------------------------------------------------- the shots
+// ---------------------------------------------------------------- the take
 
-// Where things are. Earth, its station (pad 0 turned toward the camera's side of the light), and,
-// after the jump, another star with its own worlds (the star is always at the origin).
+// One camera, never cut: out through the station's window as the sun comes up, down to a town on the
+// world below, up again behind a little craft to the station as an Orbiter 8 docks, under her wing
+// to the sun and through the jump, and then up and out until the whole of explored space is in view.
+// Big, small, big, small, and biggest last.
+//
+// Where things are. The star is at the origin and lights everything. Earth's sunrise is seen from
+// its night side: `dir(degrees)` is a direction from Earth's middle, 0 straight away from the sun,
+// 90 the edge the sun rises over.
+const rad = (degrees) => (degrees * Math.PI) / 180
+const dir = (degrees) => v(Math.cos(rad(degrees)), Math.sin(rad(degrees)), 0)
 const EARTH = v(3000, 0, 0)
-const EARTH_SIZE = 13 // radius 130
-const STATION = EARTH.clone().add(v(-360, 170, 0))
-const PAD_TURN = Math.atan2(-0.94, -0.34)
+const EARTH_SIZE = 13
+const GROUND = 130 // Earth's radius
+const ORBIT = 440 // the station's, from Earth's middle
+const SITE = 105 // where the town is: just into the morning
+const UP = dir(SITE) // up, in the town
+const TOWN = EARTH.clone().addScaledVector(UP, GROUND - 0.05)
+const EAST = dir(SITE + 90) // along the ground, toward the sun
+const STATION = EARTH.clone().addScaledVector(dir(111), ORBIT)
+const PAD_TURN = Math.atan2(Math.cos(rad(111)), -Math.sin(rad(111))) // pad 0 faces the sun; ships at it point at Earth
 const HULL = SHAPE.hull * 7.5 // the fuselage's radius
 const DOCKED = DOCK_3D.face + DOCK_3D.gap + HULL // a docked ship's middle, from the station's
 const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // as three/bodies/ship.js works the clamp
 const ROLL = { done: 3, from: 14 }
+const DECK = { wide: 9.4, back: 3.5 } // the deck's picture, and how far behind its window the camera starts
 
-/** A pad's direction out of a station turned `turn`, and the direction along its face. */
+/** A pad's directions: straight out from the station, and along the pad (the way a docked ship points). */
 function pad(degrees, turn = PAD_TURN) {
   const a = turn - (degrees * Math.PI) / 180
   return { out: v(Math.cos(a), Math.sin(a), 0), along: v(-Math.sin(a), Math.cos(a), 0) }
 }
+const { out: OUT, along: ALONG } = pad(0)
 
-/** A ship at a pad, `away` from where it sits docked: placed, rolled belly in, clamped and lit, as the game docks one. */
-function dock(ship, degrees, away, burn = 0, host = station, center = STATION, turn = PAD_TURN) {
+/** A ship at a pad, `away` from where it sits docked and `aft` short of it: placed, rolled belly in, clamped and lit, as the game docks one. */
+function dock(ship, degrees, away, burn = 0, host = station, center = STATION, turn = PAD_TURN, aft = 0) {
   const { out, along } = pad(degrees, turn)
   const roll = (1 - span(away, ROLL.done, ROLL.from)) * (Math.PI / 2)
-  const at = center.clone().addScaledVector(out, DOCKED + away)
+  const at = center.clone().addScaledVector(out, DOCKED + away).addScaledVector(along, aft)
   ship.put(at, along, Z.clone().multiplyScalar(Math.cos(roll)).addScaledVector(out, Math.sin(roll)), burn)
   const reach = 1 - span(away, CLAMP.out, CLAMP.from)
-  if (reach > 0) {
+  if (reach > 0 && Math.abs(aft) < 1) {
     host.body.setClamp?.(degrees, {
       reach: DOCK_3D.face + DOCK_3D.gap * reach,
       grip: HULL,
@@ -417,7 +483,7 @@ function dock(ship, degrees, away, burn = 0, host = station, center = STATION, t
     })
   }
   // the station's two lamps, from either side of the pad, crossing on the ship
-  const lit = 1 - span(away, 6, 16)
+  const lit = (1 - span(away, 6, 16)) * (1 - span(Math.abs(aft), 4, 30))
   if (lit > 0) {
     for (const side of [1, -1]) {
       spots.shine({
@@ -433,14 +499,6 @@ function dock(ship, degrees, away, burn = 0, host = station, center = STATION, t
     }
   }
   return at
-}
-
-/** Earth, its moon and the station, where they are in every shot near them. */
-function home() {
-  sun.set('G', 190)
-  earth.put(EARTH, EARTH_SIZE)
-  moon.put(EARTH.clone().add(v(-380, 560, 40)), 15)
-  station.put(STATION, 1, PAD_TURN)
 }
 
 // The other star's system: four worlds, and a station at the one the ship makes for.
@@ -464,10 +522,8 @@ function away() {
 const WAY_IN = new THREE.CatmullRomCurve3([polar(7600, 0.36), polar(3200, 0.6), polar(980, 1.2), polar(830, 1.95), polar(1250, 2.7), polar(1900, 3.0), HAVEN.clone().add(v(260, 60, 0)), HAVEN.clone().add(v(40, 14, 0))], false, 'centripetal')
 const WAY_LONG = WAY_IN.getLength()
 const along = (seconds) => 0.985 * (1 - Math.exp(-0.72 * Math.max(0, seconds)))
-const SLING = 1.9 // seconds round the first star
-const LEAP = 3.5 // the flash, and the new star
-const JUMP = 6.1 // the jump shot's length; the next shot carries on from here
 const PASS = 1.75 // seconds after the leap: overtaking another Orbiter 8
+const LIFT = 2.6 // seconds after the leap: the camera lets go of the wing
 
 /** The hero on its way in, `seconds` after the leap; and the ship it overtakes. Returns its place and heading. */
 function arrive(seconds) {
@@ -490,9 +546,285 @@ function arrive(seconds) {
   return { at, way }
 }
 
+// When things happen (seconds). The later ones follow from how long the flight to the sun takes.
+const T = {
+  push: 2.5, // the camera starts for the window
+  window: 9.5, // and goes through it
+  site: 17, // over the town
+  launch: 22, // the little craft goes up
+  inbound: 23.5, // the Orbiter 8 is on her way in
+  meet: 30, // she is off the pad, and the camera is at the station
+  clamp: 37.5, // the camera leans in on the clamp
+  undock: 42, // loaded: the clamp lets go
+  fly: 44.2 // she is clear, and flies
+}
+
+// From the station to the sun, once round it close, and away: one curve, and a table of how far
+// along it she is at each moment (slow off the pad, then a steady burn, then the jump's rush).
+const FLIGHT = (() => {
+  const from = STATION.clone().addScaledVector(OUT, DOCKED + 18.2)
+  const points = [from, from.clone().addScaledVector(ALONG, 45), v(2790, 330), v(2700, 290), v(2300, 330), v(1500, 600), v(700, 800)]
+  const ROUND = 820
+  for (let a = 90; a <= 420; a += 30) points.push(polar(ROUND, rad(a)))
+  const last = rad(420)
+  const off = v(-Math.sin(last), Math.cos(last), 0)
+  for (const far of [700, 4000, 16000]) points.push(polar(ROUND, last).addScaledVector(off, far))
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal')
+  curve.arcLengthDivisions = 3000
+  const long = curve.getLength()
+  // where on it she meets the sun's circle, and where she leaves it
+  let enter = 0
+  let leave = 0
+  for (let i = 0, turned = 0, before = null; i <= 6000 && !leave; i++) {
+    const at = curve.getPointAt(i / 6000)
+    if (!enter && at.x <= 0) enter = i / 6000
+    if (enter && before) {
+      turned += Math.atan2(before.x * at.y - before.y * at.x, before.dot(at))
+      if (turned >= rad(326)) leave = i / 6000
+    }
+    before = at
+  }
+  const STEP = 1 / 120
+  const cruise = (t) => 40 + 1110 * smooth((t - T.fly - 0.3) / 3.2)
+  let far = 0
+  let t = T.fly
+  while (far < enter * long) far += cruise((t += STEP)) * STEP
+  const sling = t
+  while (far < leave * long) far += cruise((t += STEP)) * STEP
+  const warp = t - 0.2
+  const leap = warp + 2.2
+  const speed = (at) => cruise(at) + 5200 * easeIn((at - warp) / (leap - warp))
+  const table = [0]
+  for (let i = 1; T.fly + i * STEP <= leap + 0.5; i++) table.push(table[i - 1] + speed(T.fly + i * STEP) * STEP)
+  return {
+    sling,
+    warp,
+    leap,
+    /** Her place, heading and back at a time. */
+    at(time) {
+      const i = Math.max(0, (time - T.fly) / STEP)
+      const low = Math.min(table.length - 2, Math.floor(i))
+      const u = Math.min(0.9995, mix(table[low], table[low + 1], Math.min(1, i - low)) / long)
+      const at = curve.getPointAt(u)
+      const way = curve.getTangentAt(u)
+      // she leans her belly to the star as she goes round it
+      const lean = 0.6 * span(time, sling - 0.8, sling + 0.6) * (1 - span(time, warp - 0.9, warp + 0.2))
+      const round = at.clone().setZ(0).normalize()
+      return { at, way, up: Z.clone().multiplyScalar(Math.cos(lean)).addScaledVector(round, Math.sin(lean)) }
+    }
+  }
+})()
+T.sling = FLIGHT.sling // she reaches the sun
+T.warp = FLIGHT.warp // the stars begin to streak
+T.leap = FLIGHT.leap // the flash, and another star
+T.lift = T.leap + LIFT // the camera lets go of the wing and rises
+T.logos = T.lift + 8.4
+export const DURATION = T.logos + 7.6
+
+// ---------------------------------------------------------------- the reel's own props
+
+const extras = [] // hidden at the start of every frame, shown by whatever needs them
+
+// The observation deck (assets/art/observation-deck-frame.svg, the title screen's): a flat picture
+// with a hole where its window is. Its window's middle is the picture's own origin.
+const deck = (() => {
+  const tall = (DECK.wide * 1200) / 1920
+  const geometry = new THREE.PlaneGeometry(DECK.wide, tall).translate((-(961.5 - 960) / 1920) * DECK.wide, (-(600 - 513.5) / 1200) * tall, 0)
+  const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, color: 0x000000 })
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.renderOrder = 50
+  mesh.frustumCulled = false
+  scene.add(mesh)
+  extras.push(mesh)
+  const picture = new Image()
+  picture.onload = () => {
+    const sheet = Object.assign(document.createElement('canvas'), { width: 3840, height: 2400 })
+    sheet.getContext('2d').drawImage(picture, 0, 0, 3840, 2400)
+    material.map = new THREE.CanvasTexture(sheet)
+    material.map.colorSpace = THREE.SRGBColorSpace
+    material.map.anisotropy = 8
+    material.color.set(0xffffff)
+    material.needsUpdate = true
+  }
+  picture.src = deckFile
+  const basis = new THREE.Matrix4()
+  return {
+    /** Its window's middle, the way out through it, and which way is up. */
+    put(at, forward, up) {
+      mesh.quaternion.setFromRotationMatrix(basis.makeBasis(v().crossVectors(forward, up), up, forward.clone().negate()))
+      mesh.position.copy(at)
+      mesh.visible = true
+    }
+  }
+})()
+
+const town = createTown()
+scene.add(town)
+extras.push(town)
+town.position.copy(TOWN)
+town.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(EAST, v().crossVectors(UP, EAST), UP))
+
+const lander = createCraft()
+const flyers = [createCraft(), createCraft(), createCraft()]
+for (const craft of [lander, ...flyers]) {
+  scene.add(craft.group)
+  extras.push(craft.group)
+}
+
+// The dust the launch kicks up: a ring on the pad, widening and gone.
+const dust = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 48), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }))
+dust.position.copy(TOWN).addScaledVector(UP, 0.08)
+dust.quaternion.copy(town.quaternion)
+scene.add(dust)
+extras.push(dust)
+
+// Scooping the sun: sparks of its light drawn off it and into the ship as she goes round, and a glow on her belly.
+const scoop = (() => {
+  const COUNT = 520
+  const next = (() => { let a = 4242; return () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296 } })()
+  const seeds = Array.from({ length: COUNT }, () => [next(), next() * 2 - 1, next() * 2 - 1, next()])
+  const places = new Float32Array(COUNT * 3)
+  const lights = new Float32Array(COUNT)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(places, 3))
+  geometry.setAttribute('light', new THREE.BufferAttribute(lights, 1))
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { scale: { value: HEIGHT / 720 } },
+    vertexShader: 'attribute float light; uniform float scale; varying float lit; void main() { lit = light; vec4 seen = modelViewMatrix * vec4(position, 1.0); gl_PointSize = clamp(420.0 / -seen.z, 2.2, 9.0) * scale; gl_Position = projectionMatrix * seen; }',
+    fragmentShader: 'varying float lit; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.8, 0.34) * 2.6 * lit * smoothstep(1.0, 0.1, d), 1.0); }'
+  })
+  const points = new THREE.Points(geometry, material)
+  points.frustumCulled = false
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: sun.sheet, color: 0xffd24a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
+  scene.add(points, glow)
+  extras.push(points, glow)
+  return {
+    /** How strongly (0 to 1), into a ship at a place, at a time. */
+    set(amount, ship, time) {
+      if (amount < 0.002) return
+      const toward = ship.clone().normalize()
+      const across = v().crossVectors(toward, Z)
+      const far = ship.length()
+      seeds.forEach(([start, a, b, quick], i) => {
+        const u = (start + time * (0.35 + 0.3 * quick)) % 1
+        const near = u ** 1.5
+        const spread = (1 - near) ** 1.3
+        const out = mix(200, far - 0.6, near)
+        const swirl = 9 * Math.sin(u * 9 + i) * spread
+        places[i * 3] = toward.x * out + across.x * (a * 150 * spread + swirl)
+        places[i * 3 + 1] = toward.y * out + across.y * (a * 150 * spread + swirl)
+        places[i * 3 + 2] = b * 110 * spread + swirl * 0.6
+        lights[i] = amount * Math.sin(Math.PI * u) ** 0.6 * (0.5 + 0.9 * quick)
+      })
+      geometry.attributes.position.needsUpdate = true
+      geometry.attributes.light.needsUpdate = true
+      points.visible = true
+      glow.position.copy(ship)
+      glow.scale.setScalar(13 * amount * (0.85 + 0.15 * Math.sin(time * 23)))
+      glow.material.opacity = 0.5 * amount
+      glow.visible = true
+    }
+  }
+})()
+
+/** Earth's clouds: thinned away as the camera comes down through them, so the town isn't lost under one. */
+let cloudsOfEarth = null
+function thinClouds(height) {
+  if (!cloudsOfEarth) earth.body.group.traverse((each) => { if (each.isMesh && Math.abs(each.scale.x - 1.012) < 1e-6) cloudsOfEarth = each })
+  if (cloudsOfEarth) cloudsOfEarth.material.opacity = span(height, 5, 60)
+}
+
+// ---------------------------------------------------------------- where everything is, at a time
+
+// (the station is going round: the sun's edge shows over the world's at about 16 degrees, and all of it by 23)
+const deckTurn = (t) => 9 + 1.5 * t
+/** The station's deck in the opening: where the camera stands, the way out through the window, and up. */
+function deckAt(t) {
+  const turn = deckTurn(t)
+  const out = dir(turn)
+  return { stand: EARTH.clone().addScaledVector(out, ORBIT), forward: out.clone().negate(), up: dir(turn + 90) }
+}
+
+/** The little craft: on its pad, nose up, then up to the station and over it. Its place and heading. */
+const CLIMB = [TOWN.clone().addScaledVector(UP, 0.47), TOWN.clone().addScaledVector(UP, 250), STATION.clone().addScaledVector(ALONG, 16).addScaledVector(OUT, -5).add(v(0, 0, 7))]
+function landerAt(t) {
+  const u = smooth((t - T.launch) / (T.meet - 0.5 - T.launch))
+  const at = CLIMB[0].clone().multiplyScalar((1 - u) ** 2).addScaledVector(CLIMB[1], 2 * u * (1 - u)).addScaledVector(CLIMB[2], u * u)
+  // (it doesn't stop at the station: over the rim and on about its business)
+  const on = Math.max(0, t - (T.meet - 2))
+  return at.addScaledVector(v().subVectors(CLIMB[2], CLIMB[1]).normalize().addScaledVector(OUT, -0.5), (4 * on * on) / (1 + on))
+}
+
+/** The hero at her pad: how far off it, how far short of it, and her engines. */
+function heroDocking(t) {
+  if (t < T.undock) {
+    const aft = -300 * (1 - clamp01((t - T.inbound) / (T.meet - T.inbound))) ** 3
+    const gap = mix(15, 0.75, easeOut(((t - T.meet) / (T.clamp - T.meet)) * 0.98))
+    return { aft, gap: t < T.clamp + 0.2 ? gap : mix(0.75, 0, span(t, T.clamp + 0.2, T.clamp + 1.15)), burn: aft < -12 ? 1 : gap > 4 ? 0.45 : 0 }
+  }
+  // loaded: the clamp lets go, she slides out, rolls level and lights her engines
+  const u = clamp01((t - T.undock) / (T.fly - T.undock))
+  return { aft: 0, gap: 16 * easeIn(u) + 2.2 * u, burn: u > 0.7 ? 1 : 0 }
+}
+
+/** Puts everything where it is at a time. Returns where the hero is (after she's clear of the station). */
+function world(t) {
+  if (t >= T.leap) {
+    away()
+    return arrive(t - T.leap)
+  }
+  sun.set('G', 190)
+  earth.put(EARTH, EARTH_SIZE)
+  moon.put(EARTH.clone().add(v(-520, 300, 60)), 15)
+  if (t < T.window + 0.4) {
+    const { stand, forward, up } = deckAt(t)
+    deck.put(stand.clone().addScaledVector(forward, DECK.back), forward, up)
+    // traffic outside the glass, crossing slowly
+    flyers.forEach((craft, i) => {
+      const way = i % 2 ? -1 : 1
+      const at = stand.clone().addScaledVector(forward, 46 + 21 * i).addScaledVector(up, [-9, 8, 15][i]).addScaledVector(Z, way * (-34 + 5.5 * t + 9 * i))
+      craft.put(at, Z.clone().multiplyScalar(way), up, 1.3)
+      craft.burn(0)
+    })
+  }
+  if (t > T.window && t < T.meet + 4) {
+    town.visible = true
+    const since = t - T.launch
+    const at = landerAt(t)
+    const way = since > 0.02 ? v().subVectors(landerAt(t + 0.02), landerAt(t - 0.02)).normalize() : UP
+    lander.put(at, way, since > 0 ? Z.clone().lerp(EAST, 1 - span(since, 1, 5)) : EAST, 0.72)
+    lander.burn(since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3)), t)
+    if (since > 0 && since < 1.6) {
+      dust.visible = true
+      dust.scale.setScalar(1 + 5 * easeOut(since / 1.6))
+      dust.material.opacity = 0.7 * (1 - since / 1.6) ** 2
+    }
+  }
+  if (t > T.launch - 1 && t < T.fly + 8) {
+    station.put(STATION, 1, PAD_TURN)
+    dock(docked, 120, 0)
+  }
+  if (t >= T.fly) {
+    const flight = FLIGHT.at(t)
+    hero.put(flight.at, flight.way, flight.up, 1)
+    scoop.set(span(t, T.sling - 0.4, T.sling + 0.8) * (1 - span(t, T.warp - 0.7, T.warp + 0.1)), flight.at, t)
+    return flight
+  }
+  if (t > T.inbound) {
+    const { aft, gap, burn } = heroDocking(t)
+    return { at: dock(hero, 0, gap, burn, station, STATION, PAD_TURN, aft), way: ALONG }
+  }
+  return null
+}
+
+// ---------------------------------------------------------------- the camera
+
 /**
- * The view from the camera on the hero's wing, in the world: out past the pod, behind and below, so the
- * belly and the way ahead are both in it. `aside`: how far it looks off to the side it's on (0 straight ahead).
+ * The view from the camera under the hero's wing, in the world: out past the pod, behind and below, so
+ * the belly and the way ahead are both in it. `aside`: how far it looks off to the side it's on (0 straight ahead).
  */
 function wing(aside = 0) {
   hero.rig.updateMatrixWorld(true)
@@ -501,213 +833,126 @@ function wing(aside = 0) {
   return { at: v(-5.8, 3.4, -2.0).applyMatrix4(m), look: v(-4 + 50 * aside, -60 + 30 * aside, 1 - 9 * aside).applyMatrix4(m), up: v(0, 0, 1).transformDirection(m) }
 }
 
-// The camera, as each shot leaves it: where it is, what it looks at, which way is up, its lens
-// (degrees of view), how much its operator's hands move, and how far out of focus it is.
-const shot = { at: v(), look: v(), up: v(0, 0, 1), fov: 40, hands: 1, blur: 0, flash: 0, black: 0, kick: 0, stars: 1, logos: 0, near: 0.5, far: 40000, galaxy: 0, orbits: 0 }
-
-const SHOTS = [
-  {
-    name: 'Dawn',
-    seconds: 2.0,
-    frame(u, s) {
-      home()
-      // behind the night side, rising just far enough for the sun to clear the edge of the world
-      shot.at.copy(EARTH).add(v(275, -46 + 34 * u, 124 + 30 * smooth(u)))
-      shot.look.copy(EARTH).add(v(-150, 8, 139))
-      shot.fov = mix(33, 30, u)
-      shot.hands = 0.5
-      shot.black = 1 - span(s, 0, 0.45)
+// Each stretch of the take has its own idea of where the camera is; between stretches the camera
+// moves from one to the next. A view: where it is, what it looks at, which way is up, its lens
+// (degrees), and how much its operator's hands move.
+const VIEWS = [
+  // on the deck, and out through the glass
+  (t) => {
+    const { stand, forward, up } = deckAt(t)
+    const push = DECK.back * Math.max(0, (t - T.push) / (T.window - T.push)) ** 2
+    return { at: stand.addScaledVector(forward, push), look: EARTH.clone(), up, fov: 67, hands: 0.22 }
+  },
+  // down round the world to the town
+  (t) => {
+    const s = clamp01((t - T.window) / (T.site - T.window))
+    const e = smooth(s)
+    const turn = mix(deckTurn(T.window), SITE - 5.8, e)
+    const high = (ORBIT - DECK.back - GROUND - 3) * (1 - e) ** 2.2 + 3
+    const level = smooth(s * 1.7)
+    return {
+      at: EARTH.clone().addScaledVector(dir(turn), GROUND + high),
+      look: EARTH.clone().lerp(TOWN, level),
+      up: dir(turn + 90).lerp(dir(turn), level).normalize(),
+      fov: mix(67, 42, smooth(s * 1.4)),
+      hands: 0.5
     }
   },
-  {
-    name: 'The catch',
-    seconds: 1.8,
-    frame(u, s) {
-      home()
-      const from = EARTH.clone().add(v(-520, -150, 40))
-      const way = v(1, 0.3, 0.03).normalize()
-      const ship = from.clone().add(v(-24, -11, -3.5)).addScaledVector(way, 46 * s)
-      hero.put(ship, way, Z, 1)
-      // looking at the world, then whipping round to catch the ship as it goes by, and a push in after it
-      const before = from.clone().add(v(160, 150, 30))
-      shot.at.copy(from)
-      shot.look.lerpVectors(before, ship, spring(s - 0.28, 8, 12))
-      shot.fov = mix(44, 23, spring(s - 1.0, 11, 9))
-      shot.blur = 1.6 * bump(s, 0.42, 0.12) + 1.2 * bump(s, 1.06, 0.08)
-      shot.hands = 1.4
-      shot.kick = bump(s, 0.4, 0.1)
+  // round the little craft on its pad, closer and lower; then after it as it goes up
+  (t) => {
+    const craft = landerAt(t)
+    const w = clamp01((t - (T.site - 1)) / (T.launch - T.site + 1))
+    const round = Math.PI + 2.25 * smooth(w)
+    const far = mix(13, 2.1, easeOut(w))
+    const beside = EAST.clone().multiplyScalar(Math.cos(round) * far).addScaledVector(Z, Math.sin(round) * far).addScaledVector(UP, mix(3, 0.5, smooth(w)) - 0.47)
+    const since = t - T.launch
+    if (since <= 0) return { at: craft.clone().add(beside), look: craft.clone(), up: UP.clone(), fov: mix(42, 34, w) - 10 * spring(since + 1.5, 10, 9), hands: 0.8 }
+    // (a moment late, as anyone would be; then tucked in below and behind it, looking up its way at the station)
+    const chase = smooth(since / 2.6)
+    const behind = landerAt(t - 0.3 * span(since, 0, 0.5) * (1 - 0.9 * span(since, 0.7, 2.6)))
+    const under = UP.clone().multiplyScalar(-2.6).addScaledVector(EAST, 1.1).addScaledVector(Z, 0.8)
+    return {
+      at: behind.add(beside.lerp(under, chase)),
+      look: craft.clone().lerp(STATION, span(since, 4.2, 7)),
+      up: UP.clone().lerp(Z, span(since, 2, 6.5)).normalize(),
+      fov: mix(24, 44, spring(since, 7, 6)) - 10 * span(since, 1.5, 5),
+      hands: 1.3
     }
   },
-  {
-    name: 'The station',
-    seconds: 2.5,
-    frame(u) {
-      home()
-      dock(docked, 120, 0)
-      // a slow arc on a long lens, the world behind
-      const turn = mix(2.45, 2.95, smooth(u))
-      shot.at.copy(STATION).add(v(Math.cos(turn) * 27, Math.sin(turn) * 27, mix(11, 7.5, u)))
-      shot.look.copy(STATION).add(v(0, 0, 1))
-      shot.fov = 36
-      shot.hands = 0.6
+  // at the station: along the pad as she comes in, in on the clamp, back as she leaves
+  (t) => {
+    const slide = clamp01((t - T.meet) / (T.clamp - T.meet))
+    const from = (out, face, z) => STATION.clone().addScaledVector(OUT, out).addScaledVector(ALONG, face).add(v(0, 0, z))
+    const lean = span(t, T.clamp - 1.7, T.clamp)
+    const back = span(t, T.undock - 0.5, T.undock + 1.1)
+    const ship = STATION.clone().addScaledVector(OUT, DOCKED + heroDocking(t).gap)
+    const since = t - T.clamp
+    // (the lens: two pushes in on the clamp, the second tighter, someone leaning in to look; out again as she goes)
+    const pushed = mix(mix(34, 21, spring(since - 0.3, 12, 10)), 11.5, spring(since - 0.82, 12, 10))
+    return {
+      at: from(DOCK_3D.face + 2.3, mix(-17, -11, slide), mix(2.6, 1.5, slide)).lerp(from(DOCK_3D.face + 9, -8, 7), lean).lerp(from(DOCK_3D.face - 2, -13, 6), back),
+      look: from(DOCK_3D.face + 2.2, 5, 0.3).lerp(STATION, 1 - span(t, T.meet - 1.6, T.meet + 0.6)).lerp(from(DOCK_3D.face + 0.9, mix(0.5, -0.1, span(since, 0, 1.8)), 0.2), lean).lerp(from(DOCKED, 0, 0).lerp(ship, 0.8).add(v(0, 0, 0.5)), back),
+      up: Z.clone(),
+      fov: mix(mix(40, pushed, lean), 38, back),
+      hands: mix(0.7, 1.1, lean)
     }
   },
-  {
-    name: 'Docking',
-    seconds: 3.5,
-    frame(u) {
-      home()
-      dock(docked, 120, 0)
-      const { out, along: face } = pad(0)
-      const gap = mix(15, 0.75, easeOut(u * 0.98))
-      dock(hero, 0, gap, gap > 4 ? 0.45 : 0)
-      // sliding along the pad's face with the ship, looking down the gap it closes
-      shot.at.copy(STATION).addScaledVector(out, DOCK_3D.face + 2.3).addScaledVector(face, mix(-17, -11, u)).add(v(0, 0, mix(2.6, 1.5, u)))
-      shot.look.copy(STATION).addScaledVector(out, DOCK_3D.face + 2.2).addScaledVector(face, 5).add(v(0, 0, 0.3))
-      shot.fov = 40
-      shot.hands = 0.7
-    }
-  },
-  {
-    name: 'The clamp',
-    seconds: 1.8,
-    frame(u, s) {
-      home()
-      dock(docked, 120, 0)
-      const { out, along: face } = pad(0)
-      dock(hero, 0, mix(0.75, 0, span(s, 0.2, 1.15)))
-      shot.at.copy(STATION).addScaledVector(out, DOCK_3D.face + 9).addScaledVector(face, -8).add(v(0, 0, 7))
-      shot.look.copy(STATION).addScaledVector(out, DOCK_3D.face + 0.9).addScaledVector(face, mix(0.5, -0.1, u)).add(v(0, 0, 0.2))
-      // two pushes in, the second tighter: someone leaning in to look
-      shot.fov = mix(mix(34, 21, spring(s - 0.3, 12, 10)), 11.5, spring(s - 0.82, 12, 10))
-      shot.blur = 2.2 * bump(s, 0.36, 0.09) + 2.6 * bump(s, 0.88, 0.1)
-      shot.hands = 1.1
-      shot.kick = bump(s, 0.32, 0.08) + bump(s, 0.84, 0.08)
-    }
-  },
-  {
-    name: 'Away',
-    seconds: 1.5,
-    frame(u, s) {
-      home()
-      dock(docked, 120, 0)
-      const { out, along: face } = pad(0)
-      // loaded: the clamp lets go, she slides out, rolls level and lights her engines
-      const gap = 16 * easeIn(u) + 2.2 * u
-      const ship = dock(hero, 0, gap, s > 0.75 ? 1 : 0)
-      shot.at.copy(STATION).addScaledVector(out, DOCK_3D.face - 2).addScaledVector(face, -13).add(v(0, 0, 6))
-      shot.look.lerpVectors(STATION.clone().addScaledVector(out, DOCKED), ship, 0.8).add(v(0, 0, 0.5))
-      shot.fov = 38
-      shot.hands = 0.9
-    }
-  },
-  {
-    name: 'The jump',
-    seconds: JUMP,
-    frame(u, s) {
-      // From a camera on the ship's wing: round the star, out into streaking stars, and in to a new one.
-      let warp
-      if (s < LEAP) {
-        sun.set('G', 190)
-        const turn = 2.2 + 0.62 * Math.min(s, SLING)
-        const round = polar(1, turn)
-        const way = v(-Math.sin(turn), Math.cos(turn), 0)
-        const at = round.clone().multiplyScalar(820)
-        // she leans her belly to the star as she goes round, and levels off as she leaves
-        const roll = 0.6 * Math.sin(Math.PI * clamp01(s / (SLING + 0.4)))
-        const up = Z.clone().multiplyScalar(Math.cos(roll)).addScaledVector(round, Math.sin(roll))
-        if (s > SLING) at.addScaledVector(way, 300 * (s - SLING) + 2600 * easeIn((s - SLING) / (LEAP - SLING)))
-        hero.put(at, way, up, 1)
-        warp = smooth((s - SLING + 0.25) / 1.3)
-      } else {
-        away()
-        arrive(s - LEAP)
-        warp = 1 - smooth((s - LEAP) / 1.15)
-      }
-      // (looking in at the star while she rounds it, then ahead)
-      Object.assign(shot, wing(1 - smooth((s - 0.9) / 1.3)))
-      shot.fov = mix(56, 112, warp)
-      shot.hands = 0.5 + 1.2 * warp
-      shot.flash = 0.9 * bump(s, LEAP, 0.14)
-      shot.stars = 1 - 0.6 * warp
-      shot.kick = 0.6 * bump(s, LEAP + PASS, 0.12)
-      streaks.material.uniforms.amount.value = warp * 0.9
-      streaks.material.uniforms.length_.value = 4 + 230 * warp * warp
-      streaks.material.uniforms.gone.value = 900 * s * s
-    }
-  },
-  {
-    name: 'The galaxy',
-    seconds: 8.4,
-    frame(u, s) {
-      // The camera lets go of the wing and rises to the game's own view, straight above; then out, and
-      // out, past the system to every star anyone has reached.
-      away()
-      const { at } = arrive(JUMP - LEAP + s)
-      const from = wing()
-      const lift = smooth(s / 1.7)
-      // from the ship's own size to the galaxy's: every second several times further, quickest at first
-      const rise = 1 - (1 - clamp01((s - 0.9) / 7.0)) ** 1.7
-      const high = 55 * Math.exp(rise * Math.log(GALAXY_WIDE / 55))
-      const out = smooth((s - 1.6) / 4.2)
-      // what the view is centred on: the ship, then the star, then the middle of explored space
-      const middle = at.clone().lerp(v(), smooth((s - 1.4) / 1.6)).lerp(GALAXY_MIDDLE, smooth((s - 3.4) / 3.2))
-      shot.at.lerpVectors(from.at, middle.clone().add(v(0, 0, high)), lift)
-      shot.look.lerpVectors(from.look, middle, lift)
-      shot.up.lerpVectors(from.up, v(0, 1, 0), lift).normalize()
-      shot.fov = mix(56, 40, lift)
-      shot.hands = mix(0.5, 0.15, lift)
-      shot.near = Math.max(0.5, high * 0.05)
-      shot.far = high * 40 + 40000
-      shot.orbits = span(s, 1.5, 2.2) * (1 - span(s, 4.0, 5.0))
-      shot.galaxy = span(s, 3.2, 4.6)
-      shot.stars = 1 - 0.75 * out
-      shot.black = span(s, 7.6, 8.35)
-      void u
-    }
-  },
-  {
-    name: 'Logos',
-    seconds: 7.6,
-    frame(u, s) {
-      shot.black = 1
-      shot.logos = span(s, 0.2, 1.0) * (1 - span(s, 7.0, 7.6))
-      void u
-    }
+  // under her wing: looking in at the sun as she rounds it, and ahead the rest of the time
+  (t) => ({ ...wing(span(t, T.sling - 1.3, T.sling + 0.2) * (1 - span(t, T.warp - 1.4, T.warp - 0.3))), fov: 56, hands: 0.5 }),
+  // above, as the game sees it; then out, and out, to every star anyone has reached
+  (t, flight) => {
+    const s = t - T.lift
+    const middle = flight.at.clone().lerp(v(), smooth((s - 1.4) / 1.6)).lerp(GALAXY_MIDDLE, smooth((s - 3.4) / 3.2))
+    return { at: middle.clone().add(v(0, 0, rise(s))), look: middle, up: v(0, 1, 0), fov: 40, hands: 0.15 }
   }
 ]
-let starts = 0
-for (const each of SHOTS) {
-  each.from = starts
-  starts += each.seconds
+// When the camera goes from each view to the next.
+const JOINS = [[T.window - 0.3, T.window + 1.4], [T.site - 1, T.site + 0.7], [T.meet - 4.2, T.meet - 0.4], [T.fly - 0.6, T.fly + 1.5], [T.lift, T.lift + 1.7]]
+/** How high the camera is over the map, `s` seconds after it lets go: every second several times further, quickest at first. */
+const rise = (s) => 55 * Math.exp((1 - (1 - clamp01((s - 0.9) / 7.0)) ** 1.7) * Math.log(GALAXY_WIDE / 55))
+
+/** The camera at a time: the view of the stretch it's in, or part way from one to the next. */
+function viewAt(t, flight) {
+  let i = 0
+  while (i < JOINS.length && t >= JOINS[i][1]) i++
+  const a = VIEWS[i](t, flight)
+  if (i >= JOINS.length || t <= JOINS[i][0]) return a
+  const b = VIEWS[i + 1](t, flight)
+  const w = span(t, JOINS[i][0], JOINS[i][1])
+  // (what it looks at turns from one to the other as a direction: the two may be very different distances off)
+  const aim = a.look.sub(a.at).normalize().lerp(b.look.sub(b.at).normalize(), w).normalize()
+  const at = a.at.lerp(b.at, w)
+  return { at, look: at.clone().addScaledVector(aim, 100), up: a.up.lerp(b.up, w).normalize(), fov: mix(a.fov, b.fov, w), hands: mix(a.hands, b.hands, w) }
 }
-export const DURATION = starts
+
+// The parts of the take, for the preview's keys and its label.
+const PARTS = [['Sunrise', 0], ['Down', T.window], ['The town', T.site], ['Launch', T.launch], ['Docking', T.meet], ['The clamp', T.clamp], ['Away', T.undock], ['The sun', T.sling - 1.5], ['The jump', T.warp], ['Another star', T.leap], ['The galaxy', T.lift + 1.7], ['Logos', T.logos]]
+  .map(([name, from], i, all) => ({ name, from, seconds: (all[i + 1]?.[1] ?? DURATION) - from }))
 
 // The sound: where each effect lands (sound.js makes them).
-const at = (name, seconds = 0) => SHOTS.find((each) => each.name === name).from + seconds
+// (Each has room to itself: none starts on top of another.)
 const CUES = [
-  { at: 0, kind: 'rumble', seconds: 2.2, gain: 0.28, peak: 0.7, tone: 41 },
-  { at: at('The catch', 0.05), kind: 'rumble', seconds: 1.7, gain: 0.6, peak: 0.25 },
-  { at: at('The catch', 0.12), kind: 'whoosh', seconds: 0.8, from: 240, to: 2600, gain: 0.7 },
-  { at: at('The station'), kind: 'rumble', seconds: 2.5, gain: 0.16, peak: 0.5, tone: 46, seed: 5 },
-  { at: at('Docking'), kind: 'rumble', seconds: 2.2, gain: 0.3, peak: 0.2, seed: 9 },
-  { at: at('Docking', 1.5), kind: 'servo', seconds: 1.7, gain: 0.1 },
-  { at: at('The clamp', 0.3), kind: 'whoosh', seconds: 0.18, from: 900, to: 2400, gain: 0.16, seed: 21 },
-  { at: at('The clamp', 0.45), kind: 'servo', seconds: 0.6, gain: 0.13, from: 190, to: 300 },
-  { at: at('The clamp', 0.82), kind: 'whoosh', seconds: 0.18, from: 900, to: 2400, gain: 0.16, seed: 22 },
-  { at: at('The clamp', 1.08), kind: 'clunk', gain: 0.9 },
-  { at: at('The clamp', 1.3), kind: 'clunk', gain: 0.35, tone: 140 },
-  { at: at('Away', 0.05), kind: 'clunk', gain: 0.6, tone: 120 },
-  { at: at('Away', 0.1), kind: 'servo', seconds: 0.6, gain: 0.1, from: 260, to: 170 },
-  { at: at('Away', 0.7), kind: 'rumble', seconds: 1.6, gain: 0.55, peak: 0.5, seed: 35 },
-  { at: at('The jump'), kind: 'rumble', seconds: 3.5, gain: 0.55, peak: 0.85, seed: 41 },
-  { at: at('The jump', 1.6), kind: 'charge', seconds: 1.9, gain: 0.3 },
-  { at: at('The jump', LEAP), kind: 'boom', gain: 1 },
-  { at: at('The jump', LEAP), kind: 'whoosh', seconds: 1.9, from: 3200, to: 160, gain: 0.5, seed: 43 },
-  { at: at('The jump', LEAP + PASS - 0.25), kind: 'whoosh', seconds: 0.5, from: 400, to: 3000, gain: 0.8, seed: 45 },
-  { at: at('The jump', LEAP + PASS - 0.2), kind: 'rumble', seconds: 0.7, gain: 0.7, peak: 0.3, seed: 46, tone: 64 },
-  { at: at('The galaxy', 0.6), kind: 'whoosh', seconds: 6.8, from: 900, to: 90, gain: 0.22, seed: 51 },
-  { at: at('Logos', 0.2), kind: 'boom', gain: 0.8, tone: 48, seconds: 1.6 }
+  { at: 0.2, kind: 'rumble', seconds: 6, gain: 0.18, peak: 0.6, tone: 41 },
+  { at: T.window, kind: 'whoosh', seconds: 7, from: 1400, to: 180, gain: 0.3, seed: 4 },
+  { at: T.launch, kind: 'rumble', seconds: 5, gain: 0.6, peak: 0.06, seed: 7, tone: 60 },
+  { at: T.meet - 2.8, kind: 'whoosh', seconds: 1.8, from: 2200, to: 260, gain: 0.5, seed: 11 },
+  { at: T.meet + 2.5, kind: 'servo', seconds: 4, gain: 0.08 },
+  { at: T.clamp + 0.3, kind: 'servo', seconds: 0.7, gain: 0.13, from: 190, to: 300 },
+  { at: T.clamp + 1.08, kind: 'clunk', gain: 0.9 },
+  { at: T.undock + 0.05, kind: 'clunk', gain: 0.6, tone: 120 },
+  { at: T.fly - 0.6, kind: 'rumble', seconds: 4, gain: 0.5, peak: 0.3, seed: 35 },
+  { at: T.sling - 0.2, kind: 'charge', seconds: T.warp - T.sling - 0.6, gain: 0.22 },
+  { at: T.warp, kind: 'rumble', seconds: T.leap - T.warp, gain: 0.55, peak: 0.9, seed: 41 },
+  { at: T.leap, kind: 'boom', gain: 1 },
+  { at: T.leap + PASS - 0.25, kind: 'whoosh', seconds: 0.5, from: 400, to: 3000, gain: 0.8, seed: 45 },
+  { at: T.lift + 1, kind: 'whoosh', seconds: 6.4, from: 900, to: 90, gain: 0.2, seed: 51 }
+]
+// The music, as the game plays it: the map's while she's about a star, the jump's through the jump
+// (the one sliding into the other), and a new star's music at the new star, to the end.
+const SCORE = [
+  { music: 'map', at: 0, until: T.warp + 1.2, fadeIn: 1.2, fadeOut: 2.4 },
+  { music: 'jump', at: T.warp - 1.2, until: T.leap + 0.9, fadeIn: 2.4, fadeOut: 1.0 },
+  { music: 'discovery', at: T.leap - 0.1, until: DURATION, fadeIn: 0.6, fadeOut: 1.6 }
 ]
 
 // ---------------------------------------------------------------- drawing a frame
@@ -721,25 +966,21 @@ let clockAt = 0
 /** Draws the reel at a time (seconds). */
 function draw(time) {
   const t = Math.min(Math.max(time, 0), DURATION - 1e-4)
-  const each = SHOTS.findLast((one) => one.from <= t)
+  current = PARTS.findLast((one) => one.from <= t)
   for (const one of Object.values(actors)) one.body.group.visible = false
   for (const ship of [hero, veteran, docked]) ship.rig.visible = false
-  const s = t - each.from
-  current = each
-
-  Object.assign(shot, { fov: 40, hands: 1, blur: 0, flash: 0, black: 0, kick: 0, stars: 1, logos: 0, near: 0.5, far: 40000, galaxy: 0, orbits: 0 })
-  shot.up.set(0, 0, 1)
-  streaks.material.uniforms.amount.value = 0
+  for (const one of extras) one.visible = false
   spots.reset()
-  each.frame(s / each.seconds, s, t)
+
+  const flight = world(t)
 
   // the bodies, as the game's stage updates them
-  // (the bodies ease toward where they're told to be by a clock that must never run backwards: scrubbing
-  // back moves the clock's start on instead)
+  // (they ease toward where they're told to be by a clock that must never run backwards: scrubbing back
+  // moves the clock's start on instead. The worlds don't turn: the town stays on its ground.)
   if (t < clockAt) clockBase += (clockAt - t) * 1000 + 100
   clockAt = t
   const now = clockBase + t * 1000
-  const context = { sprites, objects, gameTime: 100000 + t * 1000, now, stage, selected: null, pixels: 40 }
+  const context = { sprites, objects, gameTime: GROUND_TIME, now, stage, selected: null, pixels: 40 }
   for (const one of Object.values(actors)) {
     if (!one.body.group.visible) continue
     one.body.update?.({ ...context, sprite: one.sprite, scale: one.scale })
@@ -753,30 +994,50 @@ function draw(time) {
   spots.settle(0, 0)
 
   // the camera: placed, aimed, then moved by its operator's hands
-  camera.up.copy(shot.up)
-  camera.position.copy(shot.at)
-  camera.lookAt(shot.look)
-  camera.near = shot.near
-  camera.far = shot.far
-  if (streaks.lines.parent !== hero.rig) hero.rig.add(streaks.lines)
-  streaks.lines.visible = streaks.material.uniforms.amount.value > 0.001
-  const reach = (shot.fov / 40) * 0.0045 * shot.hands // (a long lens shows the same hands as less)
-  camera.rotateX(wander(t, 1.3) * reach + shot.kick * 0.012 * Math.sin(t * 61))
-  camera.rotateY(wander(t, 4.1) * reach * 1.2 + shot.kick * 0.016 * Math.sin(t * 47 + 1))
+  const view = viewAt(t, flight)
+  const warp = t < T.leap ? smooth((t - T.warp + 0.8) / 2.2) : 1 - smooth((t - T.leap) / 1.15)
+  const speed = t > T.fly && t < T.leap ? smooth((t - T.fly - 0.5) / 3) : 0
+  const s = t - T.lift // (since the camera let go of the wing)
+  const fov = t > T.fly + 1.5 && t < T.lift + 1.7 ? mix(view.fov + 8 * speed * (t < T.lift ? 1 : 0), 112, warp) : view.fov
+  const hands = view.hands + (t > T.fly ? 1.2 * warp : 0)
+  const kick = bump(t, T.launch + 0.15, 0.3) + 0.5 * bump(t, T.clamp + 0.32, 0.08) + 0.5 * bump(t, T.clamp + 0.84, 0.08) + 0.6 * bump(t, T.leap + PASS, 0.12) + 0.5 * bump(t, T.meet - 2.2, 0.4)
+  const high = view.at.distanceTo(EARTH) - GROUND
+  thinClouds(t < T.leap ? high : 1000)
+  camera.up.copy(view.up)
+  camera.position.copy(view.at)
+  camera.lookAt(view.look)
+  camera.near = t < T.leap ? Math.min(0.5, Math.max(0.03, high * 0.03)) : Math.max(0.5, view.at.z * 0.05)
+  camera.far = t > T.lift ? view.at.z * 40 + 40000 : 40000
+  const reach = (fov / 40) * 0.0045 * hands // (a long lens shows the same hands as less)
+  camera.rotateX(wander(t, 1.3) * reach + kick * 0.012 * Math.sin(t * 61))
+  camera.rotateY(wander(t, 4.1) * reach * 1.2 + kick * 0.016 * Math.sin(t * 47 + 1))
   camera.rotateZ(wander(t, 8.6) * reach * 0.5)
-  camera.fov = shot.fov
+  camera.fov = fov
   camera.updateProjectionMatrix()
-  sky.points.position.copy(camera.position)
-  sky.material.uniforms.dim.value = shot.stars
-  galaxy.points.visible = shot.galaxy > 0.001
-  galaxy.material.uniforms.shown.value = shot.galaxy
-  orbits.set(FAR_WORLDS, shot.orbits)
 
-  lens.uniforms.blur.value = shot.blur * (HEIGHT / 720)
-  lens.uniforms.flash.value = shot.flash
-  lens.uniforms.black.value = shot.black
+  // the stars: far ones behind everything, streaks for the jump, the galaxy's for the end
+  if (streaks.lines.parent !== hero.rig) hero.rig.add(streaks.lines)
+  streaks.material.uniforms.amount.value = t > T.fly ? warp * 0.9 : 0
+  streaks.material.uniforms.length_.value = 4 + 230 * warp * warp
+  streaks.material.uniforms.gone.value = 900 * (t - T.warp + 2) ** 2
+  streaks.lines.visible = streaks.material.uniforms.amount.value > 0.001
+  sky.points.position.copy(camera.position)
+  sky.material.uniforms.dim.value = (1 - 0.6 * warp) * (1 - 0.75 * smooth((s - 1.6) / 4.2))
+  const shown = span(s, 3.2, 4.6)
+  galaxy.points.visible = shown > 0.001
+  galaxy.material.uniforms.shown.value = shown
+  galaxy.haze.visible = shown > 0.001 && view.at.z > CELL * 2
+  galaxy.haze.material.uniforms.shown.value = shown * span(view.at.z, CELL * 2, CELL * 8)
+  galaxy.haze.material.uniforms.perUnit.value = HEIGHT / (2 * Math.tan(rad(fov / 2)) * Math.max(1, view.at.z))
+  orbits.set(FAR_WORLDS, span(s, 1.5, 2.2) * (1 - span(s, 4.0, 5.0)))
+
+  // the lens: soft for a moment whenever its operator pushes in
+  const pushes = [T.launch - 1.44, T.clamp + 0.36, T.clamp + 0.88]
+  lens.uniforms.blur.value = pushes.reduce((sum, at) => sum + 2.3 * bump(t, at, 0.1), 0) * (HEIGHT / 720)
+  lens.uniforms.flash.value = 0.9 * bump(t, T.leap, 0.14)
+  lens.uniforms.black.value = Math.max(1 - span(t, 0.1, 1.6), span(s, 6.5, 7.8))
   composer.render()
-  logoCard.style.opacity = shot.logos
+  logoCard.style.opacity = span(t, T.logos + 0.2, T.logos + 1.0) * (1 - span(t, T.logos + 7.0, T.logos + 7.6))
 }
 
 // ---------------------------------------------------------------- the preview
@@ -804,9 +1065,9 @@ function show(next) {
 }
 
 async function mixdown() {
-  const choice = params.get('music') ?? 'title'
-  const music = MUSIC[choice] ? await fetch(MUSIC[choice]).then((response) => response.arrayBuffer()).catch(() => null) : null
-  return soundtrack({ seconds: DURATION, cues: CUES, music, musicFrom: Number(params.get('from') ?? 0) })
+  const file = (name) => fetch(MUSIC[name]).then((response) => response.arrayBuffer()).catch(() => null)
+  const tracks = params.get('music') === 'off' ? [] : await Promise.all(SCORE.map(async (part) => ({ ...part, music: await file(part.music) })))
+  return soundtrack({ seconds: DURATION, cues: CUES, tracks })
 }
 
 function hush() {
@@ -856,7 +1117,7 @@ window.addEventListener('keydown', (event) => {
   if (event.key === ' ') playing ? pause() : play()
   else if (event.key === 'ArrowRight') { pause(); show(time + 1 / FPS) }
   else if (event.key === 'ArrowLeft') { pause(); show(time - 1 / FPS) }
-  else if (/^[1-9]$/.test(event.key)) { pause(); show(SHOTS[Number(event.key) - 1]?.from ?? time) }
+  else if (/^[1-9]$/.test(event.key)) { pause(); show(PARTS[Number(event.key) - 1]?.from ?? time) }
   else return
   event.preventDefault()
 })
@@ -867,7 +1128,7 @@ window.__reel = {
   fps: FPS,
   seconds: DURATION,
   frames: Math.round(DURATION * FPS),
-  shots: SHOTS.map(({ name, from, seconds }) => ({ name, from, seconds })),
+  shots: PARTS,
   /** Draws frame n (the models and maps are in by the time `ready` resolves). */
   frame: (n) => show(n / FPS),
   show,
@@ -881,7 +1142,7 @@ window.__reel = {
   // Every shot is drawn once so each body loads its model, paints its map and grows its rock; then a pause for them to arrive.
   ready: (async () => {
     for (let pass = 0; pass < 3; pass++) {
-      for (const each of SHOTS) draw(each.from + each.seconds / 2)
+      for (const each of PARTS) draw(each.from + each.seconds / 2)
       await new Promise((done) => setTimeout(done, 1500))
     }
     show(time)
