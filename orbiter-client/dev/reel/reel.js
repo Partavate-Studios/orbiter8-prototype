@@ -797,16 +797,33 @@ function landerAt(t) {
   return at.addScaledVector(v().subVectors(CLIMB[2], CLIMB[1]).normalize().addScaledVector(OUT, -0.5), (4 * on * on) / (1 + on))
 }
 
+// The hero's way in to the station: round the world, low over it, and up to stand off her pad.
+const WAY_HOME = (() => {
+  const off = STATION.clone().addScaledVector(OUT, DOCKED + 15)
+  const round = (degrees, far) => EARTH.clone().addScaledVector(dir(degrees), far)
+  const curve = new THREE.CatmullRomCurve3([round(8, 200), round(38, 176), round(66, 164), round(86, 166), round(96, 184), off.clone().addScaledVector(ALONG, -38), off.clone().addScaledVector(ALONG, -14), off], false, 'centripetal')
+  curve.arcLengthDivisions = 1000
+  return curve
+})()
+/** The hero coming in, before she is off her pad: her place, heading and back (she banks into her turn up from the world). */
+function heroInbound(t) {
+  const u = 1 - (1 - clamp01((t - T.inbound) / (T.meet - T.inbound))) ** 2.2
+  const way = WAY_HOME.getTangentAt(u)
+  const turning = WAY_HOME.getTangentAt(Math.max(0, u - 0.04)).cross(WAY_HOME.getTangentAt(Math.min(1, u + 0.04))).z
+  const bank = Math.max(-0.5, Math.min(0.5, turning * 1.2)) * (1 - span(u, 0.9, 1))
+  const inside = v().crossVectors(Z, way).normalize()
+  return { at: WAY_HOME.getPointAt(u), way, up: Z.clone().multiplyScalar(Math.cos(bank)).addScaledVector(inside, Math.sin(bank)), burn: u < 0.93 ? 1 : 0.45 }
+}
+
 /** The hero at her pad: how far off it, how far short of it, and her engines. */
 function heroDocking(t) {
   if (t < T.undock) {
-    const aft = -420 * (1 - clamp01((t - T.inbound) / (T.meet - T.inbound))) ** 2.2
     const gap = mix(15, 0.75, easeOut(((t - T.meet) / (T.clamp - T.meet)) * 0.98))
-    return { aft, gap: t < T.clamp + 0.2 ? gap : mix(0.75, 0, span(t, T.clamp + 0.2, T.clamp + 1.15)), burn: aft < -12 ? 1 : gap > 4 ? 0.45 : 0 }
+    return { gap: t < T.clamp + 0.2 ? gap : mix(0.75, 0, span(t, T.clamp + 0.2, T.clamp + 1.15)), burn: gap > 4 ? 0.45 : 0 }
   }
   // loaded: the clamp lets go, she slides out, rolls level and lights her engines
   const u = clamp01((t - T.undock) / (T.fly - T.undock))
-  return { aft: 0, gap: 16 * easeIn(u) + 2.2 * u, burn: u > 0.7 ? 1 : 0 }
+  return { gap: 16 * easeIn(u) + 2.2 * u, burn: u > 0.7 ? 1 : 0 }
 }
 
 /** Puts everything where it is at a time. Returns where the hero is (after she's clear of the station). */
@@ -866,8 +883,13 @@ function world(t) {
     return flight
   }
   if (t > T.inbound) {
-    const { aft, gap, burn } = heroDocking(t)
-    return { at: dock(hero, 0, gap, burn, station, STATION, PAD_TURN, aft), way: ALONG }
+    if (t < T.meet) {
+      const inbound = heroInbound(t)
+      hero.put(inbound.at, inbound.way, inbound.up, inbound.burn)
+      return inbound
+    }
+    const { gap, burn } = heroDocking(t)
+    return { at: dock(hero, 0, gap, burn), way: ALONG }
   }
   return null
 }
@@ -936,8 +958,7 @@ const VIEWS = [
   // off, and out again as she grows. When the clamp's arms are out for her, down and under the
   // station toward her, slowly: she is loading.
   (t) => {
-    const { aft, gap } = heroDocking(Math.max(t, T.inbound))
-    const her = STATION.clone().addScaledVector(OUT, DOCKED + gap).addScaledVector(ALONG, aft)
+    const her = t < T.meet ? heroInbound(t).at : STATION.clone().addScaledVector(OUT, DOCKED + heroDocking(t).gap)
     const x = clamp01((t - (T.arrive - 5.5)) / (T.meet - T.arrive + 5.5))
     const turn = rad(-140) * smooth(x * 1.05)
     const far = mix(80, 21, 1 - (1 - x) ** 2.4)
