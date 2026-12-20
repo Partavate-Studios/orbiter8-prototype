@@ -35,7 +35,7 @@ const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // the boom
 const LAMP = { back: 0.34, up: 0.5, ahead: 0.14, reach: 1.6, angle: 0.36, strength: 2.2, color: 0xf2ecff }
 // The station's are two, from either side of the pad, each on the far half of the ship so their beams
 // cross (Koda, 2026-12-20), and the clamp's arms between them throw shadows on the hull.
-const PAD_LAMP = { from: 16, full: 6, up: 5, aside: 4.5, across: 1.6, reach: 14, angle: 0.3, strength: 3.2, color: 0xb48cff }
+const PAD_LAMP = { from: 16, full: 6, up: 5, aside: 4.5, across: 1.6, reach: 14, angle: 0.3, strength: 3.2, color: 0xeef3ff }
 /** Lamps are few (three/spots.js): my own ship and the one I've selected come first when they run short. */
 const lampFirst = ({ sprite, selected }) => !!sprite.object?.isMine || (selected != null && selected === sprite.key)
 const lampFrom = new THREE.Vector3()
