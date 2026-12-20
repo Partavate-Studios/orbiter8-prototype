@@ -1,11 +1,11 @@
 // Small spotlights that bodies shine on themselves and each other: a ship's own lamp on its lettering,
-// a station's lamp on the ship coming in to dock. A fixed few are kept in the scene, dark when not
+// a station's lamp on the ship coming in to dock (only for my ship and the one selected: bodies/ship.js). A fixed few are kept in the scene, dark when not
 // asked for: adding or removing a light makes three.js rebuild every material's shader, and each one
 // costs a little in every lit pixel. They cast no shadows. Asked for again every frame; when more are
 // wanted than there are, the later ones go without.
 import * as THREE from 'three'
 
-export function createSpots(scene, count = 6) {
+export function createSpots(scene, count = 3) {
   const lamps = Array.from({ length: count }, () => {
     // (decay 0: as bright all along its reach, fading out only toward its end)
     const lamp = new THREE.SpotLight(0xffffff, 0, 1, 0.4, 0.8, 0)

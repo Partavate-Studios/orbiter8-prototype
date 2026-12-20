@@ -119,6 +119,8 @@ export function createClamp(face) {
         moved = true
       }
       if (moved) pose()
+      // (back against the pad with nothing asking for it: the station can put it away)
+      return !moved && target === rest
     },
     dispose() {
       lamp.dispose()

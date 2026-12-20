@@ -49,7 +49,7 @@ export function createStage(canvas) {
   world.add(starLight)
   scene.add(world, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength))
 
-  const spots = createSpots(scene)
+  const spots = createSpots(scene, 3)
 
   /** @type {Map<string, { type: string, object: object, body: object }>} */
   const bodies = new Map()
@@ -95,7 +95,8 @@ export function createStage(canvas) {
 
     spots.reset()
     world.updateMatrixWorld()
-    const context = { ...frame, pixels, stage }
+    // (one object for every body's update, not one each: there are a lot of bodies, sixty times a second)
+    const context = { ...frame, pixels, stage, sprite: null, scale: 1 }
     for (const [key, sprite] of Object.entries(sprites)) {
       if (!THREE_TYPES.includes(sprite.type) || !factories[sprite.type]) continue
       let entry = bodies.get(key)
@@ -116,7 +117,9 @@ export function createStage(canvas) {
       group.position.set(sprite.position.x, -sprite.position.y, 0)
       group.rotation.set(0, 0, -rad(sprite.telemetry.rotation))
       group.scale.setScalar(scale)
-      entry.body.update?.({ ...context, sprite, scale })
+      context.sprite = sprite
+      context.scale = scale
+      entry.body.update?.(context)
     }
     for (const key of bodies.keys()) if (!sprites[key]) remove(key)
     renderer.render(scene, camera)
@@ -147,6 +150,14 @@ export function createStage(canvas) {
   return stage
 }
 
+/** spriteScaleOf, remembered: an object's scale is fixed for as long as that object lasts (a reloaded system makes new ones). */
+const remembered = new WeakMap()
+function artScale(object, objects) {
+  let scale = remembered.get(object)
+  if (scale === undefined) remembered.set(object, (scale = spriteScaleOf(object, objects)))
+  return scale
+}
+
 /** World units per art unit, as its SVG sprite is scaled (sprite-transform.svg.vue spriteScale and visitScale). */
 function scaleOf(sprite, objects, drawnPixels) {
   if (sprite.type === 'ship' && sprite.visit) {
@@ -154,7 +165,7 @@ function scaleOf(sprite, objects, drawnPixels) {
     const planet = objects[sprite.visit]
     return spriteScaleOf({ ...sprite.object, orbiting: sprite.visit, orbit: { radius: shipOrbitRadius(Number(planet?.size ?? 0)) } }, objects)
   }
-  const scale = spriteScaleOf(sprite.object, objects)
+  const scale = artScale(sprite.object, objects)
   if (sprite.type !== 'planet') return scale
   return scale * Math.max(1, MIN_PLANET_RADIUS_PX / (ART.planet * scale * drawnPixels))
 }
@@ -167,7 +178,7 @@ function shown(sprite, scale, { drawnPixels, sprites, objects, selected, isOnScr
   const planet = sprites[sprite.orbiting]
   const isMyShip = sprite.type === 'ship' && sprite.object.isMine
   if (planet?.type === 'planet' && !isSelected && !isMyShip && !sprite.transit) {
-    const radius = Math.max(ART.planet * spriteScaleOf(planet.object, objects) * drawnPixels, MIN_PLANET_RADIUS_PX)
+    const radius = Math.max(ART.planet * artScale(planet.object, objects) * drawnPixels, MIN_PLANET_RADIUS_PX)
     if (sprite.object.orbit.radius * drawnPixels < radius + FOLD_MARGIN_PX) return false
   }
   return isSelected || isOnScreen(sprite.position.x, sprite.position.y, reach * 3 + 10)

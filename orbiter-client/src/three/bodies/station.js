@@ -8,6 +8,7 @@
 import * as THREE from 'three'
 import { DOCK_3D } from '@/libs/three-mode'
 import { PADS } from '@orbiter8/sdk/game/docking'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { loadModel, loadSheet } from '../assets.js'
 import modelUrl from '@/assets/models/station-parts.glb?url'
 import platingUrl from '@/assets/models/station-plating.svg?url'
@@ -96,39 +97,78 @@ function shows(part, object) {
   return built.includes(part)
 }
 
+// The model's parts that show for a station's state, joined into one mesh for each material: a dozen
+// and more pieces a station become five at most, and every station in the same state shares them.
+const assembled = new Map()
+function assemble(scene, object) {
+  const parts = scene.children.filter((node) => shows(node.name, object))
+  const key = parts.map((node) => node.name).join('+')
+  if (!assembled.has(key)) {
+    scene.updateMatrixWorld(true)
+    const byMaterial = new Map()
+    for (const part of parts) {
+      part.traverse((child) => {
+        if (!child.isMesh) return
+        if (!byMaterial.has(child.material)) byMaterial.set(child.material, [])
+        byMaterial.get(child.material).push(child.geometry.clone().applyMatrix4(child.matrixWorld))
+      })
+    }
+    const whole = new THREE.Group()
+    for (const [material, pieces] of byMaterial) {
+      const joined = pieces.length > 1 ? mergeGeometries(pieces) : pieces[0]
+      // (pieces that can't be joined, their attributes differing, stay as they are)
+      for (const geometry of joined ? [joined] : pieces) whole.add(new THREE.Mesh(geometry, material))
+    }
+    assembled.set(key, whole)
+  }
+  return assembled.get(key)
+}
+
 export function createStation(object) {
   const group = new THREE.Group()
   let current = object
   let copy = null
+  let scene = null
   let disposed = false
 
   const showParts = () => {
-    for (const node of copy?.children ?? []) node.visible = shows(node.name, current)
-  }
-  station().then((scene) => {
-    if (disposed) return
-    copy = scene.clone()
-    showParts()
+    if (!scene) return
+    if (copy) group.remove(copy)
+    copy = assemble(scene, current).clone()
     group.add(copy)
+  }
+  station().then((loaded) => {
+    if (disposed) return
+    scene = loaded
+    showParts()
   })
 
-  // a clamp at each pad, in its own turned group: x out through the pad, y along its face, z up
-  const clamps = new Map(
-    PADS.map((pad) => {
+  // A clamp at a pad, in its own turned group (x out through the pad, y along its face, z up). Made
+  // when a ship first asks for it and put away once it's back against the pad: fifteen stations'
+  // worth of idle clamps was a lot of pieces to walk every frame.
+  const clamps = new Map()
+  const clampAt = (pad) => {
+    if (!clamps.has(pad) && PADS.includes(pad)) {
       const clamp = createClamp(DOCK_3D.face)
       clamp.group.rotation.z = -rad(pad)
       group.add(clamp.group)
-      return [pad, clamp]
-    })
-  )
+      clamps.set(pad, clamp)
+    }
+    return clamps.get(pad)
+  }
 
   return {
     group,
     setClamp(pad, state) {
-      clamps.get(pad)?.set(state)
+      ;(state ? clampAt(pad) : clamps.get(pad))?.set(state)
     },
     update({ now, stage, sprite }) {
-      for (const clamp of clamps.values()) clamp.update(now)
+      for (const [pad, clamp] of clamps) {
+        if (!clamp.update(now)) continue
+        group.remove(clamp.group)
+        clamp.dispose()
+        clamps.delete(pad)
+      }
       // on an asteroid: stand on its deck and turn with it, not on its own
       const rock = current.onAsteroid ? stage.bodyOf(sprite.orbiting) : null
       if (rock) {

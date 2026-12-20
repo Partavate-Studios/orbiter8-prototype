@@ -34,6 +34,8 @@ const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // the boom
 // shares of its length; the station's on a ship coming in to dock, in the station art's units.
 const LAMP = { back: 0.34, up: 0.5, ahead: 0.14, reach: 1.6, angle: 0.36, strength: 2.2, color: 0xf2ecff }
 const PAD_LAMP = { from: 16, full: 6, up: 5, reach: 14, angle: 0.3, strength: 5, color: 0xffdb9e }
+/** Lamps are few and cost every lit pixel: only my own ship and the one I've selected get them (and a lone ship: three/lone-ship.js). */
+const lampOn = ({ sprite, selected, stage }) => !stage.world || sprite.object?.isMine || (selected != null && selected === sprite.key)
 const lampFrom = new THREE.Vector3()
 const lampAt = new THREE.Vector3()
 // For show: a lean into its turns (radians for each degree a second it turns, up to `most`), and the
@@ -179,7 +181,7 @@ export function createShip(object) {
     fittings?.animate(now)
 
     // Its own lamp: from above its tail, onto the lettering along its back (three/spots.js).
-    if (frame.stage.shine) {
+    if (frame.stage.shine && lampOn(frame)) {
       const size = frame.scale * (frame.pixels ?? 1) // scene units to one of the ship art's
       // (fixed to the hull: it turns with the ship when it rolls, so a ship belly-in lights its far side)
       rolled.updateWorldMatrix(true, false)
@@ -224,7 +226,7 @@ export function createShip(object) {
    * Docking this frame: works the station's clamp, and returns how far the ship is from where it
    * sits docked (in the station art's units), or null when it's headed for no pad and near none.
    */
-  function docking({ sprite, sprites, objects, scale, stage, pixels: framePixels = 1 }) {
+  function docking({ sprite, sprites, objects, scale, stage, selected, pixels: framePixels = 1 }) {
     // The pad it's headed for: really docked (and not off visiting in my view), or the pad of the
     // station I selected (libs/sprite.js visitDock; stores/starmap.js followSelection).
     const heading = sprite.visit
@@ -248,7 +250,7 @@ export function createShip(object) {
 
     // The station's lamp: from above the pad onto the ship, coming on as it nears and staying on docked.
     const lit = 1 - span(away, PAD_LAMP.full, PAD_LAMP.from)
-    if (lit > 0 && stage.shine) {
+    if (lit > 0 && stage.shine && lampOn({ sprite, selected, stage })) {
       const z = (group.position.z || 0) + PAD_LAMP.up * stationScale
       const face = DOCK_3D.face * stationScale
       stage.world.updateWorldMatrix(true, false)
