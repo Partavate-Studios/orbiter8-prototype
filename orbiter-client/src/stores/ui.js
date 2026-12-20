@@ -97,6 +97,8 @@ export const useUIStore = defineStore('UI', {
         spriteMenus: []
       }
     },
+    // Tab puts the HUD away to look at the map alone (Koda, 2026-12-20), and brings it back. Not saved.
+    hudHidden: false,
     selectedSprite: null,
     /** The tech tree reference screen (D60), over the game. */
     techTreeOpen: false,
@@ -275,6 +277,9 @@ export const useUIStore = defineStore('UI', {
     }
   },
   actions: {
+    toggleHud() {
+      this.hudHidden = !this.hudHidden
+    },
     /**
      * Keeps screenSize.dpr up to date: a media query matching the current ratio fires when it stops
      * matching (another screen, browser zoom), then is set up again for the new ratio.

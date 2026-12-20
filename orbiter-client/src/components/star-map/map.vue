@@ -59,7 +59,7 @@
           </g>
           <!-- the galaxy map draws over the game (components/star-map/galaxy-map.vue) -->
           <g v-else-if="neighborView" />
-          <g v-else>
+          <g v-else v-show="!hudHidden">
             <selection-ring />
           </g>
         </g>
@@ -71,7 +71,7 @@
     </svg>
     <!-- the HUD itself (components/hud/hud-overlay.vue): HTML over the map's layers; on the galaxy map
          only the pilot's plate stays -->
-    <hud-overlay v-if="mapDataLoaded && !jumpAnimationState" />
+    <hud-overlay v-if="mapDataLoaded && !jumpAnimationState" v-show="!hudHidden" />
   </div>
 </template>
 
@@ -131,6 +131,7 @@ export default {
   },
   computed: {
     ...mapState(useUIStore, [
+      'hudHidden',
       'selected',
       'neighborView',
       'viewport',

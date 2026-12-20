@@ -1,7 +1,7 @@
 <template>
   <div class="playorbiter8">
     <star-map />
-    <layer-html />
+    <layer-html v-show="!hudHidden" />
     <transaction-tray />
     <!-- (a jump from the map: the map slides away with the system, libs/jump-slide.js) -->
     <galaxy-map v-if="(neighborView && !jumpAnimationState) || jumpFromMap" :class="{ departing: jumpFromMap }" />
@@ -56,7 +56,7 @@ export default {
   },
   computed: {
     ...mapState(useGameStateStore, ['haveAvatar', 'haveShip']),
-    ...mapState(useUIStore, ['selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap']),
+    ...mapState(useUIStore, ['hudHidden', 'selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap']),
     techTreeOpen: {
       get() {
         return useUIStore().techTreeOpen
@@ -173,6 +173,7 @@ export default {
     ...mapActions(useStarMapStore, ['incrementGameTime', 'updateAllTelemtry']),
     ...mapActions(useConfigStore, ['toggleGraphicsQuality']),
     ...mapActions(useUIStore, [
+      'toggleHud',
       'enterNeighborView',
       'exitNeighborView',
       'toggleMinerva',
@@ -216,13 +217,15 @@ export default {
       if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return
       switch (event.key) {
         case 'Escape':
-          this.back()
+          if (this.hudHidden) this.toggleHud()
+          else this.back()
           break
         case ' ':
           this.selectSprite(this.myShipId)
           break
         case 'Tab':
-          this.stepPlanet({ planets: this.spriteIds.planets, step: event.shiftKey ? -1 : 1 })
+          // (it stepped through the planets; [ and ] still do)
+          this.toggleHud()
           break
         case ']':
           this.stepPlanet({ planets: this.spriteIds.planets, step: 1 })
@@ -234,6 +237,8 @@ export default {
           // Letters open the HUD's menus (pressed again, close them); M is the galaxy map.
           const menu = MENU_KEYS[event.key.toLowerCase()]
           if (event.shiftKey || this.jumpAnimationState || useDialogStore().open) return
+          // (a menu opened with the HUD put away would open unseen)
+          if (menu && this.hudHidden) this.toggleHud()
           if (menu === 'map') this.neighborView ? this.exitNeighborView() : this.zoomOutToNeighbors()
           // (P is the list on its planets: the planets menu is part of the list now)
           else if (menu && !this.neighborView) this.menuState[(menu === 'planets' ? 'objects' : menu) + 'Menu'] ? this.closeMenu() : this.openMenu(menu)
