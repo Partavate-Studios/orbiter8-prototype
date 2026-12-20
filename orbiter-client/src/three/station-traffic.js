@@ -14,7 +14,7 @@ export const CRAFT_LENGTH = 1
 const COUNT = { shell: 3, port: 6, building: 3 }
 // Paths, in the station art's units: how far out, how squashed, how high over the station, and how
 // long a lap takes (seconds). Slow: this is scenery.
-const PATH = { near: 9.5, far: 19, squash: [0.55, 1], height: [2.5, 5.5], lap: [38, 90], size: [0.75, 1.3] }
+const PATH = { near: 9.5, far: 19, squash: [0.55, 1], height: [2.5, 5.5], lap: [38, 90], size: [0.38, 0.65] }
 const PAINT = 0xd6d2e2
 const TAIL = new THREE.Color(0xb9a2ff).multiplyScalar(1.1)
 

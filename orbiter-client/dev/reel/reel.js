@@ -604,10 +604,10 @@ const FLIGHT = (() => {
   const from = STATION.clone().addScaledVector(OUT, DOCKED + 18.2)
   const points = [from, from.clone().addScaledVector(ALONG, 140), v(2700, 760), v(2450, 900), v(2000, 950), v(1300, 900), v(600, 840)]
   const ROUND = 820
-  for (let a = 90; a <= 420; a += 30) points.push(polar(ROUND, rad(a)))
-  const last = rad(420)
+  for (let a = 90; a <= 720; a += 30) points.push(polar(ROUND, rad(a)))
+  const last = rad(720)
   const off = v(-Math.sin(last), Math.cos(last), 0)
-  for (const far of [700, 4000, 16000]) points.push(polar(ROUND, last).addScaledVector(off, far))
+  for (const far of [700, 4000, 16000, 34000]) points.push(polar(ROUND, last).addScaledVector(off, far))
   const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal')
   curve.arcLengthDivisions = 3000
   const long = curve.getLength()
@@ -619,7 +619,7 @@ const FLIGHT = (() => {
     if (!enter && at.x <= 0) enter = i / 6000
     if (enter && before) {
       turned += Math.atan2(before.x * at.y - before.y * at.x, before.dot(at))
-      if (turned >= rad(326)) leave = i / 6000
+      if (turned >= rad(626)) leave = i / 6000
     }
     before = at
   }
@@ -633,7 +633,7 @@ const FLIGHT = (() => {
   const slung = (at) => cruise(at) + 1500 * smooth((at - sling) / 5)
   while (far < leave * long) far += slung((t += STEP)) * STEP
   const warp = t - 0.2
-  const leap = warp + 3
+  const leap = warp + 5
   const speed = (at) => slung(at) + 5200 * easeIn((at - warp) / (leap - warp))
   const table = [0]
   for (let i = 1; T.fly + i * STEP <= leap + 0.5; i++) table.push(table[i - 1] + speed(T.fly + i * STEP) * STEP)
@@ -664,7 +664,7 @@ T.sling = FLIGHT.sling // she reaches the sun
 T.warp = FLIGHT.warp // the stars begin to streak
 T.leap = FLIGHT.leap // the flash, and another star
 T.lift = T.leap + LIFT // the camera lets go of the wing and rises
-T.logos = T.lift + 8.4
+T.logos = T.lift + 10.4
 export const DURATION = T.logos + 7.6
 
 // ---------------------------------------------------------------- the reel's own props
@@ -726,6 +726,49 @@ dust.quaternion.copy(town.quaternion)
 scene.add(dust)
 extras.push(dust)
 
+// Earth's cities, on its dark side: small warm lights, in clusters, on its land. They are found on the
+// planet's own map once that is painted (land is whatever isn't sea-blue or ice-white), and ride on its ground.
+let cities = null
+function lightCities() {
+  if (cities) return
+  let ground = null
+  earth.body.group.traverse((each) => { if (each.isMesh && each.material.map?.image?.getContext && Math.abs(each.scale.x - 1) < 1e-6) ground = each })
+  if (!ground) return
+  const sheet = ground.material.map.image
+  const pixels = sheet.getContext('2d').getImageData(0, 0, sheet.width, sheet.height).data
+  let a = 1969
+  const next = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296 }
+  // (three's ball: u goes round it, v from its bottom to its top)
+  const land = (u, v_) => {
+    const i = (Math.min(sheet.height - 1, Math.floor((1 - v_) * sheet.height)) * sheet.width + Math.floor((((u % 1) + 1) % 1) * sheet.width)) * 4
+    const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]]
+    return !(b > r + 12 && b > g) && r + g + b < 640
+  }
+  const places = []
+  for (let city = 0; city < 400 && places.length < 2400; city++) {
+    const [u, v_] = [next(), 0.2 + 0.6 * next()]
+    if (!land(u, v_)) continue
+    const big = 3 + Math.floor(34 * next() ** 3)
+    for (let i = 0; i < big; i++) {
+      const [lu, lv] = [u + (next() - 0.5) * 0.022 * Math.sqrt(big / 8), v_ + (next() - 0.5) * 0.02 * Math.sqrt(big / 8)]
+      if (!land(lu, lv)) continue
+      const [round, down] = [lu * Math.PI * 2, (1 - lv) * Math.PI]
+      places.push(-Math.cos(round) * Math.sin(down) * 10.03, Math.cos(down) * 10.03, Math.sin(round) * Math.sin(down) * 10.03)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(places), 3))
+  cities = new THREE.Points(geometry, new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { scale: { value: HEIGHT / 720 } },
+    vertexShader: 'uniform float scale; varying float dark; void main() { vec4 world = modelMatrix * vec4(position, 1.0); vec3 out_ = normalize(mat3(modelMatrix) * position); dark = smoothstep(0.02, -0.18, dot(out_, normalize(-world.xyz))); vec4 seen = viewMatrix * world; gl_PointSize = clamp(500.0 / -seen.z, 1.3, 2.6) * scale; gl_Position = projectionMatrix * seen; }',
+    fragmentShader: 'varying float dark; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; gl_FragColor = vec4(vec3(1.0, 0.8, 0.5) * 1.1 * dark * smoothstep(1.0, 0.2, d), 1.0); }'
+  }))
+  ground.add(cities)
+}
+
 /** Earth's clouds: thinned away as the camera comes down through them, so the town isn't lost under one. */
 let cloudsOfEarth = null
 function thinClouds(height) {
@@ -745,7 +788,7 @@ function deckAt(t) {
 }
 
 /** The little craft: on its pad, nose up, then up to the station and over it. Its place and heading. */
-const CLIMB = [TOWN.clone().addScaledVector(UP, 0.47), TOWN.clone().addScaledVector(UP, 250), STATION.clone().addScaledVector(EARTHWARD, 16).addScaledVector(OUT, -5).add(v(0, 0, 7))]
+const CLIMB = [TOWN.clone().addScaledVector(UP, 0.26), TOWN.clone().addScaledVector(UP, 250), STATION.clone().addScaledVector(EARTHWARD, 16).addScaledVector(OUT, -5).add(v(0, 0, 7))]
 function landerAt(t) {
   const u = smooth((t - T.launch) / (T.arrive - T.launch))
   const at = CLIMB[0].clone().multiplyScalar((1 - u) ** 2).addScaledVector(CLIMB[1], 2 * u * (1 - u)).addScaledVector(CLIMB[2], u * u)
@@ -782,7 +825,7 @@ function world(t) {
     flyers.forEach((craft, i) => {
       const way = i % 2 ? -1 : 1
       const at = stand.clone().addScaledVector(forward, 46 + 21 * i).addScaledVector(up, [-9, 8, 15][i]).addScaledVector(Z, way * (-34 + 5.5 * t + 9 * i))
-      craft.put(at, Z.clone().multiplyScalar(way), up, 1.3)
+      craft.put(at, Z.clone().multiplyScalar(way), up, 0.65)
       craft.burn(0)
     })
   }
@@ -791,7 +834,7 @@ function world(t) {
     const since = t - T.launch
     const at = landerAt(t)
     const way = since > 0.02 ? v().subVectors(landerAt(t + 0.02), landerAt(t - 0.02)).normalize() : UP
-    lander.put(at, way, since > 0 ? Z.clone().lerp(EAST, 1 - span(since, 1, 5)) : EAST, 0.72)
+    lander.put(at, way, since > 0 ? Z.clone().lerp(EAST, 1 - span(since, 1, 5)) : EAST, 0.36)
     const fire = since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3))
     // (its flame lights the town; and it climbs out of the world's shadow into the sun)
     townLight.flame.value = fire
@@ -865,14 +908,14 @@ const VIEWS = [
     const craft = landerAt(t)
     const w = clamp01((t - (T.site - 1)) / (T.launch - T.site + 1))
     const round = Math.PI + 2.25 * smooth(w)
-    const far = mix(13, 2.1, easeOut(w))
-    const beside = EAST.clone().multiplyScalar(Math.cos(round) * far).addScaledVector(Z, Math.sin(round) * far).addScaledVector(UP, mix(3, 0.5, smooth(w)) - 0.47)
+    const far = mix(13, 1.25, easeOut(w))
+    const beside = EAST.clone().multiplyScalar(Math.cos(round) * far).addScaledVector(Z, Math.sin(round) * far).addScaledVector(UP, mix(3, 0.3, smooth(w)) - 0.26)
     const since = t - T.launch
     if (since <= 0) return { at: craft.clone().add(beside), look: craft.clone(), up: UP.clone(), fov: mix(42, 34, w) - 10 * spring(since + 1.5, 10, 9), hands: 0.8 }
     // (a moment late, as anyone would be; then tucked in below and behind it, looking up its way at the station)
     const chase = smooth(since / 2.6)
     const behind = landerAt(t - 0.3 * span(since, 0, 0.5) * (1 - 0.9 * span(since, 0.7, 2.6)))
-    const under = UP.clone().multiplyScalar(-2.6).addScaledVector(EAST, 1.1).addScaledVector(Z, 0.8)
+    const under = UP.clone().multiplyScalar(-1.5).addScaledVector(EAST, 0.65).addScaledVector(Z, 0.45)
     return {
       at: behind.add(beside.lerp(under, chase)),
       look: craft.clone().lerp(STATION, span(since, 2.2, 5.5)),
@@ -911,14 +954,14 @@ const VIEWS = [
   // above, as the game sees it; then out, and out, to every star anyone has reached
   (t, flight) => {
     const s = t - T.lift
-    const middle = flight.at.clone().lerp(v(), smooth((s - 1.4) / 1.6)).lerp(GALAXY_MIDDLE, smooth((s - 3.4) / 3.2))
+    const middle = flight.at.clone().lerp(v(), smooth((s - 1.4) / 1.6)).lerp(GALAXY_MIDDLE, smooth((s - 3.4) / 4.2))
     return { at: middle.clone().add(v(0, 0, rise(s))), look: middle, up: v(0, 1, 0), fov: 40, hands: 0.15 }
   }
 ]
 // When the camera goes from each view to the next.
 const JOINS = [[T.window - 0.3, T.window + 1.4], [T.site - 1, T.site + 0.7], [T.arrive - 5.5, T.arrive - 1], [T.undock - 3, T.undock + 0.4], [T.lift, T.lift + 1.7]]
 /** How high the camera is over the map, `s` seconds after it lets go: every second several times further, quickest at first. */
-const rise = (s) => 55 * Math.exp((1 - (1 - clamp01((s - 0.9) / 7.0)) ** 1.7) * Math.log(GALAXY_WIDE / 55))
+const rise = (s) => 55 * Math.exp((1 - (1 - clamp01((s - 0.9) / 9.0)) ** 1.7) * Math.log(GALAXY_WIDE / 55))
 
 /** The camera at a time: the view of the stretch it's in, or part way from one to the next. */
 function viewAt(t, flight) {
@@ -948,7 +991,7 @@ const CUES = [
   { at: T.warp, kind: 'rumble', seconds: T.leap - T.warp, gain: 0.55, peak: 0.9, seed: 41 },
   { at: T.leap, kind: 'boom', gain: 1 },
   { at: T.leap + PASS - 0.25, kind: 'whoosh', seconds: 0.5, from: 400, to: 3000, gain: 0.8, seed: 45 },
-  { at: T.lift + 1, kind: 'whoosh', seconds: 6.4, from: 900, to: 90, gain: 0.2, seed: 51 }
+  { at: T.lift + 1, kind: 'whoosh', seconds: 8.4, from: 900, to: 90, gain: 0.2, seed: 51 }
 ]
 // The music, as the game plays it: the map's while she's about a star, the jump's through the jump
 // (the one sliding into the other), and a new star's music at the new star, to the end.
@@ -1006,6 +1049,7 @@ function draw(time) {
   const kick = bump(t, T.launch + 0.15, 0.3) + 0.4 * bump(t, T.zoom + 0.05, 0.1) + 0.6 * bump(t, T.leap + PASS, 0.12)
   const high = view.at.distanceTo(EARTH) - GROUND
   thinClouds(t < T.leap ? high : 1000)
+  lightCities()
   camera.up.copy(view.up)
   camera.position.copy(view.at)
   camera.lookAt(view.look)
@@ -1050,7 +1094,7 @@ function draw(time) {
   const pushes = [T.launch - 1.44, T.zoom + 0.06]
   lens.uniforms.blur.value = pushes.reduce((sum, at) => sum + 2.3 * bump(t, at, 0.1), 0) * (HEIGHT / 720)
   lens.uniforms.flash.value = 0.9 * bump(t, T.leap, 0.14)
-  lens.uniforms.black.value = Math.max(1 - span(t, 0.1, 1.6), span(s, 6.5, 7.8))
+  lens.uniforms.black.value = Math.max(1 - span(t, 0.1, 1.6), span(s, 8.4, 9.8))
   composer.render()
   logoCard.style.opacity = span(t, T.logos + 0.2, T.logos + 1.0) * (1 - span(t, T.logos + 7.0, T.logos + 7.6))
 }
