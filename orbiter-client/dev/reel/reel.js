@@ -1003,7 +1003,8 @@ const VIEWS = [
       at: EARTH.clone().addScaledVector(dir(turn), GROUND + high),
       look: EARTH.clone().addScaledVector(dir(deckTurn(T.window) + 90), DECK.rise).lerp(TOWN, level),
       up: dir(turn + 90).lerp(dir(turn), level).normalize(),
-      fov: mix(67, 42, smooth(s * 1.4)),
+      // (the lens opens with the camera's speed, quickest half way down, and closes again as it slows)
+      fov: mix(67, 42, smooth(s)) + 24 * (4 * s * (1 - s)) ** 1.3,
       hands: 0.5
     }
   },
