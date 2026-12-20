@@ -154,7 +154,8 @@ export function createShip(object) {
     const mode = sprite.transit ? PLUME.flight : PLUME.rest
     const ease = first ? 1 : Math.min(1, elapsed * PLUME.ease)
     state.thrust += ((sprite.transit ? 1 : 0) - state.thrust) * ease
-    state.burn += (mode.level * (1 - turned) - state.burn) * ease
+    // (`power` is a lone ship's: three/lone-ship.js, for engines that cut out)
+    state.burn += (mode.level * (1 - turned) * (sprite.power ?? 1) - state.burn) * ease
     plume.uniforms.level.value = state.burn
     plume.uniforms.time.value = now / 1000
     glow.opacity = Math.min(1, state.burn * 1.4)

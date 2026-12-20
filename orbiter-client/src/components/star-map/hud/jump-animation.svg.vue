@@ -1,7 +1,8 @@
 <template>
   <g>
     <!-- The background and star streaks are drawn on canvas (background-canvas.vue). -->
-    <g :transform="`translate(${shipSlideX} -100)`">
+    <!-- (3D trial: the ship is its model, on a canvas over this layer; see mounted) -->
+    <g v-if="!shipIn3d" :transform="`translate(${shipSlideX} -100)`">
       <!-- (through a black hole the ship has echoes of itself behind it: libs/hole-passage.js) -->
       <g v-for="(layer, index) in shipLayers" :key="index" :transform="layer.transform" :opacity="layer.opacity">
         <g transform="scale(15) rotate(90)">
@@ -77,6 +78,17 @@ import Ship from '../sprites/ship.svg'
 import MenuButton from './menu-button.svg'
 import { jumpSlide, slidesWanted } from '@/libs/jump-slide'
 import { holeShip, HOLE_ECHOES } from '@/libs/hole-passage'
+import { usePlayerStore } from '@/stores/player'
+import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
+import { THREE_MODE } from '@/libs/three-mode'
+import { SHIP_LENGTH } from '@/libs/sprite-types'
+
+/** The ship art is drawn at this scale here (the template's scale(15)), before each layer's own. */
+const SHIP_ART_SCALE = 15
+/** (3D trial) the light on the ship in a jump: the streaks' pale lavender. */
+const JUMP_LIGHT = '#e6dcff'
+/** One drawing of the ship: where, how turned (degrees), and its size along and across its length. */
+const layer = (x, y, turn, along, across) => ({ x, y, turn, along, across })
 
 // A stalled ship slides off the left of the screen over STALL_SLIDE_MS, spinning faster and faster
 // (STALL_SPIN turns in all) and shrinking to STALL_SCALE.
@@ -98,6 +110,7 @@ export default {
   },
   data() {
     return {
+      shipIn3d: THREE_MODE,
       loreTip: '',
       starSpeed: 25
     }
@@ -125,13 +138,19 @@ export default {
     /** The ship as it's drawn: once; through a black hole, with its echoes under it; stalled, until it's off screen. */
     shipLayers() {
       if (this.slide.ship === null) return []
-      if (this.stall) return this.stall.visible ? [{ transform: this.stall.transform, opacity: 1, flames: this.stall.flames }] : []
-      if (!this.throughHole) return [{ transform: this.shipTransform, opacity: 1, flames: 1 }]
+      const bob = this.shipBob
+      if (this.stall) {
+        if (!this.stall.visible) return []
+        const size = bob.scale * this.stall.scale
+        return [{ ...layer(this.stall.x + bob.scale * bob.x, bob.scale * bob.y, this.stall.spin, size, size), transform: this.stall.transform, opacity: 1, flames: this.stall.flames }]
+      }
+      if (!this.throughHole) return [{ ...layer(bob.scale * bob.x, bob.scale * bob.y, 0, bob.scale, bob.scale), transform: this.shipTransform, opacity: 1, flames: 1 }]
       const wild = slidesWanted() ? 1 : 0
       const fit = Math.min(1, this.widthUnits / HOLE_ROOM)
       return HOLE_ECHOES.map(([behind, opacity]) => {
         const ship = holeShip((this.gameTime - behind) / 1000, wild)
         return {
+          ...layer(ship.x * fit, ship.y * fit, ship.turn, 2 * fit * ship.stretch, 2 * fit * ship.squeeze),
           transform: `translate(${(ship.x * fit).toFixed(1)} ${(ship.y * fit).toFixed(1)}) rotate(${ship.turn.toFixed(2)}) scale(${(2 * fit * ship.stretch).toFixed(3)} ${(2 * fit * ship.squeeze).toFixed(3)})`,
           opacity,
           flames: ship.flames
@@ -154,6 +173,9 @@ export default {
       const spin = STALL_SPIN * 360 * t * t
       const scale = 1 - (1 - STALL_SCALE) * t
       return {
+        x,
+        spin,
+        scale,
         transform: `translate(${x.toFixed(1)} 0) ${this.shipTransform} rotate(${spin.toFixed(1)}) scale(${scale.toFixed(3)})`,
         // The engines cut out first.
         flames: Math.max(0, 1 - elapsed / STALL_FLAMES_MS),
@@ -169,23 +191,77 @@ export default {
     rightSlideX() {
       return ((this.starSpeed * this.gameTime) / 10 + 5000) % 10000
     },
+    /** The ship's gentle bob: its scale, and a shift in its own (scaled) units. */
+    shipBob() {
+      return { scale: 2 + Math.sin(this.rightSlideX / 1000) / 50, x: Math.sin(this.rightSlideX / 300), y: Math.sin(this.rightSlideX / 200 + 0.5) }
+    },
     shipTransform() {
-      return (
-        'scale(' +
-        (2 + Math.sin(this.rightSlideX / 1000) / 50) +
-        ') translate(' +
-        Math.sin(this.rightSlideX / 300) +
-        ' ' +
-        Math.sin(this.rightSlideX / 200 + 0.5) +
-        ')'
-      )
+      const bob = this.shipBob
+      return 'scale(' + bob.scale + ') translate(' + bob.x + ' ' + bob.y + ')'
     }
   },
   mounted: function () {
     this.loreTip = this.throughHole ? HOLE_TIP : this.randomLoreTip()
+    if (this.shipIn3d) {
+      import('@/three/lone-ship.js').then(({ createLoneShip }) => {
+        if (this.gone) return
+        // (made by hand: a canvas in this SVG template would be an SVG element, not a canvas)
+        this.shipCanvas = document.createElement('canvas')
+        this.shipCanvas.className = 'jump-ship'
+        this.$el.ownerSVGElement.parentNode.appendChild(this.shipCanvas)
+        const mine = useStarMapStore().systemObjects?.['ship:' + usePlayerStore().ship?.id]
+        this.ship3d = createLoneShip(document.createElement('canvas'), { fitted: mine?.fitted ?? null })
+        this.stopFrames = onFrame(this.drawShip, FRAME_ORDER.render)
+      })
+    }
+  },
+  unmounted() {
+    this.gone = true
+    this.stopFrames?.()
+    this.ship3d?.dispose()
+    this.shipCanvas?.remove()
   },
   methods: {
     ...mapActions(useUIStore, ['jumpRecover']),
+    /**
+     * (3D trial) Draws the ship's layers with the model. The model is drawn off screen once for each
+     * layer and laid onto the canvas at that layer's opacity: a black hole's echoes are see-through.
+     */
+    drawShip(now) {
+      const canvas = this.shipCanvas
+      if (!canvas) return
+      const { width, height } = this.screenSize
+      const dpr = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr)
+        canvas.height = Math.round(height * dpr)
+      }
+      const pen = canvas.getContext('2d')
+      pen.clearRect(0, 0, canvas.width, canvas.height)
+      // this layer's units to screen pixels: it's centered, `viewport.resolution / baseScale` units tall
+      const unit = (height * this.baseScale) / this.viewport.resolution
+      const cx = width / 2 + Number(this.shipSlideX) * unit
+      const cy = height / 2 - 100 * unit
+      for (const layer of this.shipLayers) {
+        const size = Math.min(layer.along, layer.across)
+        this.ship3d.draw({
+          width,
+          height,
+          x: cx + layer.x * unit,
+          y: cy + layer.y * unit,
+          heading: 90 + layer.turn,
+          length: SHIP_LENGTH * SHIP_ART_SCALE * size * unit,
+          stretch: { along: layer.along / size, across: layer.across / size },
+          // lit from ahead and above, as the SVG ship's shine was
+          star: { x: cx + width, y: cy - width, color: JUMP_LIGHT },
+          burning: true,
+          power: layer.flames,
+          now
+        })
+        pen.globalAlpha = layer.opacity
+        pen.drawImage(this.ship3d.canvas, 0, 0, canvas.width, canvas.height)
+      }
+    },
     recover() {
       this.o8audio.playEffect('click')
       this.jumpRecover()
@@ -214,4 +290,13 @@ export default {
 </script>
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->
-<style scoped lang="scss"></style>
+<style lang="scss">
+/* (added to the map's container by hand, so not scoped) */
+.jump-ship {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+</style>

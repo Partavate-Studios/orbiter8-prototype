@@ -23,6 +23,7 @@ export function createLoneShip(canvas, object = { fitted: null }) {
   let size = ''
 
   return {
+    canvas,
     /**
      * Draws one frame, in the canvas's CSS pixels (y down, as the SVG beside it).
      * @param {object} frame
@@ -34,9 +35,11 @@ export function createLoneShip(canvas, object = { fitted: null }) {
      * @param {number} frame.length  the ship's length in pixels (0 hides it)
      * @param {{ x: number, y: number, color?: string }} frame.star  where its light comes from
      * @param {boolean} frame.burning  engines at full, as in a flight
+     * @param {number} [frame.power]  0 to 1: the engines cutting out
+     * @param {{ along: number, across: number }} [frame.stretch]  pulled longer or thinner (a black hole)
      * @param {number} frame.now  performance.now()
      */
-    draw({ width, height, x, y, heading, length, star, burning, now }) {
+    draw({ width, height, x, y, heading, length, star, burning, power = 1, stretch, now }) {
       const dpr = window.devicePixelRatio || 1
       if (size !== width + 'x' + height + '@' + dpr) {
         size = width + 'x' + height + '@' + dpr
@@ -54,8 +57,9 @@ export function createLoneShip(canvas, object = { fitted: null }) {
       ship.group.position.set(x, -y, 0)
       // (the body's nose points down the screen unturned, as the system's ship sprites': three/bodies/ship.js)
       ship.group.rotation.z = -rad(heading + 180)
-      ship.group.scale.setScalar(scale || 1)
-      ship.update({ sprite: { transit: burning }, sprites: {}, objects: {}, stage: NO_STAGE, now, scale })
+      // (the nose is along the body's y)
+      ship.group.scale.set((scale || 1) * (stretch?.across ?? 1), (scale || 1) * (stretch?.along ?? 1), (scale || 1) * (stretch?.across ?? 1))
+      ship.update({ sprite: { transit: burning, power }, sprites: {}, objects: {}, stage: NO_STAGE, now, scale })
       renderer.render(scene, camera)
     },
     dispose() {
