@@ -25,3 +25,10 @@ export const drawnIn3d = (type) => THREE_MODE && THREE_TYPES.includes(type)
 export const STATION_SHIP_LENGTHS = 14.5 / 7.5
 /** Asteroids are this much bigger than their SVG ones were. */
 export const ASTEROID_GROWTH = 1.5
+/**
+ * Docking in 3D is belly in (Koda, on docs/mockups/station-3d/docking.html): the ship lies along the
+ * pad's face as before, rolled a quarter turn so its belly faces the station, held by the pad's clamp.
+ * `face`: how far out the pad's face is, and `gap`: the space the clamp spans, both in the station
+ * art's units; `hull`: the fuselage's radius, as a share of the ship's length.
+ */
+export const DOCK_3D = { face: 7.28, gap: 1.2, hull: 0.2424 }

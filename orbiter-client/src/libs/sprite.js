@@ -1,6 +1,7 @@
 import { markRaw } from 'vue'
 import { asteroidRoam, orbitAt, shipOrbitRadius, SHIP_ORBIT_SPEED } from '@orbiter8/sdk/game/orbits'
-import { SPRITE_TYPES, SHIP_SIZE, STATION_START_ROTATION, ART, spriteScaleOf } from '@/libs/sprite-types'
+import { SPRITE_TYPES, SHIP_SIZE, SHIP_LENGTH, STATION_START_ROTATION, ART, spriteScaleOf } from '@/libs/sprite-types'
+import { THREE_MODE, DOCK_3D } from '@/libs/three-mode'
 
 /** How fast a ship slides round its orbit to a new place among the ships sharing it. */
 const PHASE_GLIDE_DEG_PER_S = 30
@@ -128,7 +129,10 @@ export default class Sprite {
     return {
       orbit: station.orbit,
       pad: object.dock.pad,
-      distance: stationRadius * PAD_FACE + tube + (ART.ship * shipScale) / 2,
+      // (in the 3D trial the ship docks belly in, its fuselage a clamp's reach from the pad: libs/three-mode.js)
+      distance: THREE_MODE
+        ? ((DOCK_3D.face + DOCK_3D.gap) * stationRadius) / ART.station + DOCK_3D.hull * SHIP_LENGTH * shipScale
+        : stationRadius * PAD_FACE + tube + (ART.ship * shipScale) / 2,
       // The tube in the ship's own drawing units, from just inside its side to just inside the pad.
       tube: { from: ART.ship / 2 - 0.5, to: ART.ship / 2 + tube / shipScale + 0.5 }
     }
