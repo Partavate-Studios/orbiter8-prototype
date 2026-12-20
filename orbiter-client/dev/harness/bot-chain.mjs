@@ -11,6 +11,8 @@ import path from 'node:path'
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'))
 export const TESTNET = process.env.TESTNET === '1'
 const TESTNET_RPC = 'https://eth-rpc-testnet.polkadot.io/'
+/** The local chain (anvil) starts with this many unlocked accounts. */
+const LOCAL_UNLOCKED = 10
 /** A bot's PAS before it starts: plenty for a few hundred moves (about 0.01-0.04 PAS each). */
 const TOP_UP = parseEther('5')
 
@@ -31,9 +33,15 @@ export async function adminSigner() {
   return withGasMargin(TESTNET ? new Wallet(spikeKey(), provider) : await provider.getSigner(0))
 }
 
-/** The bot's signer: a local unlocked account, or on the testnet its own funded throwaway key. */
+/** The bot's signer: a local unlocked account (or past those, a throwaway key given coin), or on the testnet its own funded throwaway key. */
 export async function signerFor(account) {
-  if (!TESTNET) return withGasMargin(await provider.getSigner(Number(account)))
+  if (!TESTNET && Number(account) < LOCAL_UNLOCKED) return withGasMargin(await provider.getSigner(Number(account)))
+  if (!TESTNET) {
+    // past the local chain's unlocked accounts: a throwaway key for this account number, given coin (a crowd of bots)
+    const bot = new Wallet(keccak256(toUtf8Bytes(`orbiter8-local-bot:${account}`)), provider)
+    await provider.send('anvil_setBalance', [bot.address, '0x' + parseEther('100').toString(16)])
+    return withGasMargin(bot)
+  }
   const spike = new Wallet(spikeKey(), provider)
   const bot = new Wallet(keccak256(toUtf8Bytes(`${spike.privateKey}:orbiter8-bot:${account}`)), provider)
   const balance = await provider.getBalance(bot.address)
