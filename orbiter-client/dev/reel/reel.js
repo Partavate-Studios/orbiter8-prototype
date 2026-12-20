@@ -185,9 +185,8 @@ const sun = (() => {
       pen.rotate(((n * 180) / lengths.length + turned) * (Math.PI / 180))
       pen.scale(length, 0.03)
       const spoke = pen.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2)
-      spoke.addColorStop(0, 'rgba(255,255,255,0.5)')
-      spoke.addColorStop(0.25, 'rgba(255,255,255,0.3)')
-      spoke.addColorStop(1, 'rgba(255,255,255,0)')
+      // (faint, and dying away gently all the way out: Koda found bright spokes with a plain fade cartoony)
+      for (let stop = 0; stop <= 12; stop++) spoke.addColorStop(stop / 12, `rgba(255,255,255,${(0.125 * (1 - smooth(stop / 12)) ** 2).toFixed(4)})`)
       pen.fillStyle = spoke
       pen.beginPath()
       pen.arc(0, 0, SIZE / 2, 0, Math.PI * 2)
