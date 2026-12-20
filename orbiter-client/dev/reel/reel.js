@@ -447,7 +447,7 @@ const EARTH = v(3000, 0, 0)
 const EARTH_SIZE = 13
 const GROUND = 130 // Earth's radius
 const ORBIT = 440 // the station's, from Earth's middle
-const SITE = 105 // where the town is: just into the morning
+const SITE = 83 // where the town is: still night, and morning not far off
 const UP = dir(SITE) // up, in the town
 const TOWN = EARTH.clone().addScaledVector(UP, GROUND - 0.05)
 const EAST = dir(SITE + 90) // along the ground, toward the sun
@@ -662,9 +662,11 @@ const deck = (() => {
   }
 })()
 
-const town = createTown()
+const { group: town, light: townLight } = createTown()
 scene.add(town)
 extras.push(town)
+townLight.up.value.copy(UP)
+townLight.dawn.value.copy(EAST)
 town.position.copy(TOWN)
 town.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(EAST, v().crossVectors(UP, EAST), UP))
 
@@ -748,6 +750,13 @@ function world(t) {
     const at = landerAt(t)
     const way = since > 0.02 ? v().subVectors(landerAt(t + 0.02), landerAt(t - 0.02)).normalize() : UP
     lander.put(at, way, since > 0 ? Z.clone().lerp(EAST, 1 - span(since, 1, 5)) : EAST, 0.72)
+    const fire = since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3))
+    // (its flame lights the town; and it climbs out of the world's shadow into the sun)
+    townLight.flame.value = fire
+    townLight.flameAt.value.copy(at).addScaledVector(way, -0.5)
+    lander.light.up.value.copy(UP)
+    lander.light.dawn.value.copy(EAST)
+    lander.light.day.value = span(since, 0.5, 2.6)
     lander.burn(since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3)), t)
     if (since > 0 && since < 1.6) {
       dust.visible = true

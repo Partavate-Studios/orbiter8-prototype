@@ -9,8 +9,40 @@ const ROOF = 0x9a7cf0
 const DARK = 0x4c3d7c
 const GREEN = 0x3f9a5c
 const LAMP = new THREE.Color(0xffecaa).multiplyScalar(1.7)
-const paints = new Map()
-const paint = (color) => paints.get(color) ?? paints.set(color, new THREE.MeshLambertMaterial({ color, flatShading: true })).get(color)
+
+/**
+ * Paint that is lit the way the reel needs, not by the scene's lights (the star's light isn't stopped
+ * by the planet, so anything on its night side would be in full sun). `light` is shared by everything
+ * painted with it: `day` 0 for night on the ground (a dim sky, and the glow of the dawn to come from
+ * `dawn`) to 1 for full sunlight from the star at the origin; and a flame at `flameAt`, `flame` strong.
+ */
+function lighting() {
+  return { day: { value: 0 }, up: { value: new THREE.Vector3(0, 0, 1) }, dawn: { value: new THREE.Vector3(1, 0, 0) }, flameAt: { value: new THREE.Vector3() }, flame: { value: 0 } }
+}
+function painter(light) {
+  const paints = new Map()
+  return (color, opacity = 1) => {
+    const key = color + ':' + opacity
+    if (!paints.has(key)) {
+      paints.set(key, new THREE.ShaderMaterial({
+        uniforms: { ...light, color: { value: new THREE.Color(color) }, opacity: { value: opacity } },
+        transparent: opacity < 1,
+        depthWrite: opacity === 1,
+        vertexShader: 'varying vec3 facing; varying vec3 place; void main() { facing = normalize(mat3(modelMatrix) * normal); vec4 world = modelMatrix * vec4(position, 1.0); place = world.xyz; gl_Position = projectionMatrix * viewMatrix * world; }',
+        fragmentShader: `uniform vec3 color; uniform float opacity; uniform float day; uniform vec3 up; uniform vec3 dawn; uniform vec3 flameAt; uniform float flame; varying vec3 facing; varying vec3 place;
+          void main() {
+            vec3 n = normalize(facing);
+            vec3 night = vec3(0.05, 0.05, 0.09) + vec3(0.07, 0.07, 0.13) * (dot(n, up) * 0.5 + 0.5) + vec3(0.34, 0.2, 0.2) * max(dot(n, dawn), 0.0);
+            vec3 sun = vec3(0.06, 0.06, 0.1) + vec3(1.02) * max(dot(n, normalize(-place)), 0.0);
+            vec3 toFlame = flameAt - place;
+            vec3 fire = vec3(1.0, 0.68, 0.34) * flame * max(dot(n, normalize(toFlame)), 0.0) / (0.25 + 0.5 * dot(toFlame, toFlame));
+            gl_FragColor = vec4(color * (mix(night, sun, day) + fire), opacity);
+          }`
+      }))
+    }
+    return paints.get(key)
+  }
+}
 const lamplight = new THREE.MeshBasicMaterial({ color: LAMP })
 
 function random(seed) {
@@ -21,6 +53,8 @@ function random(seed) {
 /** The town: a launch pad at its middle (the craft stands at 0,0), and what a young colony builds round it. */
 export function createTown() {
   const town = new THREE.Group()
+  const light = lighting()
+  const paint = painter(light)
   const add = (geometry, material, x, y, z) => {
     const mesh = new THREE.Mesh(geometry, typeof material === 'number' ? paint(material) : material)
     mesh.position.set(x, y, z)
@@ -82,7 +116,7 @@ export function createTown() {
   cyl(0.5, 2.7, 0.62, 0.02, 0x6fcf8a, 0.14, 28)
   cone(0.3, 2.6, 0.09, 0.26, GREEN, 0.15, 7)
   cone(0.72, 2.85, 0.09, 0.26, GREEN, 0.15, 7)
-  dome(0.5, 2.7, 0.7, new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.42, depthWrite: false }), 0.14)
+  dome(0.5, 2.7, 0.7, paint(0xbfe6ff, 0.42), 0.14)
   block(1.5, 2.9, 0.4, 0.34, 0.3, STONE, 1, 2)
 
   // autofactory: a long shed under a saw-tooth roof, two chimneys
@@ -110,16 +144,18 @@ export function createTown() {
       windows(x, y, w, d, h, 1, 1)
     }
   }
-  return town
+  return { group: town, light }
 }
 
 /**
  * One of the little craft that fly round stations (three/station-traffic.js: the same shape), on its
- * own: nose along +x, a length of 1. `burn(amount)` lights a flame behind it.
+ * own: nose along +x, a length of 1. `burn(amount)` lights a flame behind it; `light.day` is how far into sunlight it is.
  */
 export function createCraft() {
   const group = new THREE.Group()
-  const hull = paint(0xd6d2e2)
+  const light = lighting()
+  light.day.value = 1
+  const hull = painter(light)(0xd6d2e2)
   const tails = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xb9a2ff).multiplyScalar(1.3) })
   const part = (geometry, material) => group.add(new THREE.Mesh(geometry, material))
   part(new THREE.ConeGeometry(0.17, 0.8, 5).rotateZ(-Math.PI / 2).translate(0.1, 0, 0), hull)
@@ -142,6 +178,7 @@ export function createCraft() {
   const basis = new THREE.Matrix4()
   return {
     group,
+    light,
     /** Where it is, which way its nose points, which way its top faces, and its size. */
     put(at, forward, up, size = 1) {
       nose.copy(forward).normalize()
