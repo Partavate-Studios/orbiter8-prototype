@@ -35,8 +35,8 @@ const ROLL_S = 0.9 // the fastest the roll turns (a visit can change where it's 
 
 // The engines: a plume behind each nozzle (the main engine, then a pod each side), in the model's units.
 const PLUME = {
-  rest: { level: 0.7, main: 0.6, pod: 0.38 }, // idling in orbit
-  flight: { level: 1, main: 2.1, pod: 1.3 }, // under way to another planet
+  rest: { level: 0.8, main: 1.5, pod: 0.9 }, // idling in orbit
+  flight: { level: 1, main: 2.8, pod: 1.7 }, // under way to another planet (the SVG's beams were this long)
   ease: 1.6 // how fast it changes, per second
 }
 const NOZZLES = [
@@ -44,11 +44,13 @@ const NOZZLES = [
   { z: SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true },
   { z: -SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true }
 ]
-// (tip at the origin's -y, mouth at the origin: scaled to each nozzle's width and the plume's length)
-const plumeShape = new THREE.ConeGeometry(1, 1, 28, 1, true).translate(0, -0.5, 0)
+// A beam as wide as the nozzle that narrows only a little, like the SVG ship's (Koda: a cone from a
+// point read as air escaping a small hole, not as thrust). From the origin toward -y: scaled to each
+// nozzle's width and the plume's length.
+const plumeShape = new THREE.CylinderGeometry(1, 0.78, 1, 28, 1, true).translate(0, -0.5, 0)
 const glowShape = new THREE.CircleGeometry(1, 28).rotateX(Math.PI / 2)
 // Lavender-white at the core, out to the purple inside the engine bells (the skin sheet's engine
-// gradient). Soft: brightest where the cone faces the viewer, nothing at its edge or its tip.
+// gradient). Soft: brightest where the beam faces the viewer, nothing at its edge or its far end.
 const plumeMaterial = new THREE.ShaderMaterial({
   transparent: true,
   depthWrite: false,
@@ -61,11 +63,11 @@ const plumeMaterial = new THREE.ShaderMaterial({
     'uniform float level; uniform float time; varying vec3 n; varying float along;' +
     'void main() {' +
     '  float facing = abs(normalize(n).z);' + // (seen from straight above: the view is along z)
-    '  float fade = pow(1.0 - along, 1.7) * smoothstep(0.0, 0.05, along);' +
+    '  float fade = pow(1.0 - along, 1.3) * smoothstep(0.0, 0.02, along);' +
     '  float flicker = 0.9 + 0.1 * sin(time * 19.0 - along * 11.0) * sin(time * 6.3 + along * 3.0);' +
-    '  float core = pow(facing, 5.0) * fade;' +
+    '  float core = pow(facing, 3.0) * fade;' +
     '  vec3 color = mix(mix(vec3(0.29, 0.18, 0.66), vec3(0.72, 0.61, 1.0), fade), vec3(0.95, 0.92, 1.0), core);' +
-    '  float glow = pow(facing, 1.2) * fade * flicker * level * 1.5;' +
+    '  float glow = pow(facing, 1.2) * fade * flicker * level * 2.2;' +
     '  gl_FragColor = vec4(color * glow, glow * 0.5);' +
     '}'
 })
@@ -159,7 +161,7 @@ export function createShip(object) {
     for (const engine of engines) {
       const rest = engine.pod ? PLUME.rest.pod : PLUME.rest.main
       const flight = engine.pod ? PLUME.flight.pod : PLUME.flight.main
-      engine.cone.scale.set(engine.radius * 0.9, rest + (flight - rest) * state.thrust, engine.radius * 0.9)
+      engine.cone.scale.set(engine.radius, rest + (flight - rest) * state.thrust, engine.radius)
       engine.cone.visible = engine.disc.visible = state.burn > 0.01
     }
     fittings?.animate(now)
