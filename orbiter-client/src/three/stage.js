@@ -20,6 +20,7 @@ import { ART, spriteScaleOf } from '@/libs/sprite-types'
 import { STAR_CLASSES } from '@/libs/palette'
 import { THREE_TYPES } from '@/libs/three-mode'
 import { factories } from './bodies/index.js'
+import { createSpots } from './spots.js'
 
 export const LIFT = 15
 export const STRENGTH = 3
@@ -47,6 +48,8 @@ export function createStage(canvas) {
   lifted.position.set(0, 0, 1)
   world.add(starLight)
   scene.add(world, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength))
+
+  const spots = createSpots(scene)
 
   /** @type {Map<string, { type: string, object: object, body: object }>} */
   const bodies = new Map()
@@ -90,6 +93,8 @@ export function createStage(canvas) {
     starLight.intensity = STRENGTH * Math.cos(rad(LIFT)) * dim
     lifted.intensity = STRENGTH * Math.sin(rad(LIFT)) * dim
 
+    spots.reset()
+    world.updateMatrixWorld()
     const context = { ...frame, pixels, stage }
     for (const [key, sprite] of Object.entries(sprites)) {
       if (!THREE_TYPES.includes(sprite.type) || !factories[sprite.type]) continue
@@ -132,6 +137,8 @@ export function createStage(canvas) {
     /** What's drawn, for the console and the harness: each body's type, whether it's shown, its place and scale. */
     report: () => [...bodies].map(([key, { type, body: { group } }]) => ({ key, type, shown: group.visible, x: +group.position.x.toFixed(2), y: +group.position.y.toFixed(2), scale: +group.scale.x.toFixed(4) })),
     world,
+    /** Lights a small spotlight this frame (three/spots.js), in the scene's units. */
+    shine: spots.shine,
     dispose() {
       for (const key of [...bodies.keys()]) remove(key)
       renderer.dispose()

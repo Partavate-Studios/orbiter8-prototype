@@ -30,6 +30,16 @@ const AHEAD = { flying: 2300 / 3547 - 0.5, docked: -(0.5 - 0.42 * SHAPE.S) }
 // Docking, in the station art's units, by how far the ship is from where it sits docked.
 const ROLL = { done: 3, from: 14 } // the quarter turn: finished before the pods could reach the station
 const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // the boom out as it nears; fingers shut and lit once it's there
+// Spotlights (Koda, 2026-12-20: like a model starship lighting its own hull). The ship's own, in
+// shares of its length; the station's on a ship coming in to dock, in the station art's units.
+const LAMP = { back: 0.34, up: 0.5, ahead: 0.14, reach: 1.6, angle: 0.36, strength: 2.2, color: 0xf2ecff }
+const PAD_LAMP = { from: 16, full: 6, up: 5, reach: 14, angle: 0.3, strength: 5, color: 0xffdb9e }
+const lampFrom = new THREE.Vector3()
+const lampAt = new THREE.Vector3()
+// For show: a lean into its turns (radians for each degree a second it turns, up to `most`), and the
+// selected ship's full roll while idling in orbit: one every `every` to `every + spread` seconds.
+const BANK = { perDegree: 0.012, most: 0.6, ease: 2.5 }
+const ROLL_IDLE = { every: 20, spread: 25, seconds: 2.6 }
 const FORGET = 24 // a pad it has left is forgotten past this
 const ROLL_S = 0.9 // the fastest the roll turns (a visit can change where it's headed in one frame)
 
@@ -130,7 +140,7 @@ export function createShip(object) {
 
   // Animation state: how far rolled (0 flat, 1 belly to the station), the engines' level, the pad
   // last headed for (so undocking unrolls and lets go of the same clamp), and the last frame's time.
-  const state = { roll: 0, thrust: 0, burn: PLUME.rest.level, pad: null, clamped: false, last: null }
+  const state = { bank: 0, heading: null, rollAt: null, roll: 0, thrust: 0, burn: PLUME.rest.level, pad: null, clamped: false, last: null }
 
   function update(frame) {
     const { sprite, now } = frame
@@ -143,7 +153,8 @@ export function createShip(object) {
     const step = first ? 1 : elapsed / ROLL_S
     state.roll = Math.abs(target - state.roll) <= step ? target : state.roll + Math.sign(target - state.roll) * step
     const turned = smooth(state.roll)
-    rolled.rotation.y = -turned * (Math.PI / 2)
+    // (`spin` is a lone ship's: three/lone-ship.js, corkscrewing into a black hole)
+    rolled.rotation.y = -turned * (Math.PI / 2) + (sprite.spin ?? 0) + flourish(frame, elapsed, turned)
     rolled.position.y = -SHIP_LENGTH * (AHEAD.flying + (AHEAD.docked - AHEAD.flying) * turned)
     // A station on an asteroid stands above the rock's middle (the asteroid's deck): rise to its pad.
     const port = state.pad && frame.sprites[state.pad.station]
@@ -166,13 +177,54 @@ export function createShip(object) {
       engine.cone.visible = engine.disc.visible = state.burn > 0.01
     }
     fittings?.animate(now)
+
+    // Its own lamp: from above its tail, onto the lettering along its back (three/spots.js).
+    if (frame.stage.shine) {
+      const size = frame.scale * (frame.pixels ?? 1) // scene units to one of the ship art's
+      const middle = rolled.position.y
+      group.updateWorldMatrix(true, false)
+      frame.stage.shine({
+        from: group.localToWorld(lampFrom.set(0, middle + SHIP_LENGTH * LAMP.back, SHIP_LENGTH * LAMP.up)),
+        at: group.localToWorld(lampAt.set(0, middle - SHIP_LENGTH * LAMP.ahead, 0)),
+        reach: SHIP_LENGTH * LAMP.reach * size,
+        strength: LAMP.strength,
+        color: LAMP.color,
+        angle: LAMP.angle
+      })
+    }
+  }
+
+  /**
+   * Turns about its nose's axis for show (radians): it banks into a turn, and the ship I've selected
+   * does a slow full roll now and then while it idles in orbit. Nothing of either near a pad.
+   */
+  function flourish({ sprite, selected, now }, elapsed, turned) {
+    // banking: from how fast its heading changes, eased so it leans in and settles back
+    const heading = sprite.telemetry?.rotation
+    let rate = 0
+    if (heading != null && state.heading != null && elapsed > 0) rate = ((((heading - state.heading) % 360) + 540) % 360 - 180) / elapsed
+    state.heading = heading
+    const lean = Math.max(-BANK.most, Math.min(BANK.most, rate * BANK.perDegree))
+    state.bank += (lean - state.bank) * Math.min(1, elapsed * BANK.ease)
+
+    // the idle roll
+    const idle = selected === sprite.key && !sprite.transit && !sprite.visit && !state.pad
+    if (!idle) state.rollAt = null
+    else if (state.rollAt == null) state.rollAt = now + (ROLL_IDLE.every + Math.random() * ROLL_IDLE.spread) * 1000
+    let roll = 0
+    if (state.rollAt != null && now >= state.rollAt) {
+      const t = (now - state.rollAt) / (ROLL_IDLE.seconds * 1000)
+      if (t >= 1) state.rollAt = null
+      else roll = smooth(t) * Math.PI * 2
+    }
+    return (state.bank + roll) * (1 - turned)
   }
 
   /**
    * Docking this frame: works the station's clamp, and returns how far the ship is from where it
    * sits docked (in the station art's units), or null when it's headed for no pad and near none.
    */
-  function docking({ sprite, sprites, objects, scale, stage }) {
+  function docking({ sprite, sprites, objects, scale, stage, pixels: framePixels = 1 }) {
     // The pad it's headed for: really docked (and not off visiting in my view), or the pad of the
     // station I selected (libs/sprite.js visitDock; stores/starmap.js followSelection).
     const heading = sprite.visit
@@ -193,6 +245,22 @@ export function createShip(object) {
     const y = station.position.y + Math.sin(direction) * pad.distance - sprite.position.y
     const away = Math.hypot(x, y) / stationScale
     if (!heading && away > FORGET) { release(stage); return null }
+
+    // The station's lamp: from above the pad onto the ship, coming on as it nears and staying on docked.
+    const lit = 1 - span(away, PAD_LAMP.full, PAD_LAMP.from)
+    if (lit > 0 && stage.shine) {
+      const z = (group.position.z || 0) + PAD_LAMP.up * stationScale
+      const face = DOCK_3D.face * stationScale
+      stage.world.updateWorldMatrix(true, false)
+      stage.shine({
+        from: stage.world.localToWorld(lampFrom.set(station.position.x + Math.cos(direction) * face, -(station.position.y + Math.sin(direction) * face), z)),
+        at: stage.world.localToWorld(lampAt.set(sprite.position.x, -sprite.position.y, group.position.z || 0)),
+        reach: (away + PAD_LAMP.reach) * stationScale * framePixels,
+        strength: PAD_LAMP.strength * lit,
+        color: PAD_LAMP.color,
+        angle: PAD_LAMP.angle
+      })
+    }
 
     // The clamp: its boom slides out, fingers wide, as the ship closes in; shut and lit when it's there.
     const out = 1 - span(away, CLAMP.out, CLAMP.from)

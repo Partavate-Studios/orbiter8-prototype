@@ -98,6 +98,8 @@ const STALL_SCALE = 0.3
 const STALL_FLAMES_MS = 450
 /** The ship is 345 units long here; through a black hole it's pulled to as much as HOLE_ROOM, and shrinks to fit a narrow screen. */
 const HOLE_ROOM = 900
+/** (3D trial) one turn of the ship's corkscrew through a black hole takes this long. */
+const HOLE_SPIN_MS = 2400
 /** What the travel words say inside a black hole (the same line as among the jump's tips). */
 const HOLE_TIP =
   'Black holes come in pairs. Fly into one and you come out of its partner, somewhere in the dark between the arms. Probably. It has always been fine so far.'
@@ -151,6 +153,8 @@ export default {
         const ship = holeShip((this.gameTime - behind) / 1000, wild)
         return {
           ...layer(ship.x * fit, ship.y * fit, ship.turn, 2 * fit * ship.stretch, 2 * fit * ship.squeeze),
+          // (3D trial) it corkscrews as it falls, about the line from its nose to its engines
+          spin: (wild * (this.gameTime - behind) * 2 * Math.PI) / HOLE_SPIN_MS,
           transform: `translate(${(ship.x * fit).toFixed(1)} ${(ship.y * fit).toFixed(1)}) rotate(${ship.turn.toFixed(2)}) scale(${(2 * fit * ship.stretch).toFixed(3)} ${(2 * fit * ship.squeeze).toFixed(3)})`,
           opacity,
           flames: ship.flames
@@ -256,6 +260,7 @@ export default {
           star: { x: cx + width, y: cy - width, color: JUMP_LIGHT },
           burning: true,
           power: layer.flames,
+          spin: layer.spin ?? 0,
           now
         })
         pen.globalAlpha = layer.opacity

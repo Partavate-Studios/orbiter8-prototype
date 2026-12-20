@@ -16,12 +16,19 @@
       <circle :r="62 + flash * 60" fill="none" :stroke="MAP.charted" stroke-width="2" :opacity="flash * 0.7" />
       <portal :radius="44" />
       <!-- The ship, nose up (the art's), stretched along its length from the tail -->
-      <g v-if="ship.k > 0.01" :transform="`translate(0 ${ship.tail}) scale(1 ${ship.k}) translate(0 ${-LENGTH / 2})`">
+      <g v-if="!shipIn3d && ship.k > 0.01" :transform="`translate(0 ${ship.tail}) scale(1 ${ship.k}) translate(0 ${-LENGTH / 2})`">
         <g :transform="`scale(${ART_SCALE})`"><ship :should-show-engines="true" /></g>
       </g>
       <!-- The hole's dark disk again, over the part of the ship already inside -->
-      <g :opacity="ship.inside"><portal :radius="44" :animate="false" /></g>
+      <g v-if="!shipIn3d" :opacity="ship.inside"><portal :radius="44" :animate="false" /></g>
     </svg>
+    <!-- (3D trial) the ship as its model, corkscrewing in; then the dark disk over it, in a layer of its own -->
+    <template v-if="shipIn3d">
+      <canvas ref="shipCanvas" />
+      <svg viewBox="-300 -300 600 600" preserveAspectRatio="xMidYMid meet">
+        <g :opacity="ship.inside"><portal :radius="44" :animate="false" /></g>
+      </svg>
+    </template>
   </div>
 </template>
 
@@ -32,12 +39,16 @@ import { MAP } from '@/libs/palette'
 import { BLACK_HOLE_ENTRY_MS } from '@/constants'
 import Ship from '@/components/star-map/sprites/ship.svg'
 import Portal from '@/components/star-map/sprites/portal.svg.vue'
+import { THREE_MODE } from '@/libs/three-mode'
 
 /** The ship's art is 11.5 units long (sprites/ship.svg.vue); drawn this many times larger. */
 const ART_SCALE = 7
 const LENGTH = 11.5 * ART_SCALE
 /** Where the ship's tail sits when it stops to enter, below the hole's center. */
 const TAIL = 170 + LENGTH / 2
+/** (3D trial) the model is placed by a point this share of its length ahead of its tail (three/bodies/ship.js AHEAD), and turns this many times on the way in. */
+const TAIL_BEHIND = 1 - 2300 / 3547
+const SPINS = 3
 
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2)
 const clamp01 = (t) => Math.max(0, Math.min(1, t))
@@ -46,7 +57,7 @@ export default {
   name: 'BlackHoleEntry',
   components: { Ship, Portal },
   data() {
-    return { MAP, ART_SCALE, LENGTH, t: 0 }
+    return { MAP, ART_SCALE, LENGTH, t: 0, shipIn3d: THREE_MODE }
   },
   computed: {
     ...mapState(useUIStore, { at: 'blackHoleEntry' }),
@@ -85,6 +96,7 @@ export default {
         if (!at) return
         const step = () => {
           this.t = clamp01((Date.now() - at) / BLACK_HOLE_ENTRY_MS)
+          if (this.shipIn3d) this.drawShip()
           if (this.t < 1) this.frame = requestAnimationFrame(step)
           else useUIStore().blackHoleEntry = null
         }
@@ -92,8 +104,57 @@ export default {
       }
     }
   },
+  mounted() {
+    if (this.shipIn3d) {
+      import('@/three/lone-ship.js').then(({ createLoneShip }) => {
+        if (!this.gone) this.ship3d = createLoneShip(document.createElement('canvas'))
+      })
+    }
+  },
   unmounted() {
+    this.gone = true
     cancelAnimationFrame(this.frame)
+    this.ship3d?.dispose()
+  },
+  methods: {
+    /**
+     * (3D trial) The model in the SVG ship's place: nose up at the hole, stretched from its tail, and
+     * turning about its length faster and faster as it's drawn in. Drawn off screen and copied to
+     * the canvas (the lone ship owns its own canvas, made before this one exists).
+     */
+    drawShip() {
+      const canvas = this.$refs.shipCanvas
+      if (!canvas || !this.ship3d) return
+      const width = window.innerWidth
+      const height = window.innerHeight
+      const dpr = window.devicePixelRatio || 1
+      if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr)
+        canvas.height = Math.round(height * dpr)
+      }
+      const pen = canvas.getContext('2d')
+      pen.clearRect(0, 0, canvas.width, canvas.height)
+      const { tail, k } = this.ship
+      if (k <= 0.01) return
+      // the SVG's 600-unit square, fitted in the middle of the screen
+      const unit = Math.min(width, height) / 600
+      const length = LENGTH * unit
+      this.ship3d.draw({
+        width,
+        height,
+        x: width / 2,
+        // (the model's tail is TAIL_BEHIND of its length behind the point it's placed by)
+        y: height / 2 + (tail - LENGTH * k * TAIL_BEHIND) * unit,
+        heading: 0,
+        length,
+        stretch: { along: k, across: 1 },
+        spin: SPINS * 2 * Math.PI * this.t * this.t,
+        star: { x: width / 2 + width, y: height / 2 - width, color: MAP.charted },
+        burning: true,
+        now: performance.now()
+      })
+      pen.drawImage(this.ship3d.canvas, 0, 0, canvas.width, canvas.height)
+    }
   }
 }
 </script>
@@ -106,7 +167,10 @@ export default {
   pointer-events: none;
   background: radial-gradient(ellipse at center, #1c0838ee 0%, #0b0218f5 70%);
 }
-svg {
+svg,
+canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }

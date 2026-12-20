@@ -5,10 +5,9 @@ import * as THREE from 'three'
 import { SHIP_LENGTH } from '@/libs/sprite-types'
 import { LIFT, STRENGTH, NIGHT } from './stage.js'
 import { createShip } from './bodies/ship.js'
+import { createSpots } from './spots.js'
 
 const rad = (degrees) => (degrees * Math.PI) / 180
-// (the ship's body asks the stage for the station it docks at: here there is none)
-const NO_STAGE = { bodyOf: () => null }
 
 export function createLoneShip(canvas, object = { fitted: null }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -20,6 +19,9 @@ export function createLoneShip(canvas, object = { fitted: null }) {
   lifted.position.set(0, 0, 1)
   const ship = createShip(object)
   scene.add(starLight, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength), ship.group)
+  const spots = createSpots(scene, 1)
+  // (the ship's body asks the stage for the station it docks at, here there is none; and for its lamp)
+  const stage = { bodyOf: () => null, shine: spots.shine }
   let size = ''
 
   return {
@@ -36,10 +38,11 @@ export function createLoneShip(canvas, object = { fitted: null }) {
      * @param {{ x: number, y: number, color?: string }} frame.star  where its light comes from
      * @param {boolean} frame.burning  engines at full, as in a flight
      * @param {number} [frame.power]  0 to 1: the engines cutting out
+     * @param {number} [frame.spin]  radians turned about its nose's axis (a corkscrew)
      * @param {{ along: number, across: number }} [frame.stretch]  pulled longer or thinner (a black hole)
      * @param {number} frame.now  performance.now()
      */
-    draw({ width, height, x, y, heading, length, star, burning, power = 1, stretch, now }) {
+    draw({ width, height, x, y, heading, length, star, burning, power = 1, spin = 0, stretch, now }) {
       const dpr = window.devicePixelRatio || 1
       if (size !== width + 'x' + height + '@' + dpr) {
         size = width + 'x' + height + '@' + dpr
@@ -59,7 +62,8 @@ export function createLoneShip(canvas, object = { fitted: null }) {
       ship.group.rotation.z = -rad(heading + 180)
       // (the nose is along the body's y)
       ship.group.scale.set((scale || 1) * (stretch?.across ?? 1), (scale || 1) * (stretch?.along ?? 1), (scale || 1) * (stretch?.across ?? 1))
-      ship.update({ sprite: { transit: burning, power }, sprites: {}, objects: {}, stage: NO_STAGE, now, scale })
+      spots.reset()
+      ship.update({ sprite: { transit: burning, power, spin }, sprites: {}, objects: {}, stage, now, scale })
       renderer.render(scene, camera)
     },
     dispose() {
