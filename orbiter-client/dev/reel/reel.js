@@ -712,6 +712,14 @@ const deck = (() => {
     if (plain.length === art.length) console.error('the deck picture has no glare to take out')
     dark.src = URL.createObjectURL(new Blob([plain], { type: 'image/svg+xml' }))
   })
+  // the wall goes on past the picture's edges, dark, in case the camera sees over them
+  for (const [x, y, wide, high] of [[0, tall, DECK.wide * 3, tall], [0, -tall, DECK.wide * 3, tall], [DECK.wide, 0, DECK.wide, tall], [-DECK.wide, 0, DECK.wide, tall]]) {
+    const more = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({ color: 0x030207, depthWrite: false, depthTest: false }))
+    more.position.set(x + (-(961.5 - 960) / 1920) * DECK.wide, y + (-(600 - 513.5) / 1200) * tall, 0)
+    more.renderOrder = 50
+    more.frustumCulled = false
+    mesh.add(more)
+  }
   // the market's sign again, drawn much finer, over the picture's own: the take opens close on it
   const SIGN = [1347, 142, 275, 154] // in the picture: left, top, wide, tall
   const signMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, opacity: 0 })
@@ -956,7 +964,7 @@ function wing(aside = 0) {
 
 const RAIL = (() => {
   const [x, y] = DECK.sign
-  const curve = new THREE.CatmullRomCurve3([v(x, y, 2), v(x * 0.82, y * 0.8, 2.75), v(x * 0.35, y * 0.3, 3.45), v(0, 0, DECK.back), v(0, 0, 2.4), v(0, 0, 0), v(0, 0, -6), v(0, 0, -16)], false, 'centripetal')
+  const curve = new THREE.CatmullRomCurve3([v(x, y, 2), v(x * 0.8, y * 0.6, 2.8), v(x * 0.35, y * 0.12, 3.45), v(0, 0, DECK.back), v(0, 0, 2.4), v(0, 0, 0), v(0, 0, -6), v(0, 0, -16)], false, 'centripetal')
   curve.arcLengthDivisions = 800
   const lengths = curve.getLengths(800)
   // (how far along it the standing place and the window are: where it comes nearest each)
@@ -979,7 +987,7 @@ const VIEWS = [
     const x = Math.max(0, (t - T.push) / (T.window - T.push))
     const far = x < 1 ? x * x * (1.6 - 0.6 * x) : 1 + 1.4 * (x - 1) + 0.7 * (x - 1) ** 2
     const on = RAIL.curve.getPointAt(Math.min(0.999, (far * RAIL.window) / RAIL.long))
-    const turned = smooth((far * RAIL.window) / RAIL.stand)
+    const turned = smooth(((far * RAIL.window) / RAIL.stand) * 1.2)
     const at = place(on)
     const aim = v(DECK.sign[0], DECK.sign[1], 0).sub(on).normalize().lerp(v(0, 0, -1), turned).normalize()
     return { at, look: at.clone().addScaledVector(right, aim.x * 300).addScaledVector(up, aim.y * 300).addScaledVector(forward, -aim.z * 300), up, fov: mix(30, 67, turned), hands: mix(0.1, 0.22, turned) }
