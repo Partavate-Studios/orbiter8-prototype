@@ -409,10 +409,14 @@ const GROUND_TIME = 100000 // the game time the worlds are held at
 // The lens: what a real one does to the picture. Soft when it's hunting for focus, dark at the
 // corners; a white flash and a fade to black for the cuts that want them.
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: 0 }, black: { value: 0 }, texel: { value: new THREE.Vector2(1 / WIDTH, 1 / HEIGHT) } },
-  vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float blur; uniform float flash; uniform float black; uniform vec2 texel; varying vec2 at;
+  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: 0 }, black: { value: 0 }, off: { value: 0 }, texel: { value: new THREE.Vector2(1 / WIDTH, 1 / HEIGHT) } },
+  vertexShader: 'varying vec2 spot; void main() { spot = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float blur; uniform float flash; uniform float black; uniform float off; uniform vec2 texel; varying vec2 spot;
     void main() {
+      // (switched off like an old tube: the picture squashed to a bright line, the line drawn in to a point, gone)
+      vec2 size = vec2(1.0 - smoothstep(0.55, 1.0, off), mix(1.0, 0.006, smoothstep(0.0, 0.6, off)));
+      vec2 at = (spot - 0.5) / max(size, vec2(0.0001)) + 0.5;
+      if (off >= 1.0 || at.x < 0.0 || at.x > 1.0 || at.y < 0.0 || at.y > 1.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
       vec3 color = vec3(0.0);
       float total = 0.0;
       for (int x = -3; x <= 3; x++) for (int y = -3; y <= 3; y++) {
@@ -421,9 +425,9 @@ const lens = new ShaderPass({
         total += weight;
       }
       color /= total;
-      vec2 off = at - 0.5;
-      color *= 1.0 - 0.55 * dot(off, off) * 1.6;
-      color = mix(color, vec3(1.0), flash);
+      vec2 corner = at - 0.5;
+      color *= 1.0 - 0.55 * dot(corner, corner) * 1.6;
+      color = mix(color, vec3(1.0), max(flash, 0.85 * smoothstep(0.1, 0.6, off)));
       gl_FragColor = vec4(color * (1.0 - black), 1.0);
     }`
 })
@@ -1081,7 +1085,8 @@ function draw(time) {
   const pushes = [T.launch - 1.44, T.zoom + 0.06]
   lens.uniforms.blur.value = pushes.reduce((sum, at) => sum + 2.3 * bump(t, at, 0.1), 0) * (HEIGHT / 720)
   lens.uniforms.flash.value = 0.9 * bump(t, T.leap, 0.14)
-  lens.uniforms.black.value = Math.max(1 - span(t, 0.1, 1.6), span(s, 8.4, 9.8))
+  lens.uniforms.black.value = 1 - span(t, 0.1, 1.6)
+  lens.uniforms.off.value = t >= T.logos - 0.3 ? 1 : clamp01((s - 9.1) / 0.55) ** 1.5
   composer.render()
   logoCard.style.opacity = span(t, T.logos + 0.2, T.logos + 1.0) * (1 - span(t, T.logos + 7.0, T.logos + 7.6))
 }
