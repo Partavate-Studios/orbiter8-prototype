@@ -75,7 +75,7 @@ const scene = new THREE.Scene()
 scene.background = new THREE.Color(SPACE)
 const camera = new THREE.PerspectiveCamera(40, WIDTH / HEIGHT, 0.5, 40000)
 const starLight = new THREE.PointLight(0xffffff, 3.2, 0, 0)
-const night = new THREE.AmbientLight(NIGHT.color, 0.2)
+const night = new THREE.AmbientLight(NIGHT.color, 0.36)
 scene.add(starLight, night, camera)
 const spots = createSpots(scene, 3, 4)
 
@@ -264,6 +264,41 @@ const streaks = (() => {
   })
   const lines = new THREE.LineSegments(geometry, material)
   lines.frustumCulled = false
+  return { lines, material }
+})()
+
+// Going round the sun, faster and faster, the far stars smear sideways: each one drawn out into an arc
+// about the way she is turning. They are round the camera, and as far off as the backdrop's.
+const spin = (() => {
+  const COUNT = 240
+  const base = new Float32Array(COUNT * 2 * 3)
+  const end = new Float32Array(COUNT * 2)
+  let a = 909
+  const next = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296 }
+  for (let i = 0; i < COUNT; i++) {
+    const z = (next() * 2 - 1) * 0.85
+    const turn = next() * Math.PI * 2
+    const flat = Math.sqrt(1 - z * z)
+    for (const tip of [0, 1]) {
+      base.set([Math.cos(turn) * flat, Math.sin(turn) * flat, z], (i * 2 + tip) * 3)
+      end[i * 2 + tip] = tip
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(base, 3))
+  geometry.setAttribute('end', new THREE.BufferAttribute(end, 1))
+  const material = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: { sweep: { value: 0 }, amount: { value: 0 } },
+    vertexShader: 'attribute float end; uniform float sweep; varying float tip; void main() { tip = end; float a = end * sweep; vec3 p = vec3(position.x * cos(a) - position.y * sin(a), position.x * sin(a) + position.y * cos(a), position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(p * 1000.0, 1.0); gl_Position.z = gl_Position.w * 0.9999; }',
+    fragmentShader: 'uniform float amount; varying float tip; void main() { gl_FragColor = vec4(vec3(0.82, 0.76, 1.0) * amount * (1.0 - tip), 1.0); }'
+  })
+  const lines = new THREE.LineSegments(geometry, material)
+  lines.frustumCulled = false
+  lines.visible = false
+  scene.add(lines)
   return { lines, material }
 })()
 
@@ -554,20 +589,20 @@ const T = {
   site: 18.5, // over the town
   launch: 25, // the little craft goes up
   arrive: 32.5, // and reaches the station; the camera leaves it there and starts round the station
-  inbound: 36, // the Orbiter 8 is seen on her way in, far off
-  zoom: 38.5, // the camera's operator pushes in on her
-  meet: 44, // she is off her pad
-  reach: 46.5, // the clamp's arms are out for her: the camera starts over the station toward her
-  clamp: 51, // the clamp shuts
-  undock: 54, // loaded: the clamp lets go, and the camera is under her wing
-  fly: 56.2 // she is clear, and flies
+  inbound: 37, // the Orbiter 8 is seen on her way in, far off
+  zoom: 39.5, // the camera's operator pushes in on her
+  meet: 45, // she is off her pad
+  reach: 47.5, // the clamp's arms are out for her: the camera starts down and under the station toward her
+  clamp: 52, // the clamp shuts, and she loads
+  undock: 59, // loaded: the clamp lets go, and the camera is under her wing
+  fly: 62.5 // she is clear, and flies
 }
 
 // From the station to the sun, once round it close, and away: one curve, and a table of how far
 // along it she is at each moment (slow off the pad, then a steady burn, then the jump's rush).
 const FLIGHT = (() => {
   const from = STATION.clone().addScaledVector(OUT, DOCKED + 18.2)
-  const points = [from, from.clone().addScaledVector(ALONG, 45), v(2780, 560), v(2500, 680), v(1500, 780), v(700, 815)]
+  const points = [from, from.clone().addScaledVector(ALONG, 140), v(2700, 760), v(2450, 900), v(2000, 950), v(1300, 900), v(600, 840)]
   const ROUND = 820
   for (let a = 90; a <= 420; a += 30) points.push(polar(ROUND, rad(a)))
   const last = rad(420)
@@ -589,15 +624,17 @@ const FLIGHT = (() => {
     before = at
   }
   const STEP = 1 / 120
-  const cruise = (t) => 40 + 1110 * smooth((t - T.fly - 0.3) / 3.2)
+  // (she is a big ship: a long time getting up to speed; faster all the way round the sun; then the jump)
+  const cruise = (t) => 30 + 1120 * smooth((t - T.fly - 0.3) / 6.5)
   let far = 0
   let t = T.fly
   while (far < enter * long) far += cruise((t += STEP)) * STEP
   const sling = t
-  while (far < leave * long) far += cruise((t += STEP)) * STEP
+  const slung = (at) => cruise(at) + 1500 * smooth((at - sling) / 5)
+  while (far < leave * long) far += slung((t += STEP)) * STEP
   const warp = t - 0.2
-  const leap = warp + 2.2
-  const speed = (at) => cruise(at) + 5200 * easeIn((at - warp) / (leap - warp))
+  const leap = warp + 3
+  const speed = (at) => slung(at) + 5200 * easeIn((at - warp) / (leap - warp))
   const table = [0]
   for (let i = 1; T.fly + i * STEP <= leap + 0.5; i++) table.push(table[i - 1] + speed(T.fly + i * STEP) * STEP)
   return {
@@ -611,10 +648,15 @@ const FLIGHT = (() => {
       const u = Math.min(0.9995, mix(table[low], table[low + 1], Math.min(1, i - low)) / long)
       const at = curve.getPointAt(u)
       const way = curve.getTangentAt(u)
-      // she leans her belly to the star as she goes round it
-      const lean = 0.6 * span(time, sling - 0.8, sling + 0.6) * (1 - span(time, warp - 0.9, warp + 0.2))
+      // she banks into her long turn for the sun, heavily; and leans her belly to the star as she goes round it
+      const reach = 90 / long
+      const turning = curve.getTangentAt(Math.max(0, u - reach)).cross(curve.getTangentAt(Math.min(1, u + reach))).z
+      const bank = Math.max(-0.45, Math.min(0.45, turning * 1.1)) * span(time, T.fly + 0.5, T.fly + 3) * (1 - span(time, sling - 2.5, sling - 0.8))
+      const lean = 0.6 * span(time, sling - 0.8, sling + 0.9) * (1 - span(time, warp - 0.9, warp + 0.4))
       const round = at.clone().setZ(0).normalize()
-      return { at, way, up: Z.clone().multiplyScalar(Math.cos(lean)).addScaledVector(round, Math.sin(lean)) }
+      const inside = v().crossVectors(Z, way).normalize()
+      const up = Z.clone().multiplyScalar(Math.cos(bank)).addScaledVector(inside, Math.sin(bank))
+      return { at, way, up: up.multiplyScalar(Math.cos(lean)).addScaledVector(round, Math.sin(lean)).normalize() }
     }
   }
 })()
@@ -790,7 +832,7 @@ function wing(aside = 0) {
   hero.rig.updateMatrixWorld(true)
   const m = hero.rig.matrixWorld
   // (the rig's +x is the ship's left: the camera is on the right wing, looking across her at what she turns round)
-  return { at: v(-5.8, 3.4, -2.0).applyMatrix4(m), look: v(-4 + 50 * aside, -60 + 30 * aside, 1 - 9 * aside).applyMatrix4(m), up: v(0, 0, 1).transformDirection(m) }
+  return { at: v(-6.6, 4.6, -2.3).applyMatrix4(m), look: v(-4 + 50 * aside, -60 + 30 * aside, 1 - 9 * aside).applyMatrix4(m), up: v(0, 0, 1).transformDirection(m) }
 }
 
 // Each stretch of the take has its own idea of where the camera is; between stretches the camera
@@ -833,35 +875,39 @@ const VIEWS = [
     const under = UP.clone().multiplyScalar(-2.6).addScaledVector(EAST, 1.1).addScaledVector(Z, 0.8)
     return {
       at: behind.add(beside.lerp(under, chase)),
-      look: craft.clone().lerp(STATION, span(since, 4.2, 7)),
+      look: craft.clone().lerp(STATION, span(since, 2.2, 5.5)),
       up: UP.clone().lerp(Z, span(since, 2, 6.5)).normalize(),
       fov: mix(24, 44, spring(since, 7, 6)) - 10 * span(since, 1.5, 5),
       hands: 1.3
     }
   },
-  // at the station: slowly round it from the side the craft came up on, to look across it at the pad
-  // the Orbiter 8 is coming in to (in on her, a long way off, and out again as she grows); and when
-  // the clamp's arms are out for her, over the station toward her, low and close
+  // at the station: seen from a way off first, then slowly in and round it (its lit side) to where the
+  // Orbiter 8 can be seen coming, beyond it, with only a small turn of the head: in on her, a long way
+  // off, and out again as she grows. When the clamp's arms are out for her, down and under the
+  // station toward her, slowly: she is loading.
   (t) => {
     const { aft, gap } = heroDocking(Math.max(t, T.inbound))
     const her = STATION.clone().addScaledVector(OUT, DOCKED + gap).addScaledVector(ALONG, aft)
-    const x = clamp01((t - (T.arrive - 1)) / (T.meet - T.arrive + 1))
-    const turn = rad(-97) * (1 - (1 - x) ** 2.2)
-    const far = mix(28, 20, smooth(x))
-    const across = STATION.clone().addScaledVector(EARTHWARD, Math.cos(turn) * far).addScaledVector(OUT, Math.sin(turn) * far).add(v(0, 0, mix(9, 5.2, x)))
-    const over = STATION.clone().addScaledVector(OUT, DOCK_3D.face - 3).addScaledVector(ALONG, -10).add(v(0, 0, 6.5))
-    const flow = smooth((t - T.reach) / (T.undock - 2.4 - T.reach))
+    const x = clamp01((t - (T.arrive - 5.5)) / (T.meet - T.arrive + 5.5))
+    const turn = rad(-140) * smooth(x * 1.05)
+    const far = mix(80, 21, 1 - (1 - x) ** 2.4)
+    const across = STATION.clone().addScaledVector(EARTHWARD, Math.cos(turn) * far).addScaledVector(OUT, Math.sin(turn) * far).add(v(0, 0, mix(10, 5.2, x)))
+    const flow = smooth((t - T.reach) / (T.undock - 2.6 - T.reach))
+    const below = STATION.clone().addScaledVector(OUT, -17).addScaledVector(ALONG, -11).add(v(0, 0, -10))
+    const beside = STATION.clone().addScaledVector(OUT, DOCK_3D.face - 2).addScaledVector(ALONG, -9).add(v(0, 0, -7))
+    const at = across.multiplyScalar((1 - flow) ** 2).addScaledVector(below, 2 * flow * (1 - flow)).addScaledVector(beside, flow * flow)
     const pushed = spring(t - T.zoom, 9, 8) * (1 - span(t, T.meet - 3.2, T.meet - 0.4))
     return {
-      at: across.lerp(over, flow),
-      look: STATION.clone().add(v(0, 0, 1.5)).lerp(her, span(t, T.inbound + 1, T.inbound + 2.4)),
+      at,
+      look: STATION.clone().add(v(0, 0, 1.5)).lerp(her, span(t, T.inbound + 0.3, T.inbound + 3.6)),
       up: Z.clone(),
       fov: mix(mix(40, 5.5, pushed), 38, flow),
-      hands: 0.5 + 0.5 * pushed
+      hands: 0.45 + 0.5 * pushed
     }
   },
   // under her wing: looking in at the sun as she rounds it, and ahead the rest of the time
-  (t) => ({ ...wing(span(t, T.sling - 1.3, T.sling + 0.2) * (1 - span(t, T.warp - 1.4, T.warp - 0.3))), fov: 56, hands: 0.5 }),
+  // (and toward it, across her belly, through the long turn that takes her there)
+  (t) => ({ ...wing(Math.max(0.6 * span(t, T.undock, T.fly + 1) * (1 - span(t, T.sling - 4.5, T.sling - 2)), span(t, T.sling - 1.3, T.sling + 0.2) * (1 - span(t, T.warp - 1.4, T.warp - 0.3)))), fov: 56, hands: 0.4 }),
   // above, as the game sees it; then out, and out, to every star anyone has reached
   (t, flight) => {
     const s = t - T.lift
@@ -870,7 +916,7 @@ const VIEWS = [
   }
 ]
 // When the camera goes from each view to the next.
-const JOINS = [[T.window - 0.3, T.window + 1.4], [T.site - 1, T.site + 0.7], [T.arrive - 3.2, T.arrive + 0.8], [T.undock - 2.4, T.undock + 0.3], [T.lift, T.lift + 1.7]]
+const JOINS = [[T.window - 0.3, T.window + 1.4], [T.site - 1, T.site + 0.7], [T.arrive - 5.5, T.arrive - 1], [T.undock - 3, T.undock + 0.4], [T.lift, T.lift + 1.7]]
 /** How high the camera is over the map, `s` seconds after it lets go: every second several times further, quickest at first. */
 const rise = (s) => 55 * Math.exp((1 - (1 - clamp01((s - 0.9) / 7.0)) ** 1.7) * Math.log(GALAXY_WIDE / 55))
 
@@ -898,9 +944,6 @@ const CUES = [
   { at: 0.2, kind: 'rumble', seconds: 6, gain: 0.18, peak: 0.6, tone: 41 },
   { at: T.window, kind: 'whoosh', seconds: 7, from: 1400, to: 180, gain: 0.3, seed: 4 },
   { at: T.launch, kind: 'rumble', seconds: 5, gain: 0.6, peak: 0.06, seed: 7, tone: 60 },
-  { at: T.reach - 0.8, kind: 'servo', seconds: 3, gain: 0.1 },
-  { at: T.clamp + 1.08, kind: 'clunk', gain: 0.9 },
-  { at: T.undock + 0.05, kind: 'clunk', gain: 0.6, tone: 120 },
   { at: T.fly - 0.6, kind: 'rumble', seconds: 4, gain: 0.5, peak: 0.3, seed: 35 },
   { at: T.warp, kind: 'rumble', seconds: T.leap - T.warp, gain: 0.55, peak: 0.9, seed: 41 },
   { at: T.leap, kind: 'boom', gain: 1 },
@@ -955,7 +998,7 @@ function draw(time) {
 
   // the camera: placed, aimed, then moved by its operator's hands
   const view = viewAt(t, flight)
-  const warp = t < T.leap ? smooth((t - T.warp + 0.8) / 2.2) : 1 - smooth((t - T.leap) / 1.15)
+  const warp = t < T.leap ? smooth((t - T.warp + 0.3) / 2.8) : 1 - smooth((t - T.leap) / 1.15)
   const speed = t > T.fly && t < T.leap ? smooth((t - T.fly - 0.5) / 3) : 0
   const s = t - T.lift // (since the camera let go of the wing)
   const fov = t > T.fly + 1.5 && t < T.lift + 1.7 ? mix(view.fov + 8 * speed * (t < T.lift ? 1 : 0), 112, warp) : view.fov
@@ -986,8 +1029,15 @@ function draw(time) {
   streaks.material.uniforms.length_.value = 6 + 520 * warp * warp
   streaks.material.uniforms.gone.value = 260 * (t - T.warp + 2)
   streaks.lines.visible = streaks.material.uniforms.amount.value > 0.001
+  // (round the sun the stars smear sideways with her turning, more as she gains speed; as she breaks
+  // away that gives way to the jump's own streaks, straight ahead and slower)
+  const spun = t > T.fly && t < T.leap ? span(t, T.sling + 0.6, T.sling + 3.6) * (1 - span(t, T.warp - 0.4, T.warp + 1.6)) : 0
+  spin.lines.visible = spun > 0.001
+  spin.lines.position.copy(camera.position)
+  spin.material.uniforms.amount.value = 0.8 * spun
+  spin.material.uniforms.sweep.value = 0.01 + 0.34 * spun * spun
   sky.points.position.copy(camera.position)
-  sky.material.uniforms.dim.value = (1 - 0.6 * warp) * (1 - 0.75 * smooth((s - 1.6) / 4.2))
+  sky.material.uniforms.dim.value = (1 - 0.6 * warp) * (1 - 0.8 * spun) * (1 - 0.75 * smooth((s - 1.6) / 4.2))
   const shown = span(s, 3.2, 4.6)
   galaxy.points.visible = shown > 0.001
   galaxy.material.uniforms.shown.value = shown
