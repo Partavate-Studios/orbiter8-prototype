@@ -211,7 +211,7 @@ const sky = (() => {
   geometry.setAttribute('color', new THREE.BufferAttribute(color, 3))
   geometry.setAttribute('size', new THREE.BufferAttribute(size, 1))
   const material = new THREE.ShaderMaterial({
-    depthTest: false,
+    depthTest: true, // (they sit at the far end of what the camera sees: anything at all is in front of them)
     depthWrite: false,
     transparent: true,
     blending: THREE.AdditiveBlending,
