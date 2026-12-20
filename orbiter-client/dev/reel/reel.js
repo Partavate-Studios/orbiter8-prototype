@@ -154,6 +154,7 @@ const haven = actor('haven', { type: 'station', id: 31, orbiting: 'frost', yard:
 const station = actor('station', { type: 'station', id: 2, orbiting: 'earth', yard: true, armory: true, autofactory: true }, createStation)
 const hero = shipActor('hero', null)
 const veteran = shipActor('veteran', { range: 3, rangeLost: 1, baysLost: 1, loadout: { armor: 3, railguns: 2, missiles: 2, pointDefense: 4 } })
+const trucker = shipActor('trucker', { range: 2, loadout: { armor: 2, pointDefense: 2 } })
 const docked = shipActor('docked', { range: 2, loadout: { armor: 1 } })
 
 // The star itself: a bright ball and its glow.
@@ -559,6 +560,7 @@ const WAY_IN = new THREE.CatmullRomCurve3([polar(7600, 0.36), polar(3200, 0.6), 
 const WAY_LONG = WAY_IN.getLength()
 const along = (seconds) => 0.985 * (1 - Math.exp(-0.72 * Math.max(0, seconds)))
 const PASS = 1.75 // seconds after the leap: overtaking another Orbiter 8
+const MEETING = 2.3 // seconds after the leap: another, coming the other way, goes over the top of her
 const LIFT = 2.6 // seconds after the leap: the camera lets go of the wing
 
 /** The hero on its way in, `seconds` after the leap; and the ship it overtakes. Returns its place and heading. */
@@ -578,6 +580,13 @@ function arrive(seconds) {
     const heading = WAY_IN.getTangentAt(other)
     const beside = v().crossVectors(heading, Z).normalize()
     veteran.put(WAY_IN.getPointAt(other).addScaledVector(beside, 17).add(v(0, 0, 2)), heading, Z, 1)
+  }
+  // and one coming the other way, from the planet back to the star, right over the top of her just
+  // before the camera lets go: it's a busy lane. (Placed the same way: seen coming, then over and gone.)
+  const until = seconds - MEETING
+  const oncoming = far - (200 * until + 1300 * until ** 3) / WAY_LONG
+  if (oncoming > 0 && oncoming < 1 && Math.abs(until) < 0.9) {
+    trucker.put(WAY_IN.getPointAt(oncoming).addScaledVector(up, 6.5), WAY_IN.getTangentAt(oncoming).negate(), Z, 1)
   }
   return { at, way }
 }
@@ -991,7 +1000,8 @@ const CUES = [
   { at: T.warp, kind: 'rumble', seconds: T.leap - T.warp, gain: 0.55, peak: 0.9, seed: 41 },
   { at: T.leap, kind: 'boom', gain: 1 },
   { at: T.leap + PASS - 0.25, kind: 'whoosh', seconds: 0.5, from: 400, to: 3000, gain: 0.8, seed: 45 },
-  { at: T.lift + 1, kind: 'whoosh', seconds: 8.4, from: 900, to: 90, gain: 0.2, seed: 51 }
+  { at: T.leap + MEETING - 0.3, kind: 'whoosh', seconds: 0.5, from: 2600, to: 500, gain: 0.6, seed: 47 },
+  { at: T.lift + 1.4, kind: 'whoosh', seconds: 8.4, from: 900, to: 90, gain: 0.2, seed: 51 }
 ]
 // The music, as the game plays it: the map's while she's about a star, the jump's through the jump
 // (the one sliding into the other), and a new star's music at the new star, to the end.
@@ -1014,7 +1024,7 @@ function draw(time) {
   const t = Math.min(Math.max(time, 0), DURATION - 1e-4)
   current = PARTS.findLast((one) => one.from <= t)
   for (const one of Object.values(actors)) one.body.group.visible = false
-  for (const ship of [hero, veteran, docked]) ship.rig.visible = false
+  for (const ship of [hero, veteran, trucker, docked]) ship.rig.visible = false
   for (const one of extras) one.visible = false
   spots.reset()
 
@@ -1031,7 +1041,7 @@ function draw(time) {
     if (!one.body.group.visible) continue
     one.body.update?.({ ...context, sprite: one.sprite, scale: one.scale })
   }
-  for (const ship of [hero, veteran, docked]) {
+  for (const ship of [hero, veteran, trucker, docked]) {
     if (ship.rig.visible) {
       ship.rig.updateMatrixWorld(true)
       ship.body.update({ sprite: ship.sprite, sprites: {}, objects: {}, stage, now, scale: SHIP })
@@ -1188,6 +1198,7 @@ window.__reel = {
   seconds: DURATION,
   frames: Math.round(DURATION * FPS),
   shots: PARTS,
+  marks: { ...T },
   /** Draws frame n (the models and maps are in by the time `ready` resolves). */
   frame: (n) => show(n / FPS),
   show,
