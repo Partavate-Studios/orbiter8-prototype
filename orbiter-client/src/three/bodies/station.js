@@ -29,6 +29,39 @@ const BUMP = 1.5
 const PAINT = { Hull: 0xdcc6c0, Plating: 0xbcc6e0, Plates: 0xbcc6e0 }
 const rad = (degrees) => (degrees * Math.PI) / 180
 
+// Floodlights on the plating: two pools of light to each of the hexagon's six sides, on the viewer's
+// side. Not lights: with fifteen stations that would be 180 of them. The pools are worked out in the
+// plating's own shader from where a point is on the station, so they cost next to nothing, and a
+// side with no plating (its building not built) simply has nothing to show them.
+const FLOOD = { middle: 5.75, deep: 1.05, wide: 0.8, strength: 0.9, color: 0xffe6bf }
+function floodlit(material) {
+  if (material.userData.floodlit) return
+  material.userData.floodlit = true
+  const color = new THREE.Color(FLOOD.color)
+  const glsl = (n) => n.toFixed(4)
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vStation;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStation = position;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vStation;')
+      .replace(
+        '#include <opaque_fragment>',
+        `{
+          // (a lamp every 30 degrees, 15 either side of each side's middle)
+          float around = mod(atan(vStation.y, vStation.x), 0.5235988) - 0.2617994;
+          float out_ = length(vStation.xy);
+          float across = around * out_ / ${glsl(FLOOD.wide)};
+          float along = (out_ - ${glsl(FLOOD.middle)}) / ${glsl(FLOOD.deep)};
+          float pool = exp(-(across * across + along * along)) * step(0.0, vStation.z);
+          outgoingLight += diffuseColor.rgb * vec3(${glsl(color.r)}, ${glsl(color.g)}, ${glsl(color.b)}) * pool * ${glsl(FLOOD.strength)};
+        }
+        #include <opaque_fragment>`
+      )
+  }
+  material.needsUpdate = true
+}
+
 let model = null
 /** The model with its skin, once for every station (clones share its geometry and materials). */
 function station() {
@@ -40,6 +73,7 @@ function station() {
     const skins = Object.fromEntries(sheets)
     scene.traverse((child) => {
       if (child.isMesh && PAINT[child.material.name]) child.material.color.set(PAINT[child.material.name])
+      if (child.isMesh && child.material.name === 'Plating') floodlit(child.material)
       const skin = child.isMesh && skins[child.material.name]
       if (!skin || child.material.map) return
       child.material.map = skin[0]
