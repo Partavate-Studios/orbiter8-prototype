@@ -28,6 +28,8 @@ export const SLIPPAGE = 0.02
 /** How far back events are kept: recent trades (docking), chat, registrations; and the siege feed. */
 const LOOKBACK_BLOCKS = 20_000
 const FEED_LOOKBACK_BLOCKS = 50_000
+/** How many ships a star system shows at most: the player's own and the most recently active (Koda, 2026-12-20). */
+export const SHIPS_SHOWN = 20
 /** Where an unregistered player's view sits: Sol. */
 const SOL = 0
 /** Planets.sol's name parts. */
@@ -406,7 +408,13 @@ export function createGameClient() {
     await loadAround(cell, true)
     onProgress(10)
     const star = state.cells.get(cell)
-    const [planets, ports, sieges, here, recentTrades, keeper, naming, capacity] = await Promise.all([
+    // The block each pilot was last seen doing something (a trade, an arrival), for choosing whose ships show.
+    const lastSeen = new Map()
+    const seen = (address, block) => {
+      const pilot = String(address).toLowerCase()
+      if ((lastSeen.get(pilot) ?? -1) < block) lastSeen.set(pilot, block)
+    }
+    const [planets, ports, sieges, everyone, recentTrades, keeper, naming, capacity] = await Promise.all([
       star?.state === STATE.STAR ? game.system(cell, goods, planetCount(seed, cell)) : [],
       game.portsAt(cell),
       game.siegesAt(cell),
@@ -414,6 +422,8 @@ export function createGameClient() {
       // A trade docks its pilot only if it came after the pilot's latest arrival (docking.js).
       game.blockNumber().then(async (latest) => {
         const [all, arrivals] = await Promise.all([logs.trades.update(latest), logs.arrivals.update(latest)])
+        for (const event of all) seen(event.sender, event.block)
+        for (const event of arrivals) seen(event.pilot, event.block)
         return tradesSinceArrival(all, arrivals)
       }),
       game.keeperOf(cell),
@@ -424,6 +434,13 @@ export function createGameClient() {
     ])
     state.economy = { ...state.economy, capacity }
     trades = recentTrades
+    // A busy star can hold any number of parked ships (Sol, in time, thousands). The system shows the
+    // player's own and the SHIPS_SHOWN most recently active; the rest are there but not drawn.
+    const here = everyone
+      .map((ship) => ({ ship, mine: ship.address === state.account, at: lastSeen.get(ship.address) ?? -1 }))
+      .sort((a, b) => b.mine - a.mine || b.at - a.at || b.ship.shipId - a.ship.shipId)
+      .slice(0, SHIPS_SHOWN)
+      .map(({ ship }) => ship)
     onProgress(50)
     const names = await Promise.all(planets.map((p) => (p.owner ? game.namesOf(p.id) : null)))
     const mine = planets.filter((p) => p.owner === state.account)
