@@ -89,7 +89,7 @@ import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeAttribute } from '@/libs/dom-writes'
 import { WARP_IN_MS } from '../warp-effects.svg.vue'
 import { YELLOW, YELLOW_LIGHT, PLANET_COLORS, STAR_CLASSES, BELT } from '@/libs/palette'
-import { drawnIn3d } from '@/libs/three-mode'
+import { THREE_MODE, drawnIn3d } from '@/libs/three-mode'
 import { usePlayerStore } from '@/stores/player'
 import Asteroid from './asteroid.svg'
 import MiningSlots from './mining-slots.svg'
@@ -284,9 +284,12 @@ export default {
       }
       return 'none'
     },
-    /** On the low graphics tier, the world is hidden behind open menus. */
+    /**
+     * On the low graphics tier, the world is hidden behind open menus. Not the 3D map (forced at that
+     * tier with ?planets=3d): its bodies stay, and only the star, the one body still SVG, went.
+     */
     hiddenByMenu() {
-      return this.isMenuOn && this.graphicsQuality < 2
+      return this.isMenuOn && this.graphicsQuality < 2 && !THREE_MODE
     }
   },
   watch: {
