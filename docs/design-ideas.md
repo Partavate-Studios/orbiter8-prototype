@@ -351,6 +351,17 @@ The Orbiter 8 silhouette is the brand. Upgrades add on to it rather than replace
 
 The "Orbiter 8" name refers to the ship, which makes per-network branded ships awkward. See Portals.
 
+### Other ships: the license ends at Sol's edge (Koda, 2026-12-20; a note, needs more detail and thought)
+
+How the other ship designs come into the story:
+
+- The Orbiter 8 was built on open science, so anyone can produce one.
+- Reusing its core technology in a *new* ship breaks the licensing agreement. So the corporations can't build competitors.
+- That law applies only in the Sol system. Stations outside Sol can build those ships.
+- So: if you work for a corporation and have a ship-building facility outside Sol, you can build that corporation's own ships.
+
+Nothing here is built or decided beyond this. Open: what the license is and who enforces it, which corporations have which ships, and what "work for a corporation" and "a ship-building facility" mean in play (the Yards outside Sol?).
+
 ## One ship at a time, and docking as a place in line (Koda, 2026-12-06; considering, not decided)
 
 - **Changing which ship you control is a transaction.** So a pilot with many ships can't fly them in
