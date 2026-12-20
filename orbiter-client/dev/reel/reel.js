@@ -574,6 +574,8 @@ function arrive(seconds) {
   return { at, way }
 }
 
+// The reel opens on the logos, on black: they slide off, and the picture comes up. This long before the take begins.
+const INTRO = 4.2
 // When things happen (seconds). The later ones follow from how long the flight to the sun takes.
 const T = {
   push: 2.5, // the camera starts for the window
@@ -589,6 +591,7 @@ const T = {
   undock: 59, // loaded: the clamp lets go, and the camera is under her wing
   fly: 62.5 // she is clear, and flies
 }
+for (const each of Object.keys(T)) T[each] += INTRO
 
 // From the station to the sun, once round it close, and away: one curve, and a table of how far
 // along it she is at each moment (slow off the pad, then a steady burn, then the jump's rush).
@@ -784,7 +787,7 @@ function thinClouds(height) {
 // ---------------------------------------------------------------- where everything is, at a time
 
 // (the station is going round: the sun's edge shows over the world's at about 30 degrees, and all of it by 37)
-const deckTurn = (t) => 23 + 1.5 * t
+const deckTurn = (t) => 23 + 1.5 * (t - INTRO)
 /** The station's deck in the opening: where the camera stands, the way out through the window, and up. */
 function deckAt(t) {
   const turn = deckTurn(t)
@@ -1016,13 +1019,13 @@ function viewAt(t, flight) {
 }
 
 // The parts of the take, for the preview's keys and its label.
-const PARTS = [['Sunrise', 0], ['Down', T.window], ['The town', T.site], ['Launch', T.launch], ['The station', T.arrive], ['Docking', T.meet], ['Away', T.undock], ['The sun', T.sling - 1.5], ['The jump', T.warp], ['Another star', T.leap], ['The galaxy', T.lift + 1.7], ['Logos', T.logos]]
+const PARTS = [['Opening', 0], ['Sunrise', INTRO], ['Down', T.window], ['The town', T.site], ['Launch', T.launch], ['The station', T.arrive], ['Docking', T.meet], ['Away', T.undock], ['The sun', T.sling - 1.5], ['The jump', T.warp], ['Another star', T.leap], ['The galaxy', T.lift + 1.7], ['Logos', T.logos]]
   .map(([name, from], i, all) => ({ name, from, seconds: (all[i + 1]?.[1] ?? DURATION) - from }))
 
 // The sound: where each effect lands (sound.js makes them).
 // (Each has room to itself: none starts on top of another.)
 const CUES = [
-  { at: 0.2, kind: 'rumble', seconds: 6, gain: 0.18, peak: 0.6, tone: 41 },
+  { at: INTRO + 0.2, kind: 'rumble', seconds: 6, gain: 0.18, peak: 0.6, tone: 41 },
   { at: T.window, kind: 'whoosh', seconds: 7, from: 1400, to: 180, gain: 0.3, seed: 4 },
   { at: T.launch, kind: 'rumble', seconds: 5, gain: 0.6, peak: 0.06, seed: 7, tone: 60 },
   { at: T.fly - 0.6, kind: 'rumble', seconds: 4, gain: 0.5, peak: 0.3, seed: 35 },
@@ -1132,10 +1135,15 @@ function draw(time) {
   const pushes = [T.launch - 1.44, T.zoom + 0.06]
   lens.uniforms.blur.value = pushes.reduce((sum, at) => sum + 2.3 * bump(t, at, 0.1), 0) * (HEIGHT / 720)
   lens.uniforms.flash.value = 0.9 * bump(t, T.leap, 0.14)
-  lens.uniforms.black.value = 1 - span(t, 0.1, 1.6)
+  lens.uniforms.black.value = 1 - span(t, INTRO + 0.1, INTRO + 1.8)
   lens.uniforms.off.value = t >= T.logos - 0.3 ? 1 : clamp01((s - 9.1) / 0.55) ** 1.5
   composer.render()
-  logoCard.style.opacity = span(t, T.logos + 0.2, T.logos + 1.0) * (1 - span(t, T.logos + 7.0, T.logos + 7.6))
+  // the logos: at the start, sliding off (the game's up, the studio's down) before the picture comes up; and at the end
+  const leaving = t < INTRO ? easeIn((t - (INTRO - 1.4)) / 0.9) : 0
+  const tall = logoCard.clientHeight
+  logoCard.querySelector('.orbiter').style.transform = `translate(-50%, calc(-50% - ${(leaving * 0.62 * tall).toFixed(1)}px))`
+  logoCard.querySelector('.studio').style.transform = `translate(-50%, ${(leaving * 0.24 * tall).toFixed(1)}px)`
+  logoCard.style.opacity = Math.max(t < INTRO ? span(t, 0.2, 0.9) : 0, span(t, T.logos + 0.2, T.logos + 1.0) * (1 - span(t, T.logos + 7.0, T.logos + 7.6)))
 }
 
 // ---------------------------------------------------------------- the preview
