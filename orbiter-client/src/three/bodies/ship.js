@@ -181,11 +181,11 @@ export function createShip(object) {
     // Its own lamp: from above its tail, onto the lettering along its back (three/spots.js).
     if (frame.stage.shine) {
       const size = frame.scale * (frame.pixels ?? 1) // scene units to one of the ship art's
-      const middle = rolled.position.y
-      group.updateWorldMatrix(true, false)
+      // (fixed to the hull: it turns with the ship when it rolls, so a ship belly-in lights its far side)
+      rolled.updateWorldMatrix(true, false)
       frame.stage.shine({
-        from: group.localToWorld(lampFrom.set(0, middle + SHIP_LENGTH * LAMP.back, SHIP_LENGTH * LAMP.up)),
-        at: group.localToWorld(lampAt.set(0, middle - SHIP_LENGTH * LAMP.ahead, 0)),
+        from: rolled.localToWorld(lampFrom.set(0, SHIP_LENGTH * LAMP.back, SHIP_LENGTH * LAMP.up)),
+        at: rolled.localToWorld(lampAt.set(0, -SHIP_LENGTH * LAMP.ahead, 0)),
         reach: SHIP_LENGTH * LAMP.reach * size,
         strength: LAMP.strength,
         color: LAMP.color,
