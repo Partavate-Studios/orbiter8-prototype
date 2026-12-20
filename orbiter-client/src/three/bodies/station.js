@@ -79,6 +79,9 @@ function station() {
     scene.traverse((child) => {
       if (child.isMesh && PAINT[child.material.name]) child.material.color.set(PAINT[child.material.name])
       if (child.isMesh && child.material.name === 'Plating') floodlit(child.material)
+      // (where the frame lies in the same plane as the plating, the plating shows: drawn at the same
+      // depth, the two flickered through each other in stripes)
+      if (child.isMesh && child.material.name === 'Hull') Object.assign(child.material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })
       const skin = child.isMesh && skins[child.material.name]
       if (!skin || child.material.map) return
       child.material.map = skin[0]
