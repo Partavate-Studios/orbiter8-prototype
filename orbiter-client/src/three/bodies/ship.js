@@ -77,7 +77,9 @@ const plumeMaterial = new THREE.ShaderMaterial({
     'uniform float level; uniform float time; varying vec3 n; varying float along;' +
     'void main() {' +
     '  float facing = abs(normalize(n).z);' + // (seen from straight above: the view is along z)
-    '  float fade = pow(1.0 - along, 1.3) * smoothstep(0.0, 0.02, along);' +
+    // (never below nothing: at the far rim `along` can come out a hair past 1 between a pixel's samples,
+    // and the power of a negative number is not a number, which showed as bright arcs at the beam's end)
+    '  float fade = pow(max(0.0, 1.0 - along), 1.3) * smoothstep(0.0, 0.02, along);' +
     '  float flicker = 0.9 + 0.1 * sin(time * 19.0 - along * 11.0) * sin(time * 6.3 + along * 3.0);' +
     '  float core = pow(facing, 3.0) * fade;' +
     '  vec3 color = mix(mix(vec3(0.29, 0.18, 0.66), vec3(0.72, 0.61, 1.0), fade), vec3(0.95, 0.92, 1.0), core);' +
