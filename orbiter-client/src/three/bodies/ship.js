@@ -33,7 +33,9 @@ const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // the boom
 // Spotlights (Koda, 2026-12-20: like a model starship lighting its own hull). The ship's own, in
 // shares of its length; the station's on a ship coming in to dock, in the station art's units.
 const LAMP = { back: 0.34, up: 0.5, ahead: 0.14, reach: 1.6, angle: 0.36, strength: 2.2, color: 0xf2ecff }
-const PAD_LAMP = { from: 16, full: 6, up: 5, reach: 14, angle: 0.3, strength: 5, color: 0xb48cff }
+// The station's are two, from either side of the pad, each on the far half of the ship so their beams
+// cross (Koda, 2026-12-20), and the clamp's arms between them throw shadows on the hull.
+const PAD_LAMP = { from: 16, full: 6, up: 5, aside: 4.5, across: 1.6, reach: 14, angle: 0.3, strength: 3.2, color: 0xb48cff }
 /** Lamps are few (three/spots.js): my own ship and the one I've selected come first when they run short. */
 const lampFirst = ({ sprite, selected }) => !!sprite.object?.isMine || (selected != null && selected === sprite.key)
 const lampFrom = new THREE.Vector3()
@@ -131,6 +133,8 @@ export function createShip(object) {
   function fit() {
     if (!fittings) return
     fittings.set(fitted)
+    // (the hull and what's fitted to it take the station's lamps' shadows, and throw their own)
+    fittings.group.traverse((child) => { if (child.isMesh && !child.material.transparent) child.castShadow = child.receiveShadow = true })
     // longer pods end further back, and their engines with them
     for (const engine of engines) {
       const y = engine.y - (engine.pod ? fittings.podsLonger : 0)
@@ -255,15 +259,25 @@ export function createShip(object) {
       const z = (group.position.z || 0) + PAD_LAMP.up * stationScale
       const face = DOCK_3D.face * stationScale
       stage.world.updateWorldMatrix(true, false)
-      stage.shine({
-        from: stage.world.localToWorld(lampFrom.set(station.position.x + Math.cos(direction) * face, -(station.position.y + Math.sin(direction) * face), z)),
-        at: stage.world.localToWorld(lampAt.set(sprite.position.x, -sprite.position.y, group.position.z || 0)),
-        reach: (away + PAD_LAMP.reach) * stationScale * framePixels,
-        strength: PAD_LAMP.strength * lit,
-        color: PAD_LAMP.color,
-        angle: PAD_LAMP.angle,
-        first: lampFirst({ sprite, selected })
-      })
+      // (along the pad's face, on the map)
+      const alongX = -Math.sin(direction) * stationScale
+      const alongY = Math.cos(direction) * stationScale
+      for (const side of [1, -1]) {
+        const fromX = station.position.x + Math.cos(direction) * face + alongX * PAD_LAMP.aside * side
+        const fromY = station.position.y + Math.sin(direction) * face + alongY * PAD_LAMP.aside * side
+        const atX = sprite.position.x - alongX * PAD_LAMP.across * side
+        const atY = sprite.position.y - alongY * PAD_LAMP.across * side
+        stage.shine({
+          from: stage.world.localToWorld(lampFrom.set(fromX, -fromY, z)),
+          at: stage.world.localToWorld(lampAt.set(atX, -atY, group.position.z || 0)),
+          reach: (away + PAD_LAMP.reach) * stationScale * framePixels,
+          strength: PAD_LAMP.strength * lit,
+          color: PAD_LAMP.color,
+          angle: PAD_LAMP.angle,
+          first: lampFirst({ sprite, selected }),
+          shadow: true
+        })
+      }
     }
 
     // The clamp: its boom slides out, fingers wide, as the ship closes in; shut and lit when it's there.

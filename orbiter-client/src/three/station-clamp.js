@@ -66,6 +66,8 @@ export function createClamp(face) {
     return { pivot, bar, tip, side }
   })
   group.add(sleeve, thick, thin, head)
+  // (in the station's docking lamps, its arms throw shadows on the ship: three/spots.js)
+  group.traverse((child) => { if (child.isMesh) child.castShadow = true })
 
   const now = { ...rest } // as it's drawn
   let target = rest

@@ -26,6 +26,8 @@ import { createRings } from './rings.js'
 export const LIFT = 15
 export const STRENGTH = 3
 export const NIGHT = { color: 0x3c285a, strength: 0.15 } // the purple that fills the side away from the star
+// Lamps (three/spots.js): plain ones, and ones that cast shadows (two to a docked ship, three ships to a station).
+const LAMPS = [3, 6]
 const BLACK_HOLE_LIGHT = '#8d7fc0' // a black hole gives no light of its own: its disc's dim glow
 const DEPTH = 200000 // pixels in front of and behind the map that are drawn
 // As the SVG sprites do (components/star-map/sprites/sprite-transform.svg.vue): moons, stations and
@@ -50,7 +52,11 @@ export function createStage(canvas) {
   world.add(starLight)
   scene.add(world, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength))
 
-  const spots = createSpots(scene)
+  // (`?lamps=6,6` in the address: how many plain lamps and how many that cast shadows, to measure what they cost)
+  const [plain, casting] = (new URLSearchParams(location.search).get('lamps') ?? LAMPS.join(',')).split(',').map(Number)
+  const spots = createSpots(scene, plain, casting || 0)
+  renderer.shadowMap.enabled = casting > 0
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap
   const rings = createRings(world)
 
   /** @type {Map<string, { type: string, object: object, body: object }>} */
