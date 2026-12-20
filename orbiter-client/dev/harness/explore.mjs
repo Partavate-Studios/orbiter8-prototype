@@ -11,7 +11,8 @@ const providerSrc = fs.readFileSync(new URL('./provider.js', import.meta.url), '
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
   headless: true,
-  args: ['--window-size=1440,900', '--autoplay-policy=no-user-gesture-required', '--mute-audio']
+  // WEBGL=1: headless Chrome draws WebGL in software (the 3D trial, ?planets=3d, needs it)
+  args: ['--window-size=1440,900', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.WEBGL === '1' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] : [])]
 })
 const page = await browser.newPage()
 // TOUCH=1: a touch screen with no hover (phones), so `(hover: none)` holds and taps are touches.

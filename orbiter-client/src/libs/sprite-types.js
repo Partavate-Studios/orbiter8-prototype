@@ -1,5 +1,6 @@
 // Per-type settings for the objects in a star system.
-import { planetOrbitRadius } from '@orbiter8/sdk/game/orbits'
+import { planetOrbitRadius, shipOrbitRadius } from '@orbiter8/sdk/game/orbits'
+import { THREE_MODE, STATION_SHIP_LENGTHS, ASTEROID_GROWTH } from '@/libs/three-mode'
 
 /**
  * @typedef {object} SpriteType
@@ -37,6 +38,9 @@ const SYSTEM_RATIO = planetOrbitRadius(8) / (500 + 480 * 8)
 // The artwork's size at scale 1 (sprites/*.svg.vue): a disc's radius, or a ship's length.
 export const ART = { star: 130, planet: 10, moon: 2, station: 7.25, ship: 11.5, asteroid: 10, section: 10 }
 
+/** The ship's length in its art's units (its drawing is 3547 long, at 0.0025: sprites/ship.svg.vue). */
+export const SHIP_LENGTH = 3547 * 0.0025
+
 /**
  * How much a sprite is scaled up from its artwork (world units per sprite unit).
  * @param {import('@orbiter8/sdk/system').GameObject} object
@@ -62,13 +66,21 @@ export function spriteScaleOf(object, objects) {
     case 'asteroid':
       // smaller than any planet (Ceres, size 8, under Mercury): a radius of 2 to 5.5 in Enterprise
       // Circuit's units, by size (1-8)
-      return (SYSTEM_RATIO * (1.5 + size * 0.5)) / ART.asteroid
+      // (bigger in the 3D trial: libs/three-mode.js)
+      return ((THREE_MODE ? ASTEROID_GROWTH : 1) * SYSTEM_RATIO * (1.5 + size * 0.5)) / ART.asteroid
     case 'section':
       return (SYSTEM_RATIO * 11) / ART.section
     case 'shell':
     case 'station': {
       // built at its asteroid's middle, its core about a third of the rock across (libs/station-art.js)
-      if (parent?.type === 'asteroid') return spriteScaleOf(parent, objects) * 0.367
+      // (in the 3D trial the rock is bigger; the station on it stays the size it was)
+      if (parent?.type === 'asteroid') return (spriteScaleOf(parent, objects) * 0.367) / (THREE_MODE ? ASTEROID_GROWTH : 1)
+      // In the 3D trial every station is one size, set against the ship (libs/three-mode.js): a ship
+      // at this planet is SHIP_LENGTH long in the ship art's units.
+      if (THREE_MODE) {
+        const shipScale = ((9.2 / (12 + 1.5 * (planetSize ?? 0))) * shipOrbitRadius(planetSize ?? 0)) / ART.ship
+        return (STATION_SHIP_LENGTHS * SHIP_LENGTH * shipScale) / (2 * ART.station)
+      }
       const radius = 290 * (size / 1000 + 0.02)
       return ((radius / (40 + 1.5 * (planetSize ?? 0))) * orbit) / ART.station
     }

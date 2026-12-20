@@ -13,6 +13,8 @@ the upgrade fixed. Use them to check that a change looks the same and isn't slow
 
 `CPU_THROTTLE=4` slows the page's CPU four times (Chrome's throttling) for `explore.mjs`, which shows costs a fast machine hides.
 
+`WEBGL=1` lets headless Chrome draw WebGL (in software), for the 3D trial (`?planets=3d`).
+
 `VW=390 VH=844` is a phone; add `TOUCH=1` for a touch screen without hover (the galaxy map's hint changes, taps are touches).
 
 Every script takes the game URL. With the dev server, use `?account=N` and `INJECT=0` (the app's own

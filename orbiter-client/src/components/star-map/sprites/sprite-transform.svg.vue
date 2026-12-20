@@ -9,16 +9,18 @@
       <g ref="turned">
         <!-- Only a few pixels across: a plain dot looks the same and costs far less to draw. -->
         <circle v-if="isTiny" cx="0" cy="0" :r="dotRadius" :fill="dotColor" />
+        <!-- (in the 3D trial, libs/three-mode.js, the bodies themselves are drawn by the 3D layer:
+             only the click target, the ring and the name are here) -->
         <template v-else>
-          <planet v-if="type === 'planet'" :sprite="sprite" />
-          <moon v-if="type === 'moon'" />
-          <station v-if="type === 'station'" :station="sprite.object" />
-          <station v-if="type === 'shell'" />
-          <asteroid v-if="type === 'asteroid'" :composition="sprite.object.composition" :section="sprite.object.section" :asteroid="sprite.object" />
+          <planet v-if="type === 'planet' && !in3d" :sprite="sprite" />
+          <moon v-if="type === 'moon' && !in3d" />
+          <station v-if="type === 'station' && !in3d" :station="sprite.object" />
+          <station v-if="type === 'shell' && !in3d" />
+          <asteroid v-if="type === 'asteroid' && !in3d" :composition="sprite.object.composition" :section="sprite.object.section" :asteroid="sprite.object" />
           <mining-slots v-if="type === 'section'" :slots="sprite.object.slots ?? []" :me="playerAccount()" />
           <!-- Docked: a tube from the ship's side to the station's pad, shown once it's there. -->
           <g
-            v-if="type === 'ship' && sprite.dock"
+            v-if="type === 'ship' && sprite.dock && !in3d"
             ref="tube"
             opacity="0"
             stroke="#e6dcf5"
@@ -28,7 +30,7 @@
             <line :x1="sprite.dock.tube.from" y1="-1.6" :x2="sprite.dock.tube.to" y2="-1.6" />
             <line :x1="sprite.dock.tube.from" y1="1.6" :x2="sprite.dock.tube.to" y2="1.6" />
           </g>
-          <g transform="rotate(180)"><ship v-if="type === 'ship'" :should-show-engines="!sprite.object.dock" :fitted="sprite.object.fitted" /></g>
+          <g transform="rotate(180)"><ship v-if="type === 'ship' && !in3d" :should-show-engines="!sprite.object.dock" :fitted="sprite.object.fitted" /></g>
           <star v-if="type === 'star'" :black-hole="Boolean(sprite.object.blackHole)" :spectral="sprite.object.spectral" />
         </template>
         <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseleave="pointerOn(false)" @click.prevent="spriteAction()">
@@ -87,6 +89,7 @@ import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeAttribute } from '@/libs/dom-writes'
 import { WARP_IN_MS } from '../warp-effects.svg.vue'
 import { YELLOW, YELLOW_LIGHT, PLANET_COLORS, STAR_CLASSES, BELT } from '@/libs/palette'
+import { drawnIn3d } from '@/libs/three-mode'
 import { usePlayerStore } from '@/stores/player'
 import Asteroid from './asteroid.svg'
 import MiningSlots from './mining-slots.svg'
@@ -177,6 +180,10 @@ export default {
       'cameraFlying'
     ]),
     ...mapState(useConfigStore, ['graphicsQuality']),
+    /** Drawn by the 3D layer instead of its SVG art (libs/three-mode.js). */
+    in3d() {
+      return drawnIn3d(this.type)
+    },
     /** The sprite's group scale (world units per sprite unit): its true size, or bigger when zoomed out (MIN_RADIUS_PX). */
     spriteScale() {
       return this.trueScale * this.zoomedOutBoost

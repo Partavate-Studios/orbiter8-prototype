@@ -47,6 +47,7 @@
         :origin-y="screenSize.height / 2 + worldMargin + worldUnit * worldOffsetY"
       />
     </div>
+    <three-layer v-if="threeMode" class="system-part" :class="{ away: neighborView || jumpFromMap }" />
 
     </div>
 
@@ -90,6 +91,8 @@ import GuidesCanvas from './guides-canvas.vue'
 import BeltCanvas from './belt-canvas.vue'
 import SolarSystem from './_solarsystem.svg'
 import PlanetLayers from './planet-layers.vue'
+import ThreeLayer from './three-layer.vue'
+import { THREE_MODE } from '@/libs/three-mode'
 import ConnectionStatus from './hud/connection-status.svg'
 import LoadingBar from './hud/loading-bar.svg'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
@@ -113,6 +116,7 @@ export default {
     BeltCanvas,
     SolarSystem,
     PlanetLayers,
+    ThreeLayer,
     ConnectionStatus,
     LoadingBar
   },
@@ -121,6 +125,7 @@ export default {
       //these should be in UI store
       mouseHold: false,
       worldMargin: WORLD_MARGIN,
+      threeMode: THREE_MODE,
       worldOffsetY: WORLD_OFFSET_Y
     }
   },

@@ -1,0 +1,167 @@
+// The 3D layer's stage (the 3D trial: libs/three-mode.js): one WebGL canvas over the map, drawn every
+// frame for the live camera, seen from straight above as the SVG map is. The game's own sprites
+// (libs/sprite.js) say where everything is; a body (three/bodies/) is made for each sprite the layer
+// draws, and placed, turned and sized from it.
+//
+// Coordinates. The world group is the star system in the game's world units, with y up (the SVG map's
+// y runs down): a sprite at (x, y) is at (x, -y, 0), and its SVG rotation r (degrees, clockwise) is a
+// turn of -r about z. +z is toward the viewer. Each body's group is scaled like its sprite
+// (spriteScaleOf), so a body is built in its SVG art's units: a planet 10 in radius, a moon 2, a
+// station 7.25, an asteroid 10, a ship SHIP_LENGTH long (libs/sprite-types.js ART).
+//
+// Light. The star is at the world's origin and lights everything from there, in its own colour. Seen
+// from above, light along the orbital plane leaves every surface that faces the viewer dark, so the
+// light is lifted LIFT degrees toward the viewer (Koda, 2026-12-20): a light at the star for the part
+// along the plane, and one straight down the view for the lifted part. Together they shade a surface
+// as one light LIFT degrees above the plane, from the star's direction, would.
+import * as THREE from 'three'
+import { shipOrbitRadius } from '@orbiter8/sdk/game/orbits'
+import { ART, spriteScaleOf } from '@/libs/sprite-types'
+import { STAR_CLASSES } from '@/libs/palette'
+import { THREE_TYPES } from '@/libs/three-mode'
+import { factories } from './bodies/index.js'
+
+const LIFT = 25
+const STRENGTH = 3
+const NIGHT = { color: 0x3c285a, strength: 0.8 } // the purple that fills the side away from the star
+const BLACK_HOLE_LIGHT = '#8d7fc0' // a black hole gives no light of its own: its disc's dim glow
+const DEPTH = 200000 // pixels in front of and behind the map that are drawn
+// As the SVG sprites do (components/star-map/sprites/sprite-transform.svg.vue): moons, stations and
+// ships under TINY_DIAMETER pixels are a dot there, so not drawn here; planets never get smaller than
+// MIN_PLANET_RADIUS_PX; what orbits a planet is hidden while it would sit inside the planet as drawn.
+const TINY_DIAMETER = 6
+const MIN_PLANET_RADIUS_PX = 4
+const FOLD_MARGIN_PX = 3
+const SELECTOR = { moon: 6, station: 12, shell: 12, ship: 10, asteroid: 10 }
+
+const rad = (degrees) => (degrees * Math.PI) / 180
+
+export function createStage(canvas) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+  renderer.setClearColor(0x000000, 0)
+  const scene = new THREE.Scene()
+  const camera = new THREE.OrthographicCamera(0, 1, 0, -1, -DEPTH, DEPTH)
+  const world = new THREE.Group()
+  const starLight = new THREE.PointLight(0xffffff, STRENGTH * Math.cos(rad(LIFT)), 0, 0) // (no falloff: a light at any distance)
+  const lifted = new THREE.DirectionalLight(0xffffff, STRENGTH * Math.sin(rad(LIFT)))
+  lifted.position.set(0, 0, 1)
+  world.add(starLight)
+  scene.add(world, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength))
+
+  /** @type {Map<string, { type: string, object: object, body: object }>} */
+  const bodies = new Map()
+  let size = ''
+
+  /**
+   * Draws one frame.
+   * @param {object} frame
+   * @param {{ x: number, y: number, scale: number }} frame.view  the live camera (ui store viewport)
+   * @param {number} frame.groupPixels  pixels per world-group unit before the camera's zoom
+   * @param {number} frame.drawnPixels  pixels per world unit the SVG world is drawn at (it lags the live camera)
+   * @param {number} frame.width  the screen, in CSS pixels
+   * @param {number} frame.height
+   * @param {number} frame.offsetY  WORLD_OFFSET_Y
+   * @param {Record<string, import('@/libs/sprite').default>} frame.sprites
+   * @param {Record<string, object>} frame.objects  the system (sdk/system.js)
+   * @param {number} frame.gameTime
+   * @param {number} frame.now  performance.now()
+   * @param {string | null} frame.selected
+   */
+  function draw(frame) {
+    const { view, groupPixels, width, height, sprites, objects } = frame
+    const dpr = window.devicePixelRatio || 1
+    if (size !== width + 'x' + height + '@' + dpr) {
+      size = width + 'x' + height + '@' + dpr
+      renderer.setPixelRatio(dpr)
+      renderer.setSize(width, height, false)
+      camera.right = width
+      camera.bottom = -height
+      camera.updateProjectionMatrix()
+    }
+    const pixels = groupPixels / view.scale
+    world.position.set(width / 2 + view.x * pixels, -(height / 2 + frame.offsetY * groupPixels + view.y * pixels), 0)
+    world.scale.setScalar(pixels)
+
+    const star = objects.star
+    const color = star?.spectral ? STAR_CLASSES[star.spectral]?.mid : BLACK_HOLE_LIGHT
+    const dim = star?.spectral ? 1 : 0.35
+    starLight.color.set(color ?? '#ffffff')
+    lifted.color.set(color ?? '#ffffff')
+    starLight.intensity = STRENGTH * Math.cos(rad(LIFT)) * dim
+    lifted.intensity = STRENGTH * Math.sin(rad(LIFT)) * dim
+
+    const context = { ...frame, pixels, stage }
+    for (const [key, sprite] of Object.entries(sprites)) {
+      if (!THREE_TYPES.includes(sprite.type) || !factories[sprite.type]) continue
+      let entry = bodies.get(key)
+      if (entry && entry.type !== sprite.type) { remove(key); entry = null }
+      if (!entry) {
+        entry = { type: sprite.type, object: sprite.object, body: factories[sprite.type](sprite.object, { objects, stage }) }
+        bodies.set(key, entry)
+        world.add(entry.body.group)
+      } else if (entry.object !== sprite.object) {
+        // the system was loaded again: the same body, with whatever changed about it
+        entry.object = sprite.object
+        entry.body.refresh?.(sprite.object, { objects, stage })
+      }
+      const group = entry.body.group
+      const scale = scaleOf(sprite, objects, frame.drawnPixels)
+      group.visible = shown(sprite, scale, frame)
+      if (!group.visible) continue
+      group.position.set(sprite.position.x, -sprite.position.y, 0)
+      group.rotation.set(0, 0, -rad(sprite.telemetry.rotation))
+      group.scale.setScalar(scale)
+      entry.body.update?.({ ...context, sprite, scale })
+    }
+    for (const key of bodies.keys()) if (!sprites[key]) remove(key)
+    renderer.render(scene, camera)
+  }
+
+  function remove(key) {
+    const entry = bodies.get(key)
+    world.remove(entry.body.group)
+    entry.body.dispose?.()
+    bodies.delete(key)
+  }
+
+  const stage = {
+    draw,
+    renderer,
+    /** The body drawn for a sprite, if any (a ship finding the station it docks at). */
+    bodyOf: (key) => bodies.get(key)?.body ?? null,
+    /** What's drawn, for the console and the harness: each body's type, whether it's shown, its place and scale. */
+    report: () => [...bodies].map(([key, { type, body: { group } }]) => ({ key, type, shown: group.visible, x: +group.position.x.toFixed(2), y: +group.position.y.toFixed(2), scale: +group.scale.x.toFixed(4) })),
+    world,
+    dispose() {
+      for (const key of [...bodies.keys()]) remove(key)
+      renderer.dispose()
+    }
+  }
+  return stage
+}
+
+/** World units per art unit, as its SVG sprite is scaled (sprite-transform.svg.vue spriteScale and visitScale). */
+function scaleOf(sprite, objects, drawnPixels) {
+  if (sprite.type === 'ship' && sprite.visit) {
+    // my ship visiting another planet in my own view: the size it has there
+    const planet = objects[sprite.visit]
+    return spriteScaleOf({ ...sprite.object, orbiting: sprite.visit, orbit: { radius: shipOrbitRadius(Number(planet?.size ?? 0)) } }, objects)
+  }
+  const scale = spriteScaleOf(sprite.object, objects)
+  if (sprite.type !== 'planet') return scale
+  return scale * Math.max(1, MIN_PLANET_RADIUS_PX / (ART.planet * scale * drawnPixels))
+}
+
+/** Whether a body is drawn this frame: on screen, big enough to be more than a dot, not folded into its planet. */
+function shown(sprite, scale, { drawnPixels, sprites, objects, selected, isOnScreen }) {
+  const reach = (SELECTOR[sprite.type] ?? ART.planet * 1.4) * scale
+  const isSelected = sprite.key === selected
+  if (sprite.type !== 'planet' && 2 * reach * drawnPixels < TINY_DIAMETER) return false
+  const planet = sprites[sprite.orbiting]
+  const isMyShip = sprite.type === 'ship' && sprite.object.isMine
+  if (planet?.type === 'planet' && !isSelected && !isMyShip && !sprite.transit) {
+    const radius = Math.max(ART.planet * spriteScaleOf(planet.object, objects) * drawnPixels, MIN_PLANET_RADIUS_PX)
+    if (sprite.object.orbit.radius * drawnPixels < radius + FOLD_MARGIN_PX) return false
+  }
+  return isSelected || isOnScreen(sprite.position.x, sprite.position.y, reach * 3 + 10)
+}
