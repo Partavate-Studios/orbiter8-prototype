@@ -859,6 +859,8 @@ const WAY_HOME = (() => {
   curve.arcLengthDivisions = 1000
   return curve
 })()
+// (Her main engines die down and go out well short of the station: she coasts in, and is never under
+// main power near the port.)
 /** The hero coming in, before she is off her pad: her place, heading and back (she banks into her turn up from the world). */
 function heroInbound(t) {
   const u = 1 - (1 - clamp01((t - T.inbound) / (T.meet - T.inbound))) ** 2.2
@@ -866,14 +868,14 @@ function heroInbound(t) {
   const turning = WAY_HOME.getTangentAt(Math.max(0, u - 0.04)).cross(WAY_HOME.getTangentAt(Math.min(1, u + 0.04))).z
   const bank = Math.max(-0.5, Math.min(0.5, turning * 1.2)) * (1 - span(u, 0.9, 1))
   const inside = v().crossVectors(Z, way).normalize()
-  return { at: WAY_HOME.getPointAt(u), way, up: Z.clone().multiplyScalar(Math.cos(bank)).addScaledVector(inside, Math.sin(bank)), burn: u < 0.93 ? 1 : 0.45 }
+  return { at: WAY_HOME.getPointAt(u), way, up: Z.clone().multiplyScalar(Math.cos(bank)).addScaledVector(inside, Math.sin(bank)), burn: u < 0.7 ? mix(1, 0.51, span(u, 0.56, 0.7)) : 0 }
 }
 
 /** The hero at her pad: how far off it, how far short of it, and her engines. */
 function heroDocking(t) {
   if (t < T.undock) {
     const gap = mix(15, 0.75, easeOut(((t - T.meet) / (T.clamp - T.meet)) * 0.98))
-    return { gap: t < T.clamp + 0.2 ? gap : mix(0.75, 0, span(t, T.clamp + 0.2, T.clamp + 1.15)), burn: gap > 4 ? 0.45 : 0 }
+    return { gap: t < T.clamp + 0.2 ? gap : mix(0.75, 0, span(t, T.clamp + 0.2, T.clamp + 1.15)), burn: 0 }
   }
   // loaded: the clamp lets go, she slides out, rolls level and lights her engines
   const u = clamp01((t - T.undock) / (T.fly - T.undock))
