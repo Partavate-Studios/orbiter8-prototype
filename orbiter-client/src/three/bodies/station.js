@@ -25,8 +25,8 @@ const SKINS = {
 const BUMP = 1.5
 // The model and its sheets are the Orbiter 8's own near-white. Koda (2026-12-20): the station a tad
 // greyer than the ship, so the two read apart under the same star.
-// Its plating leans blue; the frame stays the plain grey.
-const PAINT = { Hull: 0xcfcdd8, Plating: 0xbcc6e0, Plates: 0xbcc6e0 }
+// Its plating leans blue and its frame as far toward red, so the two read apart as well.
+const PAINT = { Hull: 0xdcc6c0, Plating: 0xbcc6e0, Plates: 0xbcc6e0 }
 const rad = (degrees) => (degrees * Math.PI) / 180
 
 let model = null
