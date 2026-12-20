@@ -343,13 +343,11 @@ const orbits = (() => {
 })()
 
 // The lens: what a real one does to the picture. Soft when it's hunting for focus, dark at the
-// corners, a little grain; a white flash and a fade to black for the cuts that want them.
+// corners; a white flash and a fade to black for the cuts that want them.
 const lens = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: 0 }, black: { value: 0 }, time: { value: 0 }, texel: { value: new THREE.Vector2(1 / WIDTH, 1 / HEIGHT) } },
+  uniforms: { tDiffuse: { value: null }, blur: { value: 0 }, flash: { value: 0 }, black: { value: 0 }, texel: { value: new THREE.Vector2(1 / WIDTH, 1 / HEIGHT) } },
   vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float blur; uniform float flash; uniform float black; uniform float time; uniform vec2 texel; varying vec2 at;
-    // (a hash that keeps its numbers small: big ones lose their low bits on some cards, and the grain shows a pattern)
-    float grain(vec2 p) { vec3 q = fract(vec3(p.xyx + time * vec3(0.37, 0.61, 0.83)) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float blur; uniform float flash; uniform float black; uniform vec2 texel; varying vec2 at;
     void main() {
       vec3 color = vec3(0.0);
       float total = 0.0;
@@ -361,7 +359,6 @@ const lens = new ShaderPass({
       color /= total;
       vec2 off = at - 0.5;
       color *= 1.0 - 0.55 * dot(off, off) * 1.6;
-      color += (grain(at * vec2(1280.0, 720.0)) - 0.5) * 0.035;
       color = mix(color, vec3(1.0), flash);
       gl_FragColor = vec4(color * (1.0 - black), 1.0);
     }`
@@ -778,7 +775,6 @@ function draw(time) {
   lens.uniforms.blur.value = shot.blur * (HEIGHT / 720)
   lens.uniforms.flash.value = shot.flash
   lens.uniforms.black.value = shot.black
-  lens.uniforms.time.value = Math.round(t * FPS) % 251
   composer.render()
   logoCard.style.opacity = shot.logos
 }
