@@ -1,6 +1,6 @@
 // What the star system costs to draw, in a few views:
 //   node dev/harness/bench.mjs <url> [seconds=6]
-// e.g. "http://localhost:8080/?account=2" against "http://localhost:8080/?account=2&planets=3d" (the
+// e.g. "http://localhost:8080/?account=2&planets=svg" against "http://localhost:8080/?account=2&planets=3d" (the
 // account must have a pilot already: its title button is Continue). Chrome runs headless on the
 // machine's real graphics card (ANGLE over EGL), not in software. Each view is traced, and the work
 // Chrome did is added up by kind (trace-summary.mjs's groups), as milliseconds of work for each second

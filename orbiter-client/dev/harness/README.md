@@ -13,7 +13,7 @@ the upgrade fixed. Use them to check that a change looks the same and isn't slow
 
 `CPU_THROTTLE=4` slows the page's CPU four times (Chrome's throttling) for `explore.mjs`, which shows costs a fast machine hides.
 
-`WEBGL=1` lets headless Chrome draw WebGL (in software), for the 3D trial (`?planets=3d`).
+`WEBGL=1` lets headless Chrome draw WebGL (in software), for the 3D map. The map is 3D at the Normal and Luxurious graphics settings wherever there is WebGL, and SVG at Efficient; `?planets=svg` or `?planets=3d` in the address forces one, whatever the setting.
 
 `VW=390 VH=844` is a phone; add `TOUCH=1` for a touch screen without hover (the galaxy map's hint changes, taps are touches).
 

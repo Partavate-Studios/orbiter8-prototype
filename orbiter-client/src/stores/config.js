@@ -1,6 +1,7 @@
 import { TIMING } from '@/constants'
 import { defineStore } from 'pinia'
 import Cookies from 'js-cookie'
+import { needsReload } from '@/libs/three-mode'
 
 /** The HUD's size choices (Settings), as multiples of its normal size. */
 export const UI_SCALES = [0.75, 1, 1.25, 1.5]
@@ -13,7 +14,7 @@ function savedUiScale() {
 export const useConfigStore = defineStore('Config', {
   state: () => ({
     blockCheckDelay: TIMING.BLOCK_POLL_MS,
-    // 1 = low, 2 = normal, 3 = high. Saved in a cookie.
+    // 1 = low (the SVG map), 2 = normal, 3 = high (both the 3D map). Saved in a cookie.
     graphicsQuality: Number(Cookies.get('graphicsQuality')) || 2,
     // How big the HUD is drawn (one of UI_SCALES). Saved in a cookie.
     uiScale: savedUiScale()
@@ -28,8 +29,11 @@ export const useConfigStore = defineStore('Config', {
       this.setGraphicsQuality(((this.graphicsQuality + 1) % 3) + 1)
     },
     setGraphicsQuality(value) {
+      const before = this.graphicsQuality
       this.graphicsQuality = Math.min(3, Math.max(1, value))
       Cookies.set('graphicsQuality', this.graphicsQuality, { expires: 30 })
+      // The lowest setting is the SVG map and the others the 3D one (libs/three-mode.js), chosen when the page loads.
+      if (needsReload(before, this.graphicsQuality)) globalThis.location?.reload()
     },
     setUiScale(value) {
       if (!UI_SCALES.includes(value)) return

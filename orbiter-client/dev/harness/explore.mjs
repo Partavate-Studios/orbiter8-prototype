@@ -11,7 +11,7 @@ const providerSrc = fs.readFileSync(new URL('./provider.js', import.meta.url), '
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
   headless: true,
-  // WEBGL=1: headless Chrome draws WebGL in software (the 3D trial, ?planets=3d, needs it)
+  // WEBGL=1: headless Chrome draws WebGL in software (the 3D map needs it; ?planets=svg or ?planets=3d forces one)
   args: ['--window-size=1440,900', '--autoplay-policy=no-user-gesture-required', '--mute-audio', ...(process.env.WEBGL === '1' ? ['--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] : [])]
 })
 const page = await browser.newPage()
