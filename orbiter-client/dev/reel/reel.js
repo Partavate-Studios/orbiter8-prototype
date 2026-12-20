@@ -477,7 +477,7 @@ const DOCKED = DOCK_3D.face + DOCK_3D.gap + HULL // a docked ship's middle, from
 const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // as three/bodies/ship.js works the clamp
 const ROLL = { done: 3, from: 14 }
 // (the world is too close to fit in the window: the camera looks `rise` above its middle, at the edge the sun comes up over)
-const DECK = { wide: 9.4, back: 3.5, rise: 76 } // the deck's picture, and how far behind its window the camera starts
+const DECK = { wide: 9.4, back: 3.5, rise: 76, sign: [2.56, 1.45] } // (sign: the market's, from the window's middle: right, up) // the deck's picture, and how far behind its window the camera starts
 
 /** A pad's directions: straight out from the station, and along the pad (the way a docked ship points). */
 function pad(degrees, turn = PAD_TURN) {
@@ -578,7 +578,7 @@ function arrive(seconds) {
 const INTRO = 4.2
 // When things happen (seconds). The later ones follow from how long the flight to the sun takes.
 const T = {
-  push: 2.5, // the camera starts for the window
+  push: 1.2, // the camera starts back from the market's sign, on its way round to the window
   window: 9.5, // and goes through it
   site: 18.5, // over the town
   launch: 25, // the little craft goes up
@@ -591,7 +591,8 @@ const T = {
   undock: 59, // loaded: the clamp lets go, and the camera is under her wing
   fly: 62.5 // she is clear, and flies
 }
-for (const each of Object.keys(T)) T[each] += INTRO
+// (and the take's first two seconds are on the market's sign, before the camera backs away from it)
+for (const each of Object.keys(T)) T[each] += INTRO + (each === 'push' ? 0 : 2)
 
 // From the station to the sun, once round it close, and away: one curve, and a table of how far
 // along it she is at each moment (slow off the pad, then a steady burn, then the jump's rush).
@@ -673,12 +674,15 @@ const deck = (() => {
   const geometry = new THREE.PlaneGeometry(DECK.wide, tall).translate((-(961.5 - 960) / 1920) * DECK.wide, (-(600 - 513.5) / 1200) * tall, 0)
   const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, color: 0x000000 })
   // the floor (the picture below its window's sill) can be dimmed: the room is darker before the sun is up
+  // and the sun's glare (a shaft on the glass, a pool of light on the floor) is a second picture, shown as the sun comes up
   const floorLight = { value: 1 }
+  const glare = { value: 0 }
+  const sunlit = { value: null }
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.floorLight = floorLight
+    Object.assign(shader.uniforms, { floorLight, glare, sunlit })
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float floorLight;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb *= mix(floorLight, 1.0, smoothstep(0.31, 0.34, vMapUv.y));\n#endif')
+      .replace('#include <common>', '#include <common>\nuniform float floorLight; uniform float glare; uniform sampler2D sunlit;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor = mix(diffuseColor, texture2D(sunlit, vMapUv), glare);\ndiffuseColor.rgb *= mix(floorLight, 1.0, smoothstep(0.31, 0.34, vMapUv.y));\n#endif')
   }
   const mesh = new THREE.Mesh(geometry, material)
   mesh.renderOrder = 50
@@ -686,21 +690,51 @@ const deck = (() => {
   scene.add(mesh)
   extras.push(mesh)
   const picture = new Image()
-  picture.onload = () => {
+  const painted = (image) => {
     const sheet = Object.assign(document.createElement('canvas'), { width: 3840, height: 2400 })
-    sheet.getContext('2d').drawImage(picture, 0, 0, 3840, 2400)
-    material.map = new THREE.CanvasTexture(sheet)
-    material.map.colorSpace = THREE.SRGBColorSpace
-    material.map.anisotropy = 8
-    material.color.set(0xffffff)
-    material.needsUpdate = true
+    sheet.getContext('2d').drawImage(image, 0, 0, 3840, 2400)
+    const map = new THREE.CanvasTexture(sheet)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
+    return map
   }
+  picture.onload = () => { sunlit.value = painted(picture) }
   picture.src = deckFile
+  // (the picture without its glare: the same file, less the two shapes that draw it)
+  fetch(deckFile).then((response) => response.text()).then((art) => {
+    const dark = new Image()
+    dark.onload = () => {
+      material.map = painted(dark)
+      material.color.set(0xffffff)
+      material.needsUpdate = true
+    }
+    const plain = art.replace(/<path d="M378,225 [^>]*clip-path="url\(#win\)"\/>/, '').replace(/<ellipse cx="602" cy="842"[^>]*\/>/, '')
+    if (plain.length === art.length) console.error('the deck picture has no glare to take out')
+    dark.src = URL.createObjectURL(new Blob([plain], { type: 'image/svg+xml' }))
+  })
+  // the market's sign again, drawn much finer, over the picture's own: the take opens close on it
+  const SIGN = [1347, 142, 275, 154] // in the picture: left, top, wide, tall
+  const signMaterial = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, opacity: 0 })
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry((SIGN[2] / 1920) * DECK.wide, (SIGN[3] / 1200) * tall), signMaterial)
+  sign.position.set(((SIGN[0] + SIGN[2] / 2 - 961.5) / 1920) * DECK.wide, ((513.5 - SIGN[1] - SIGN[3] / 2) / 1200) * tall, 0)
+  sign.renderOrder = 51
+  sign.frustumCulled = false
+  mesh.add(sign)
+  picture.addEventListener('load', () => {
+    const sheet = Object.assign(document.createElement('canvas'), { width: SIGN[2] * 8, height: SIGN[3] * 8 })
+    sheet.getContext('2d').drawImage(picture, ...SIGN, 0, 0, sheet.width, sheet.height)
+    signMaterial.map = new THREE.CanvasTexture(sheet)
+    signMaterial.map.colorSpace = THREE.SRGBColorSpace
+    signMaterial.map.anisotropy = 8
+    signMaterial.opacity = 1
+    signMaterial.needsUpdate = true
+  })
   const basis = new THREE.Matrix4()
   return {
-    /** Its window's middle, the way out through it, which way is up, and how bright its floor is (1 as drawn). */
-    put(at, forward, up, floor = 1) {
+    /** Its window's middle, the way out through it, which way is up, and how bright its floor is (1 as drawn), and how much of the sun's glare shows. */
+    put(at, forward, up, floor = 1, sun = 1) {
       floorLight.value = floor
+      glare.value = sun
       mesh.quaternion.setFromRotationMatrix(basis.makeBasis(v().crossVectors(forward, up), up, forward.clone().negate()))
       mesh.position.copy(at)
       mesh.visible = true
@@ -787,7 +821,7 @@ function thinClouds(height) {
 // ---------------------------------------------------------------- where everything is, at a time
 
 // (the station is going round: the sun's edge shows over the world's at about 30 degrees, and all of it by 37)
-const deckTurn = (t) => 23 + 1.5 * (t - INTRO)
+const deckTurn = (t) => 24 + 1.15 * (t - INTRO)
 /** The station's deck in the opening: where the camera stands, the way out through the window, and up. */
 function deckAt(t) {
   const turn = deckTurn(t)
@@ -850,7 +884,7 @@ function world(t) {
   if (t < T.window + 0.4) {
     const { stand, forward, up } = deckAt(t)
     // (the floor is half as bright until the sun shows over the world from where the station is, and brightens as it rises)
-    deck.put(stand.clone().addScaledVector(forward, DECK.back), forward, up, mix(0.5, 1, span(deckTurn(t), 30, 37.5)))
+    deck.put(stand.clone().addScaledVector(forward, DECK.back), forward, up, mix(0.5, 1, span(deckTurn(t), 30, 37.5)), span(deckTurn(t), 31.5, 36.5))
     // traffic outside the glass, crossing slowly
     flyers.forEach((craft, i) => {
       const way = i % 2 ? -1 : 1
@@ -920,15 +954,35 @@ function wing(aside = 0) {
   return { at: v(-6.6, 4.6, -2.3).applyMatrix4(m), look: v(-4 + 50 * aside, -60 + 30 * aside, 1 - 9 * aside).applyMatrix4(m), up: v(0, 0, 1).transformDirection(m) }
 }
 
+const RAIL = (() => {
+  const [x, y] = DECK.sign
+  const curve = new THREE.CatmullRomCurve3([v(x, y, 2), v(x * 0.82, y * 0.8, 2.75), v(x * 0.35, y * 0.3, 3.45), v(0, 0, DECK.back), v(0, 0, 2.4), v(0, 0, 0), v(0, 0, -6), v(0, 0, -16)], false, 'centripetal')
+  curve.arcLengthDivisions = 800
+  const lengths = curve.getLengths(800)
+  // (how far along it the standing place and the window are: where it comes nearest each)
+  const near = (to) => { let best = 0; for (let i = 0; i <= 800; i++) if (curve.getPointAt(i / 800).distanceTo(to) < curve.getPointAt(best / 800).distanceTo(to)) best = i; return (best / 800) * lengths[800] }
+  return { curve, long: lengths[800], stand: near(v(0, 0, DECK.back)), window: near(v(0, 0, 0)) }
+})()
+
 // Each stretch of the take has its own idea of where the camera is; between stretches the camera
 // moves from one to the next. A view: where it is, what it looks at, which way is up, its lens
 // (degrees), and how much its operator's hands move.
 const VIEWS = [
-  // on the deck, and out through the glass
+  // on the deck: close on the market's sign, back from it and round to face the window, and out
+  // through the glass, all on one rail (RAIL, in the deck's own measure: right, up, back from the glass)
   (t) => {
     const { stand, forward, up } = deckAt(t)
-    const push = DECK.back * Math.max(0, (t - T.push) / (T.window - T.push)) ** 2
-    return { at: stand.clone().addScaledVector(forward, push), look: stand.clone().addScaledVector(forward, 300), up, fov: 67, hands: 0.22 }
+    const right = v().crossVectors(forward, up)
+    const glass = stand.clone().addScaledVector(forward, DECK.back)
+    const place = (local) => glass.clone().addScaledVector(right, local.x).addScaledVector(up, local.y).addScaledVector(forward, -local.z)
+    // (how far along the rail: from rest, steadily, and still gathering speed through the window)
+    const x = Math.max(0, (t - T.push) / (T.window - T.push))
+    const far = x < 1 ? x * x * (1.6 - 0.6 * x) : 1 + 1.4 * (x - 1) + 0.7 * (x - 1) ** 2
+    const on = RAIL.curve.getPointAt(Math.min(0.999, (far * RAIL.window) / RAIL.long))
+    const turned = smooth((far * RAIL.window) / RAIL.stand)
+    const at = place(on)
+    const aim = v(DECK.sign[0], DECK.sign[1], 0).sub(on).normalize().lerp(v(0, 0, -1), turned).normalize()
+    return { at, look: at.clone().addScaledVector(right, aim.x * 300).addScaledVector(up, aim.y * 300).addScaledVector(forward, -aim.z * 300), up, fov: mix(30, 67, turned), hands: mix(0.1, 0.22, turned) }
   },
   // down round the world to the town
   (t) => {
