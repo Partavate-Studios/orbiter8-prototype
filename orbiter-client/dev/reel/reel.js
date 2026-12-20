@@ -464,7 +464,7 @@ const dir = (degrees) => v(Math.cos(rad(degrees)), Math.sin(rad(degrees)), 0)
 const EARTH = v(3000, 0, 0)
 const EARTH_SIZE = 13
 const GROUND = 130 // Earth's radius
-const ORBIT = 440 // the station's, from Earth's middle
+const ORBIT = 250 // the station's, from Earth's middle
 const SITE = 83 // where the town is: still night, and morning not far off
 const UP = dir(SITE) // up, in the town
 const TOWN = EARTH.clone().addScaledVector(UP, GROUND - 0.05)
@@ -476,7 +476,8 @@ const HULL = SHAPE.hull * 7.5 // the fuselage's radius
 const DOCKED = DOCK_3D.face + DOCK_3D.gap + HULL // a docked ship's middle, from the station's
 const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // as three/bodies/ship.js works the clamp
 const ROLL = { done: 3, from: 14 }
-const DECK = { wide: 9.4, back: 3.5 } // the deck's picture, and how far behind its window the camera starts
+// (the world is too close to fit in the window: the camera looks `rise` above its middle, at the edge the sun comes up over)
+const DECK = { wide: 9.4, back: 3.5, rise: 76 } // the deck's picture, and how far behind its window the camera starts
 
 /** A pad's directions: straight out from the station, and along the pad (the way a docked ship points). */
 function pad(degrees, turn = PAD_TURN) {
@@ -769,17 +770,21 @@ function thinClouds(height) {
 
 // ---------------------------------------------------------------- where everything is, at a time
 
-// (the station is going round: the sun's edge shows over the world's at about 16 degrees, and all of it by 23)
-const deckTurn = (t) => 9 + 1.5 * t
+// (the station is going round: the sun's edge shows over the world's at about 30 degrees, and all of it by 37)
+const deckTurn = (t) => 23 + 1.5 * t
 /** The station's deck in the opening: where the camera stands, the way out through the window, and up. */
 function deckAt(t) {
   const turn = deckTurn(t)
   const out = dir(turn)
-  return { stand: EARTH.clone().addScaledVector(out, ORBIT), forward: out.clone().negate(), up: dir(turn + 90) }
+  const stand = EARTH.clone().addScaledVector(out, ORBIT)
+  // (the window faces the edge of the world the sun comes up over, not its middle)
+  const edge = dir(turn + 90)
+  const forward = EARTH.clone().addScaledVector(edge, DECK.rise).sub(stand).normalize()
+  return { stand, forward, up: edge.addScaledVector(forward, -edge.dot(forward)).normalize() }
 }
 
 /** The little craft: on its pad, nose up, then up to the station and over it. Its place and heading. */
-const CLIMB = [TOWN.clone().addScaledVector(UP, 0.26), TOWN.clone().addScaledVector(UP, 250), STATION.clone().addScaledVector(EARTHWARD, 16).addScaledVector(OUT, -5).add(v(0, 0, 7))]
+const CLIMB = [TOWN.clone().addScaledVector(UP, 0.26), TOWN.clone().addScaledVector(UP, 90), STATION.clone().addScaledVector(EARTHWARD, 16).addScaledVector(OUT, -5).add(v(0, 0, 7))]
 function landerAt(t) {
   const u = smooth((t - T.launch) / (T.arrive - T.launch))
   const at = CLIMB[0].clone().multiplyScalar((1 - u) ** 2).addScaledVector(CLIMB[1], 2 * u * (1 - u)).addScaledVector(CLIMB[2], u * u)
@@ -877,7 +882,7 @@ const VIEWS = [
   (t) => {
     const { stand, forward, up } = deckAt(t)
     const push = DECK.back * Math.max(0, (t - T.push) / (T.window - T.push)) ** 2
-    return { at: stand.addScaledVector(forward, push), look: EARTH.clone(), up, fov: 67, hands: 0.22 }
+    return { at: stand.clone().addScaledVector(forward, push), look: stand.clone().addScaledVector(forward, 300), up, fov: 67, hands: 0.22 }
   },
   // down round the world to the town
   (t) => {
@@ -888,7 +893,7 @@ const VIEWS = [
     const level = smooth(s * 1.7)
     return {
       at: EARTH.clone().addScaledVector(dir(turn), GROUND + high),
-      look: EARTH.clone().lerp(TOWN, level),
+      look: EARTH.clone().addScaledVector(dir(deckTurn(T.window) + 90), DECK.rise).lerp(TOWN, level),
       up: dir(turn + 90).lerp(dir(turn), level).normalize(),
       fov: mix(67, 42, smooth(s * 1.4)),
       hands: 0.5
