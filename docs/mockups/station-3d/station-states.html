@@ -1,0 +1,99 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>The station, as it's built up</title>
+<style>html,body{margin:0;background:#150a2a;color:#e6dcf5;font:14px Ubuntu,sans-serif;overflow:hidden}
+canvas{display:block}.label{position:fixed;padding:6px 10px;pointer-events:none;text-shadow:0 0 4px #000}
+#bar{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#a99bc4}
+button{font:inherit;color:#e6dcf5;background:#3f3566;border:1px solid #5a4c8c;border-radius:14px;padding:5px 14px;margin:0 4px;cursor:pointer}button.on{background:#5a4c8c}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="labels"></div>
+<div id="bar"><button data-view="top">From above</button><button data-view="quarter">Angled</button><button data-view="low">Low</button><button id="spin">Spin</button><button id="skin" class="on">Painted</button> &nbsp; Drag a picture to turn it; wheel to zoom.</div>
+<script type="module">
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+const q = new URLSearchParams(location.search)
+const BUILDINGS = ['yard', 'armory', 'autofactory']
+const NAMES = { yard: 'ship yard', armory: 'armory', autofactory: 'autofactory' }
+// every combination, fewest buildings first
+const STATES = [[], ['yard'], ['armory'], ['autofactory'], ['yard', 'armory'], ['yard', 'autofactory'], ['armory', 'autofactory'], ['yard', 'armory', 'autofactory']]
+const COLS = 4, ROWS = 2
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+renderer.setScissorTest(true)
+document.body.prepend(renderer.domElement)
+const station = (await new GLTFLoader().loadAsync('station-parts.glb?' + Date.now())).scene
+// The painted skin: the model names two materials, "Plating" (the ring's thirds) and "Plates" (blocks
+// and towers); their pictures are SVG, drawn to a canvas first so the smaller copies can be made.
+async function sheet(file, width, height, color) {
+  const image = new Image(); image.src = file + '?' + Date.now(); await image.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width, height })
+  canvas.getContext('2d').drawImage(image, 0, 0, width, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8
+  if (color) texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+const SKINS = { Plating: ['station-plating', 2048, 1024], Plates: ['station-plates', 1024, 1024] }
+const skinned = []
+for (const [name, [file, w, h]] of Object.entries(SKINS)) {
+  const map = await sheet(file + '.svg', w, h, true), bumpMap = await sheet(file + '-bump.svg', w, h, false)
+  station.traverse((c) => { if (c.isMesh && c.material.name === name && !skinned.some((m) => m.material === c.material)) skinned.push({ material: c.material, map, bumpMap }) })
+}
+function paint(on) {
+  for (const { material, map, bumpMap } of skinned) { material.map = on ? map : null; material.bumpMap = on ? bumpMap : null; material.bumpScale = 1.5; material.needsUpdate = true }
+  document.getElementById('skin').classList.toggle('on', on)
+}
+let painted = q.get('skin') !== 'off'
+paint(painted)
+document.getElementById('skin').onclick = () => paint((painted = !painted))
+const CAMERAS = { top: [[0, 0, 40], [0, 1, 0]], quarter: [[-16, -24, 22], [0, 0, 1]], low: [[-12, -34, 9], [0, 0, 1]] }
+const cells = STATES.map((built, i) => {
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color(0x150a2a)
+  scene.add(new THREE.AmbientLight(0x3c285a, 0.9))
+  // the star's light comes along the orbital plane, as in the game (here: from the left)
+  const sun = new THREE.DirectionalLight(0xffffff, 2.8)
+  sun.position.set(-1, 0.3, 0)
+  const copy = station.clone()
+  for (const node of copy.children) {
+    const building = node.name.replace('bracket-', '')
+    node.visible = node.name === 'frame' || (node.name === 'complete' ? built.length === 3 : node.name.startsWith('bracket-') ? !built.includes(building) : built.includes(building))
+  }
+  const turning = new THREE.Group()
+  turning.add(copy)
+  scene.add(sun, turning)
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 500)
+  const controls = new OrbitControls(camera, renderer.domElement)
+  controls.enabled = false
+  const label = document.createElement('div')
+  label.className = 'label'
+  label.textContent = built.length === 0 ? 'Port only' : built.length === 3 ? 'Everything: yard, armory, autofactory' : 'Port + ' + built.map((b) => NAMES[b]).join(' + ')
+  document.getElementById('labels').append(label)
+  return { r: Math.floor(i / COLS), c: i % COLS, scene, camera, controls, label, turning }
+})
+function look(view) {
+  for (const cell of cells) { cell.camera.position.set(...CAMERAS[view][0]); cell.camera.up.set(...CAMERAS[view][1]); cell.controls.target.set(0, 0, 0); cell.controls.update() }
+  for (const button of document.querySelectorAll('[data-view]')) button.classList.toggle('on', button.dataset.view === view)
+}
+for (const button of document.querySelectorAll('[data-view]')) button.onclick = () => look(button.dataset.view)
+let spinning = q.has('spin')
+document.getElementById('spin').onclick = (e) => { spinning = !spinning; e.target.classList.toggle('on', spinning) }
+look(q.get('view') ?? 'quarter')
+const rect = (cell) => { const w = innerWidth / COLS, h = (innerHeight - 44) / ROWS; return { x: cell.c * w, y: cell.r * h, w, h } }
+const pick = (e) => { for (const cell of cells) { const b = rect(cell); cell.controls.enabled = e.clientX >= b.x && e.clientX < b.x + b.w && e.clientY >= b.y && e.clientY < b.y + b.h } }
+addEventListener('pointerdown', pick, true); addEventListener('wheel', pick, true)
+function frame() {
+  renderer.setSize(innerWidth, innerHeight)
+  for (const cell of cells) {
+    const b = rect(cell)
+    if (spinning) cell.turning.rotation.z += 0.004
+    cell.label.style.left = b.x + 'px'; cell.label.style.top = b.y + 'px'
+    renderer.setViewport(b.x, innerHeight - b.y - b.h, b.w, b.h); renderer.setScissor(b.x, innerHeight - b.y - b.h, b.w, b.h)
+    cell.camera.aspect = b.w / b.h; cell.camera.updateProjectionMatrix(); cell.controls.update()
+    renderer.render(cell.scene, cell.camera)
+  }
+  window.__ready = true
+  requestAnimationFrame(frame)
+}
+frame()
+</script></body></html>

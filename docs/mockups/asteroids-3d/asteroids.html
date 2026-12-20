@@ -1,0 +1,169 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Asteroids, grown from a seed</title>
+<style>html,body{margin:0;background:#150a2a;color:#e6dcf5;font:14px Ubuntu,sans-serif;overflow:hidden}
+canvas{display:block}.label{position:fixed;transform:translate(-50%,0);pointer-events:none;text-shadow:0 0 4px #000;color:#cfc3e6;white-space:nowrap}
+#bar{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#a99bc4;line-height:2.4}
+#note{position:fixed;top:10px;left:14px;right:14px;color:#cfc3e6;text-shadow:0 0 4px #000;pointer-events:none}
+button{font:inherit;color:#e6dcf5;background:#3f3566;border:1px solid #5a4c8c;border-radius:14px;padding:5px 14px;margin:0 3px;cursor:pointer}button.on{background:#5a4c8c}
+button.star{padding:5px 10px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.gap{display:inline-block;width:18px}input[type=range]{vertical-align:middle;accent-color:#8d7fc0}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="note"></div><div id="labels"></div>
+<div id="bar">
+  <button data-show="kinds">The three kinds</button><button data-show="scale">To scale</button><span class="gap"></span>
+  <button id="again">New rocks</button><button id="tumble" class="on">Tumble</button><span class="gap"></span>
+  <span id="sizing">Asteroid size <input id="size" type="range" min="50" max="400" value="150" style="width:130px"> <span id="sizeIs" style="display:inline-block;min-width:230px;text-align:left"></span></span><br>
+  Star <span id="stars"></span><span class="gap"></span>
+  <button data-view="top">From above</button><button data-view="quarter">Angled</button><button data-view="low">Low</button> &nbsp; Drag to turn; wheel to zoom.
+</div>
+<script type="module">
+// Asteroids grown from a seed (asteroid-gen.mjs), lit as the game lights things: the star's light along
+// the orbital plane, in the star's own colour.
+//   ?show=kinds|scale  ?view=top|quarter|low  ?seed=1  ?star=G  ?size=150 (percent of today's size)  ?still
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { growAsteroid, KINDS } from './asteroid-gen.mjs'
+const q = new URLSearchParams(location.search)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x150a2a)
+scene.add(new THREE.AmbientLight(0x3c285a, 0.7))
+const sun = new THREE.DirectionalLight(0xffffff, 3)
+sun.position.set(-1, -0.25, 0)
+scene.add(sun)
+// the star's colour by class (orbiter-client/src/libs/palette.js STAR_CLASSES, "mid")
+const STARS = { O: ['blue', '#9db4ff'], B: ['blue-white', '#aabfff'], A: ['white', '#cad7ff'], F: ['yellow-white', '#f8f7ff'], G: ['yellow', '#fff1c4'], K: ['orange', '#ffd2a1'], M: ['red', '#ffb08a'] }
+let star = q.get('star') ?? 'G'
+function shine(letter) {
+  star = letter
+  sun.color.set(STARS[letter][1])
+  for (const b of document.querySelectorAll('button.star')) b.classList.toggle('on', b.dataset.star === letter)
+}
+for (const [letter, [name, color]] of Object.entries(STARS)) {
+  const b = Object.assign(document.createElement('button'), { className: 'star', innerHTML: `<span class="dot" style="background:${color}"></span>${letter}`, title: name })
+  b.dataset.star = letter; b.onclick = () => shine(letter)
+  document.getElementById('stars').append(b)
+}
+
+// the three kinds' surfaces: rubble soaks light up; metal has a little sheen
+const SURFACE = [{ roughness: 1, metalness: 0 }, { roughness: 0.92, metalness: 0 }, { roughness: 0.55, metalness: 0.35 }]
+function rock(seed, kind, detail) {
+  const grown = growAsteroid({ seed, kind, detail })
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(grown.position, 3))
+  geometry.setAttribute('normal', new THREE.BufferAttribute(grown.normal, 3))
+  geometry.setAttribute('color', new THREE.BufferAttribute(grown.color, 3))
+  geometry.setIndex(new THREE.BufferAttribute(grown.index, 1))
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, ...SURFACE[kind] }))
+  // each tumbles its own slow way
+  mesh.userData.axis = new THREE.Vector3(Math.sin(seed * 12.9 + kind), Math.cos(seed * 4.1), 0.6).normalize()
+  mesh.userData.speed = 0.05 + 0.04 * ((seed * 7 + kind * 3) % 5) / 5
+  mesh.rotation.set(seed * 1.7, kind * 2.1 + seed, seed * 0.6)
+  return mesh
+}
+async function sheet(file, width, height, color) {
+  const image = new Image(); image.src = file + '?' + Date.now(); await image.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width, height })
+  canvas.getContext('2d').drawImage(image, 0, 0, width, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8
+  if (color) texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+// ---- for scale: the station (everything built) with the Orbiter 8 docked belly in, 7.5 long ----
+const company = new THREE.Group()
+{
+  const station = (await new GLTFLoader().loadAsync('station-parts.glb?' + Date.now())).scene
+  for (const node of station.children) node.visible = !node.name.startsWith('bracket-')
+  for (const [name, [file, w, h]] of Object.entries({ Plating: ['station-plating', 2048, 1024], Plates: ['station-plates', 1024, 1024] })) {
+    const map = await sheet(file + '.svg', w, h, true), bumpMap = await sheet(file + '-bump.svg', w, h, false)
+    station.traverse((c) => { if (c.isMesh && c.material.name === name) Object.assign(c.material, { map, bumpMap, bumpScale: 1.5, needsUpdate: true }) })
+  }
+  const model = (await new GLTFLoader().loadAsync('ship-skinned.glb')).scene
+  const skin = await sheet('ship-texture.svg', 2048, 2048, true), grooves = await sheet('ship-bump.svg', 2048, 2048, false)
+  model.traverse((c) => { if (c.isMesh) c.material = new THREE.MeshStandardMaterial({ map: skin, bumpMap: grooves, bumpScale: 1.5, roughness: 0.7, metalness: 0.05 }) })
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3())
+  model.scale.setScalar(1 / size.y); model.position.copy(center).multiplyScalar(-1 / size.y)
+  const ship = new THREE.Group(), L = 7.5
+  ship.add(model)
+  ship.scale.setScalar(L)
+  // (belly in at the pad at 240°: docking.html)
+  ship.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)))
+  ship.position.set(7.28 + 1.2 + 0.2424 * L, -0.0736 * L, 0)
+  const pad = new THREE.Group()
+  pad.rotation.z = (240 * Math.PI) / 180
+  pad.add(ship)
+  company.add(station, pad)
+}
+// Today, a station on an asteroid is drawn 0.367 of the rock's scale (libs/sprite-types.js): the rock's
+// radius is 10 / (7.25 × 0.367) = 3.76 station radii, 27.3 in the model's units.
+const TODAY = (10 / (7.25 * 0.367)) * 7.25
+
+const rocks = new THREE.Group()
+scene.add(rocks, company)
+const state = { show: q.get('show') ?? 'kinds', seed: Number(q.get('seed') ?? 1), size: Number(q.get('size') ?? 150) / 100, view: q.get('view') ?? 'quarter', scaleKind: 1 }
+const labels = document.getElementById('labels')
+let tags = []
+function build() {
+  for (const mesh of rocks.children) { mesh.geometry.dispose(); mesh.material.dispose() }
+  rocks.clear(); labels.textContent = ''; tags = []
+  const tag = (text, at) => { const el = Object.assign(document.createElement('div'), { className: 'label', textContent: text }); labels.append(el); tags.push({ el, at }) }
+  company.visible = state.show === 'scale'
+  document.getElementById('sizing').style.visibility = state.show === 'scale' ? 'visible' : 'hidden'
+  if (state.show === 'kinds') {
+    // a column a kind, two of each
+    KINDS.forEach((name, kind) => {
+      for (let row = 0; row < 2; row++) { const mesh = rock(state.seed + row * 31, kind, 5); mesh.position.set((kind - 1) * 3.1, (0.5 - row) * 3.6, 0); mesh.scale.setScalar(1.2); rocks.add(mesh) }
+      tag(name[0].toUpperCase() + name.slice(1), new THREE.Vector3((kind - 1) * 3.1, 3.5, 0))
+    })
+    document.getElementById('note').textContent = 'The three kinds, two rocks of each. Every rock is grown from its seed: "New rocks" grows six more.'
+  } else {
+    const radius = TODAY * state.size
+    const mesh = rock(state.seed, state.scaleKind, 6)
+    mesh.scale.setScalar(radius)
+    rocks.add(mesh)
+    company.position.set(-(radius + 16), -radius * 0.25, 0)
+    document.getElementById('sizeIs').textContent = state.size.toFixed(2) + '× today\'s size: ' + (radius / 7.25).toFixed(1) + ' stations across'
+    document.getElementById('note').textContent = 'One ' + KINDS[state.scaleKind] + ' asteroid beside the station and the Orbiter 8 (docked, belly in). "New rocks" grows another, of the next kind.'
+  }
+  for (const b of document.querySelectorAll('[data-show]')) b.classList.toggle('on', b.dataset.show === state.show)
+  look(state.view)
+}
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 5000)
+const controls = new OrbitControls(camera, renderer.domElement)
+function look(view) {
+  state.view = view
+  const reach = state.show === 'kinds' ? 1 : (TODAY * state.size * 2 + 40) / 8.2
+  const at = state.show === 'kinds' ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(-12, 0, 0)
+  const from = { top: [0, 0, 17], quarter: [-2, -11, 13], low: [-5, -16, 2.5] }[view].map((v) => v * reach)
+  camera.position.set(...from).add(at); camera.up.set(...(view === 'top' ? [0, 1, 0] : [0, 0, 1])); controls.target.copy(at); controls.update()
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === view)
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => look(b.dataset.view)
+for (const b of document.querySelectorAll('[data-show]')) b.onclick = () => { state.show = b.dataset.show; build() }
+document.getElementById('again').onclick = () => { state.seed += 1; state.scaleKind = (state.scaleKind + 1) % 3; build() }
+const sizer = document.getElementById('size')
+sizer.value = state.size * 100
+sizer.oninput = () => { state.size = sizer.value / 100; build() }
+let tumbling = !q.has('still')
+document.getElementById('tumble').classList.toggle('on', tumbling)
+document.getElementById('tumble').onclick = (e) => { tumbling = !tumbling; e.target.classList.toggle('on', tumbling) }
+shine(star)
+build()
+let last = performance.now()
+function frame(now) {
+  const elapsed = Math.min(0.1, (now - last) / 1000); last = now
+  if (tumbling) for (const mesh of rocks.children) mesh.rotateOnWorldAxis(mesh.userData.axis, mesh.userData.speed * elapsed * (state.show === 'scale' ? 0.4 : 1))
+  renderer.setSize(innerWidth, innerHeight)
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); controls.update()
+  for (const { el, at } of tags) { const p = at.clone().project(camera); el.style.left = ((p.x + 1) / 2) * innerWidth + 'px'; el.style.top = ((1 - p.y) / 2) * innerHeight + 'px' }
+  renderer.render(scene, camera)
+  window.__ready = true
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></body></html>

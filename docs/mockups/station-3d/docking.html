@@ -1,0 +1,239 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Docking: the Orbiter 8 at the station</title>
+<style>html,body{margin:0;background:#150a2a;color:#e6dcf5;font:14px Ubuntu,sans-serif;overflow:hidden}
+canvas{display:block}
+#bar{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#a99bc4;line-height:2.4}
+#note{position:fixed;top:10px;left:14px;right:14px;color:#cfc3e6;text-shadow:0 0 4px #000;pointer-events:none}
+button{font:inherit;color:#e6dcf5;background:#3f3566;border:1px solid #5a4c8c;border-radius:14px;padding:5px 14px;margin:0 3px;cursor:pointer}button.on{background:#5a4c8c}
+.gap{display:inline-block;width:18px}input[type=range]{vertical-align:middle;accent-color:#8d7fc0}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="note"></div>
+<div id="bar">
+  <button data-mode="side">Side in</button><button data-mode="nose">Nose in</button><button data-mode="belly">Belly in</button><span class="gap"></span>
+  <button data-clamp="on">Clamp</button><button data-clamp="off">Tube only</button><span class="gap"></span>
+  <button id="go">Undock</button> <input id="scrub" type="range" min="0" max="1000" value="0" style="width:180px"><span class="gap"></span>
+  Ship size <input id="size" type="range" min="20" max="110" value="75" style="width:110px"> <span id="sizeIs" style="display:inline-block;min-width:215px;text-align:left"></span><br>
+  <button data-view="top">From above</button><button data-view="quarter">Angled</button><button data-view="close">Close</button><button data-view="low">Low</button><button id="spin">Spin</button>
+  &nbsp; Drag to turn; wheel to zoom.
+</div>
+<script type="module">
+// The 3D Orbiter 8 (ship-skinned.glb) docking at the 3D station (station-parts.glb), three ways, with
+// a retractable clamp or with the plain tube the game draws today. An experiment page: the clamp is
+// built here from boxes and tubes, not in the station's model.
+//   ?mode=side|nose|belly  ?clamp=off  ?view=top|quarter|close|low  ?size=44 (ship length, tenths)  ?p=0–1 (hold the docking there)
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+const q = new URLSearchParams(location.search)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x150a2a)
+scene.add(new THREE.AmbientLight(0x3c285a, 0.9))
+// the star's light comes along the orbital plane, as in the game (here: onto the side the ship docks at)
+const sun = new THREE.DirectionalLight(0xffffff, 2.8)
+sun.position.set(-1, -0.6, 0)
+scene.add(sun)
+
+async function sheet(file, width, height, color) {
+  // (drawn to a canvas first: an SVG picture has no pixels of its own to make smaller copies from)
+  const image = new Image(); image.src = file + '?' + Date.now(); await image.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width, height })
+  canvas.getContext('2d').drawImage(image, 0, 0, width, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false; texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8
+  if (color) texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+// ---- the station, everything built, painted ----
+const station = (await new GLTFLoader().loadAsync('station-parts.glb?' + Date.now())).scene
+for (const node of station.children) node.visible = !node.name.startsWith('bracket-')
+for (const [name, [file, w, h]] of Object.entries({ Plating: ['station-plating', 2048, 1024], Plates: ['station-plates', 1024, 1024] })) {
+  const map = await sheet(file + '.svg', w, h, true), bumpMap = await sheet(file + '-bump.svg', w, h, false)
+  station.traverse((c) => { if (c.isMesh && c.material.name === name) Object.assign(c.material, { map, bumpMap, bumpScale: 1.5, needsUpdate: true }) })
+}
+const turning = new THREE.Group()
+turning.add(station)
+scene.add(turning)
+
+// ---- the dock: everything below is in the pad's own directions. x: out from the station through the
+// pad; y: along the pad's face (the way the station turns); z: up out of the orbital plane ----
+const PAD = 240, FACE = 7.28 // the pad (sdk/game/docking.js PADS), and how far out its face is
+const dock = new THREE.Group()
+dock.rotation.z = (PAD * Math.PI) / 180
+turning.add(dock)
+
+// ---- the ship. The model is nose +Y, dorsal +X, pods on ±Z; `ship` holds it centered, one unit long ----
+const model = (await new GLTFLoader().loadAsync('ship-skinned.glb')).scene
+{
+  const skin = await sheet('ship-texture.svg', 2048, 2048, true), grooves = await sheet('ship-bump.svg', 2048, 2048, false)
+  model.traverse((c) => { if (c.isMesh) c.material = new THREE.MeshStandardMaterial({ map: skin, bumpMap: grooves, bumpScale: 1.5, roughness: 0.7, metalness: 0.05 }) })
+  const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3())
+  model.scale.setScalar(1 / size.y)
+  model.position.copy(center).multiplyScalar(-1 / size.y)
+}
+const ship = new THREE.Group()
+ship.add(model)
+dock.add(ship)
+// the ship's shape, in shares of its own length (ship-build.mjs's figures are shares of the SVG ship's, 0.985 of this)
+const S = 1 / 0.985
+const SHAPE = { hull: 0.2388 * S, pod: 0.1335 * S, podOut: 0.5158 * S, podMid: (0.4925 - 0.693) * S, grip: (0.4925 - 0.42) * S, dome: 0.2388 * S }
+const facing = (dorsal, nose) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(dorsal, nose, new THREE.Vector3().crossVectors(dorsal, nose)))
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1)
+const GAP = 1.2 // between the pad's face and the ship, docked
+/**
+ * The three ways in, for a ship `L` long. `turned`: how the ship sits docked. `at`: where its middle
+ * is, docked. `reach`: from its middle in to the part the clamp holds. `grip`: half the height of
+ * that part. `deep`: how far past its near side the fingers go.
+ */
+const MODES = {
+  // as the game draws it today: side-on, a pod toward the station; the clamp holds that pod
+  side: (L) => ({ name: 'Side in: side-on to the pad, as the game draws it today. The clamp holds the near engine pod.', turned: facing(Z, Y), from: facing(Z, Y), at: [FACE + GAP + (SHAPE.pod + SHAPE.podOut) * L, -SHAPE.podMid * L], reach: (SHAPE.pod + SHAPE.podOut) * L, grip: SHAPE.pod * L, deep: SHAPE.pod * L * 1.15, start: [7, -11] }),
+  // nose to the station; the clamp cups the nose
+  nose: (L) => ({ name: 'Nose in: the nose to the pad, pods out to each side. The clamp cups the nose.', turned: facing(Z, X.clone().negate()), from: facing(Z, X.clone().negate()), at: [FACE + GAP + L / 2, 0], reach: L / 2, grip: SHAPE.hull * L * 0.6, deep: 0.05 * L + 0.12, start: [12, 3] }),
+  // rolled a quarter turn: belly to the station, a pod above and a pod below; the clamp holds the hull
+  belly: (L) => ({ name: 'Belly in: rolled a quarter turn, belly to the pad, a pod above and one below. The clamp holds the hull.', turned: facing(X, Y), from: facing(Z, Y), at: [FACE + GAP + SHAPE.hull * L, -SHAPE.grip * L], reach: SHAPE.hull * L, grip: SHAPE.hull * L, deep: SHAPE.hull * L * 1.15, start: [7, -11] })
+}
+
+// ---- the clamp: a boom that slides out of the pad's face, a head, and two fingers that close above
+// and below what they hold. Lights on the fingers come on when it's locked. ----
+const hullPaint = new THREE.MeshStandardMaterial({ color: 0xf1eef6, roughness: 0.8 })
+const trim = new THREE.MeshStandardMaterial({ color: 0xb3a8c9, roughness: 0.8 })
+const dark = new THREE.MeshStandardMaterial({ color: 0x2a2340, roughness: 0.9 })
+const lamp = new THREE.MeshStandardMaterial({ color: 0xffdb9e, emissive: 0xffdb9e, emissiveIntensity: 0.1 })
+const alongX = (geometry) => geometry.rotateZ(-Math.PI / 2) // a cylinder made upright, laid along x
+const clamp = new THREE.Group(), tube = new THREE.Group()
+dock.add(clamp, tube)
+let parts = null
+function buildClamp(mode) {
+  clamp.clear(); tube.clear()
+  const R = mode.grip, D = mode.deep, wide = 0.42
+  // the sleeve it slides out of, fixed on the pad's face
+  const sleeve = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.36, 0.36, 0.3, 20)), trim)
+  sleeve.position.x = FACE + 0.1
+  // the boom: two tubes, the thin one sliding out of the thick one
+  const thick = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.3, 0.3, 1, 20).translate(0, 0.5, 0)), hullPaint)
+  const thin = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.22, 0.22, 1, 20).translate(0, 0.5, 0)), hullPaint)
+  thick.position.x = thin.position.x = FACE - 0.2
+  // the head (its origin is where it touches the ship)
+  const head = new THREE.Group()
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, wide + 0.2, 2 * R + 0.34), trim)
+  plate.position.x = -0.08
+  const seat = new THREE.Mesh(alongX(new THREE.CylinderGeometry(Math.min(R * 0.7, 0.3), 0.34, 0.14, 20)), dark)
+  seat.position.x = 0.02
+  head.add(plate, seat)
+  const fingers = [1, -1].map((side) => {
+    const pivot = new THREE.Group()
+    pivot.position.set(0, 0, side * (R + 0.07))
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(1, wide, 0.12).translate(0.5, 0, 0), hullPaint)
+    const tip = new THREE.Group()
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.3, wide - 0.08, 0.05), dark)
+    pad.position.set(-0.17, 0, -side * 0.075)
+    const light = new THREE.Mesh(new THREE.BoxGeometry(0.16, wide * 0.5, 0.03), lamp)
+    light.position.set(-0.17, 0, side * 0.07)
+    tip.add(pad, light)
+    pivot.add(bar, tip)
+    head.add(pivot)
+    return { pivot, bar, tip, side }
+  })
+  clamp.add(sleeve, thick, thin, head)
+  // the plain tube, as the game draws it: two rails' worth, here one pipe
+  const pipe = new THREE.Mesh(alongX(new THREE.CylinderGeometry(0.2, 0.2, 1, 16).translate(0, 0.5, 0)), hullPaint)
+  pipe.position.x = FACE - 0.1
+  tube.add(pipe)
+  parts = { thick, thin, head, fingers, pipe, D }
+}
+
+// ---- the docking, by how far along it is (0: the ship far off; 1: docked) ----
+const smooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x) }
+const span = (p, from, to) => smooth((p - from) / (to - from))
+const state = { mode: q.get('mode') ?? 'belly', clamp: q.get('clamp') !== 'off', size: Number(q.get('size') ?? 75) / 10, p: 0, target: 1 }
+let current = null
+function setUp() {
+  current = MODES[state.mode](state.size)
+  ship.scale.setScalar(state.size)
+  // (the station is 14.5 across its flats; the slider started at 4.4)
+  document.getElementById('sizeIs').textContent = state.size.toFixed(1) + ' long: ' + Math.round((state.size / 14.5) * 100) + '% of the station, ' + (state.size / 4.4).toFixed(2) + '× the first size'
+  buildClamp(current)
+  document.getElementById('note').textContent = current.name + (state.clamp ? '' : ' (Tube only: no clamp, the tube the game draws today.)')
+  for (const b of document.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === state.mode)
+  for (const b of document.querySelectorAll('[data-clamp]')) b.classList.toggle('on', (b.dataset.clamp === 'on') === state.clamp)
+}
+function pose(p) {
+  const m = current, [x1, y1] = m.at
+  const HOLD = state.clamp ? 1.3 : 0 // the ship stops this far short; the clamp takes it and draws it in
+  // the ship: in from far off to where it holds, then (held) drawn in to the pad
+  const fly = state.clamp ? span(p, 0, 0.55) : span(p, 0, 0.92), pull = state.clamp ? span(p, 0.74, 1) : 0
+  const away = 1 - fly
+  ship.position.set(x1 + HOLD * (1 - pull) + m.start[0] * away * away, y1 + m.start[1] * away, 0)
+  ship.quaternion.slerpQuaternions(m.from, m.turned, span(p, 0.12, 0.5))
+  const near = ship.position.x - m.reach // the near side of the part that's held
+  clamp.visible = state.clamp; tube.visible = !state.clamp
+  if (state.clamp) {
+    // the boom out to meet it, the fingers sliding out and open; then closed; then back in with the ship
+    const out = span(p, 0.3, 0.6), shut = span(p, 0.62, 0.72)
+    const headX = FACE + 0.16 + (near - FACE - 0.16) * out
+    parts.head.position.set(headX, 0, 0)
+    const length = headX - 0.16 - (FACE - 0.2)
+    parts.thick.scale.x = Math.max(0.05, Math.min(length, 0.75))
+    parts.thin.scale.x = Math.max(0.05, length)
+    for (const { pivot, bar, tip, side } of parts.fingers) {
+      const slid = 0.12 + (parts.D + 0.1 - 0.12) * span(p, 0.36, 0.6)
+      bar.scale.x = slid; tip.position.x = slid
+      pivot.rotation.y = -side * 0.5 * span(p, 0.4, 0.58) * (1 - shut)
+    }
+    lamp.emissiveIntensity = 0.1 + 2.6 * span(p, 0.7, 0.74)
+  } else {
+    // the tube, once the ship is there
+    const shown = span(p, 0.9, 1)
+    parts.pipe.visible = shown > 0
+    parts.pipe.scale.x = Math.max(0.01, (near + 0.1 - (FACE - 0.1)) * shown)
+  }
+}
+
+// ---- looking at it ----
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 500)
+const controls = new OrbitControls(camera, renderer.domElement)
+const out = new THREE.Vector3(Math.cos((PAD * Math.PI) / 180), Math.sin((PAD * Math.PI) / 180), 0), side = new THREE.Vector3(-out.y, out.x, 0)
+const VIEWS = {
+  top: () => [out.clone().multiplyScalar(5).setZ(44), out.clone().multiplyScalar(5), [0, 1, 0]],
+  quarter: () => [out.clone().multiplyScalar(34).addScaledVector(side, 8).setZ(20), out.clone().multiplyScalar(5), [0, 0, 1]],
+  close: () => [out.clone().multiplyScalar(19).addScaledVector(side, -9).setZ(7), out.clone().multiplyScalar(9.5), [0, 0, 1]],
+  low: () => [out.clone().multiplyScalar(30).addScaledVector(side, 14).setZ(3), out.clone().multiplyScalar(6), [0, 0, 1]]
+}
+function look(view) {
+  const [from, at, up] = VIEWS[view]()
+  camera.position.copy(from); camera.up.set(...up); controls.target.copy(at); controls.update()
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === view)
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => look(b.dataset.view)
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { state.mode = b.dataset.mode; setUp(); state.p = 0; state.target = 1 }
+for (const b of document.querySelectorAll('[data-clamp]')) b.onclick = () => { state.clamp = b.dataset.clamp === 'on'; setUp(); state.p = 0; state.target = 1 }
+const go = document.getElementById('go'), scrub = document.getElementById('scrub'), sizer = document.getElementById('size')
+go.onclick = () => { state.target = state.target ? 0 : 1 }
+scrub.oninput = () => { state.p = scrub.value / 1000; state.target = null }
+sizer.value = state.size * 10
+sizer.oninput = () => { state.size = sizer.value / 10; setUp() }
+let spinning = q.has('spin')
+document.getElementById('spin').onclick = (e) => { spinning = !spinning; e.target.classList.toggle('on', spinning) }
+setUp()
+look(q.get('view') ?? 'quarter')
+if (q.has('p')) { state.p = Number(q.get('p')); state.target = null; scrub.value = state.p * 1000 }
+const DOCKING_S = 9
+let last = performance.now()
+function frame(now) {
+  const elapsed = Math.min(0.1, (now - last) / 1000); last = now
+  if (state.target !== null) { const step = elapsed / DOCKING_S; state.p = Math.abs(state.target - state.p) <= step ? state.target : state.p + Math.sign(state.target - state.p) * step; scrub.value = state.p * 1000 }
+  go.textContent = state.target === 0 ? 'Dock' : 'Undock'
+  if (spinning) turning.rotation.z += 0.0025
+  pose(state.p)
+  renderer.setSize(innerWidth, innerHeight)
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); controls.update()
+  renderer.render(scene, camera)
+  window.__ready = true
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></body></html>

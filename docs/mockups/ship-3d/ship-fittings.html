@@ -1,0 +1,272 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>The Orbiter 8, fitted out</title>
+<style>html,body{margin:0;background:#150a2a;color:#e6dcf5;font:14px Ubuntu,sans-serif;overflow:hidden}
+canvas{display:block}
+#bar{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#a99bc4;line-height:2.4}
+#note{position:fixed;top:10px;left:14px;right:14px;color:#cfc3e6;text-shadow:0 0 4px #000;pointer-events:none}
+button{font:inherit;color:#e6dcf5;background:#3f3566;border:1px solid #5a4c8c;border-radius:14px;padding:5px 14px;margin:0 3px;cursor:pointer}button.on{background:#5a4c8c}
+label{margin:0 9px;white-space:nowrap}label b{display:inline-block;min-width:12px;color:#e6dcf5;font-weight:normal}
+.gap{display:inline-block;width:18px}input[type=range]{vertical-align:middle;accent-color:#8d7fc0;width:70px}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="note">The Orbiter 8 with what's fitted showing on its outside. The same fittings as the game's drawing (sdk/ship-art.js); the look is new.</div>
+<div id="bar">
+  <span id="dials"></span><br>
+  <button id="plain">Plain hull</button><button id="all">Everything</button><button id="hurt">Damaged</button><span class="gap"></span>
+  <button data-light="plane">Light in the plane</button><button data-light="lifted">Light lifted 25°</button><span class="gap"></span>
+  <button data-view="top">From above</button><button data-view="quarter">Angled</button><button data-view="nose">Nose on</button><button id="spin">Spin</button> &nbsp; Drag to turn; wheel to zoom.
+</div>
+<script type="module">
+// What a ship shows of its fittings from outside, in 3D (the game draws the same list in SVG:
+// sdk/ship-art.js): jump range (longer pods, a capacitor band a step), railguns (0–3), missile racks
+// (0–3), point defense (0–6), armor (0–5), shields (0–3), battle damage. The concepts are the game's;
+// the shapes here are new, built from simple pieces onto ship-skinned.glb.
+//   ?fit=range,railguns,missiles,pointDefense,armor,shields (numbers, e.g. ?fit=3,2,2,4,3,2)  ?hurt  ?light=lifted  ?view=top|quarter|nose
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+const q = new URLSearchParams(location.search)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+document.body.prepend(renderer.domElement)
+const scene = new THREE.Scene()
+scene.background = new THREE.Color(0x150a2a)
+scene.add(new THREE.AmbientLight(0x3c285a, 0.9))
+const sun = new THREE.DirectionalLight(0xffffff, 2.8)
+scene.add(sun)
+function light(kind) {
+  // in the plane: as the game's star shines (from the left). Lifted: the same, raised 25° toward the viewer.
+  sun.position.set(-1, 0.25, kind === 'lifted' ? Math.tan((25 * Math.PI) / 180) : 0)
+  for (const b of document.querySelectorAll('[data-light]')) b.classList.toggle('on', b.dataset.light === kind)
+}
+
+async function sheet(file, color) {
+  const image = new Image(); image.src = file + '?' + Date.now(); await image.decode()
+  const canvas = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 })
+  canvas.getContext('2d').drawImage(image, 0, 0, 2048, 2048)
+  return textured(canvas, color)
+}
+function textured(canvas, color) {
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.flipY = false; texture.wrapS = THREE.RepeatWrapping; texture.anisotropy = 8
+  if (color) texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+// ---- the ship: nose +Y, dorsal +X, pods on ±Z, one unit long, centered ----
+const model = (await new GLTFLoader().loadAsync('ship-skinned.glb')).scene
+const skin = await sheet('ship-texture.svg', true), grooves = await sheet('ship-bump.svg', false)
+const hullMaterial = new THREE.MeshStandardMaterial({ map: skin, bumpMap: grooves, bumpScale: 1.5, roughness: 0.7, metalness: 0.05, emissive: 0x000000 })
+model.traverse((c) => { if (c.isMesh) c.material = hullMaterial })
+
+// ---- battle damage, painted onto the hull's own skin (so it lies on the surface): holes torn through
+// the plating with the frame showing inside, soot blown back from each, cracks running out; and, as a
+// glow of its own, the torn edges still hot, in pink (it needs you). On the fuselage only: the two
+// pods wear one piece of the sheet between them, so a wound there would show on both. ----
+const wounded = (() => {
+  let seed = 11
+  const random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const copy = (texture) => { const canvas = Object.assign(document.createElement('canvas'), { width: 2048, height: 2048 }); const g = canvas.getContext('2d'); if (texture) g.drawImage(texture.image, 0, 0); else { g.fillStyle = '#000'; g.fillRect(0, 0, 2048, 2048) } return [canvas, g] }
+  const [paint, color] = copy(skin), [dents, bump] = copy(grooves), [heat, glow] = copy(null)
+  const WIDE = 1.28 // the sheet is finer round the hull than along it: shapes are drawn this much wider
+  // [across the sheet (1024 is the ship's top), down it, size]: aft of where the heaviest armor ends, but for the first
+  for (const [cx, cy, size] of [[790, 600, 50], [1262, 838, 78], [905, 800, 34], [1120, 930, 26]]) {
+    const outline = Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * Math.PI * 2, r = size * (0.45 + 0.6 * random()); return [cx + Math.cos(a) * r * WIDE, cy + Math.sin(a) * r] })
+    const trace = (g) => { g.beginPath(); outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath() }
+    // soot: round the wound, and blown back toward the tail
+    for (const [dx, dy, rx, ry, alpha] of [[0, 0, 2.4, 2.4, 0.92], [0, size * 1.6, 1.6, 3.6, 0.75], [size * 0.3, size * 3.2, 1.1, 3, 0.5]]) {
+      color.save(); color.translate(cx + dx, cy + dy); color.scale(rx * WIDE, ry)
+      const soot = color.createRadialGradient(0, 0, 0, 0, 0, size)
+      soot.addColorStop(0, `rgba(22,14,30,${alpha})`); soot.addColorStop(0.5, `rgba(22,14,30,${alpha * 0.55})`); soot.addColorStop(1, 'rgba(22,14,30,0)')
+      color.fillStyle = soot; color.beginPath(); color.arc(0, 0, size, 0, Math.PI * 2); color.fill(); color.restore()
+    }
+    // cracks running out along the plating
+    const cracks = Array.from({ length: 6 }, () => { const a = random() * Math.PI * 2; let x = cx + Math.cos(a) * size * 0.6 * WIDE, y = cy + Math.sin(a) * size * 0.6; const line = [[x, y]]; for (let k = 0; k < 4; k++) { const turn = a + (random() - 0.5) * 1.5, step = size * (0.25 + 0.4 * random()); x += Math.cos(turn) * step * WIDE; y += Math.sin(turn) * step; line.push([x, y]) } return line })
+    for (const g of [color, bump]) { g.strokeStyle = g === color ? '#1c1228' : '#202020'; g.lineWidth = 2.4; g.lineJoin = 'round'; for (const line of cracks) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke() } }
+    // the hole: dark, the frame's ribs showing inside, a bright torn edge
+    trace(color); color.fillStyle = '#0b0612'; color.fill()
+    color.save(); trace(color); color.clip(); color.strokeStyle = '#3d3158'; color.lineWidth = 5
+    for (let x = cx - size * 1.6; x < cx + size * 1.6; x += 26) { color.beginPath(); color.moveTo(x, cy - size * 1.2); color.lineTo(x + 14, cy + size * 1.2); color.stroke() }
+    color.lineWidth = 3; for (let y = cy - size; y < cy + size; y += 34) { color.beginPath(); color.moveTo(cx - size * 1.6, y); color.lineTo(cx + size * 1.6, y + 8); color.stroke() }
+    color.restore()
+    trace(color); color.strokeStyle = '#d9d1e6'; color.lineWidth = 2.2; color.stroke()
+    trace(bump); bump.fillStyle = '#0c0c0c'; bump.fill(); bump.strokeStyle = '#c0c0c0'; bump.lineWidth = 4; bump.stroke()
+    // the glow: the torn edge, hot; embers along the cracks
+    glow.save(); glow.shadowColor = '#ff6fb0'; glow.shadowBlur = 22; glow.strokeStyle = '#ff6fb0'; glow.lineWidth = 3.5; trace(glow); glow.stroke(); glow.restore()
+    trace(glow); glow.fillStyle = 'rgba(40,6,22,0.85)'; glow.fill()
+    glow.fillStyle = '#ff9cc8'; for (const line of cracks) for (const [x, y] of line.slice(1, 3)) if (random() < 0.6) { glow.beginPath(); glow.arc(x, y, 2.4, 0, Math.PI * 2); glow.fill() }
+  }
+  return { map: textured(paint, true), bumpMap: textured(dents, false), emissiveMap: textured(heat, true) }
+})()
+function wound(on) {
+  Object.assign(hullMaterial, on ? wounded : { map: skin, bumpMap: grooves, emissiveMap: null })
+  hullMaterial.emissive.set(on ? 0xffffff : 0x000000)
+  hullMaterial.needsUpdate = true
+}
+const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3())
+model.scale.setScalar(1 / size.y); model.position.copy(center).multiplyScalar(-1 / size.y)
+const ship = new THREE.Group(), fittings = new THREE.Group()
+ship.add(model, fittings)
+// laid as the game shows it: seen from above, nose up the screen
+const turning = new THREE.Group()
+ship.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)))
+turning.add(ship)
+scene.add(turning)
+const meshes = []
+model.traverse((c) => { if (c.isMesh) meshes.push({ mesh: c, rest: c.geometry.attributes.position.array.slice() }) })
+
+// the ship's shape (ship-build.mjs; those are shares of the SVG ship's length, 0.985 of this one's)
+const S = 1 / 0.985, at = (share) => 0.5 - share * S // a place along the ship, from its nose, as y
+const line = (table, t) => { for (let i = 1; i < table.length; i++) if (t <= table[i][0]) { const [a, b] = table[i - 1], [c, d] = table[i]; return b + ((d - b) * (t - a)) / (c - a) } return table[table.length - 1][1] }
+const hullRadius = (y) => { const t = (0.5 - y) / S; return S * (t < 0.2388 ? 0.2388 * Math.sqrt(Math.max(0, 1 - ((0.2388 - t) / 0.2388) ** 2)) : line([[0.2388, 0.2388], [0.7996, 0.2388], [0.8379, 0.1255], [0.985, 0.1494]], t)) }
+const POD = { out: 0.5158 * S, radius: 0.1335 * S, top: 0.4666, domeEnd: 0.588 }
+const podRadius = (y) => { const t = (0.5 - y) / S; return S * (t < POD.domeEnd ? 0.1335 * Math.sqrt(Math.max(0, 1 - ((POD.domeEnd - t) / (POD.domeEnd - POD.top)) ** 2)) : 0.1335) }
+/** A point on the hull's skin: `around` degrees from the top (dorsal) toward a pod, at `y`; lifted `off`. */
+const onHull = (around, y, off = 0) => { const a = (around * Math.PI) / 180, r = hullRadius(y) + off; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r) }
+/** A group standing on the hull there: its x across, y toward the nose, z out from the hull. */
+function mount(around, y, off = 0) {
+  const a = (around * Math.PI) / 180, out = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), forward = new THREE.Vector3(0, 1, 0)
+  const group = new THREE.Group()
+  group.position.copy(onHull(around, y, off))
+  group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(forward, out), forward, out))
+  return group
+}
+const white = new THREE.MeshStandardMaterial({ color: 0xf1eef6, roughness: 0.75 })
+const lavender = new THREE.MeshStandardMaterial({ color: 0xb9a6d6, roughness: 0.6, metalness: 0.15 })
+const deep = new THREE.MeshStandardMaterial({ color: 0x8f7fb0, roughness: 0.7 })
+const dark = new THREE.MeshStandardMaterial({ color: 0x2a1a4a, roughness: 0.9 })
+const warm = new THREE.MeshStandardMaterial({ color: 0xffb066, emissive: 0xffb066, emissiveIntensity: 1.1 })
+const pink = new THREE.MeshStandardMaterial({ color: 0xff6fb0, emissive: 0xff6fb0, emissiveIntensity: 2.4 })
+const part = (geometry, material, x = 0, y = 0, z = 0) => { const mesh = new THREE.Mesh(geometry, material); mesh.position.set(x, y, z); return mesh }
+
+// ---- railguns: twin rails in a cradle let into the hull, one on each shoulder, the third down the spine ----
+function railgun(around, breech, length) {
+  const gun = mount(around, breech)
+  gun.add(part(new THREE.BoxGeometry(0.07, 0.12, 0.034), lavender, 0, 0.02, 0.006), part(new THREE.BoxGeometry(0.05, 0.06, 0.016), deep, 0, 0.02, 0.03))
+  for (const x of [-0.019, 0.019]) gun.add(part(new THREE.BoxGeometry(0.013, length, 0.02), white, x, length / 2 + 0.05, 0.03))
+  for (const along of [0.35, 0.7, 0.97]) gun.add(part(new THREE.BoxGeometry(0.062, 0.014, 0.012), deep, 0, 0.05 + length * along, 0.022))
+  // (a strut down to the hull under the rails, where the hull is still there to stand on)
+  gun.add(part(new THREE.BoxGeometry(0.02, 0.02, 0.03), deep, 0, 0.05 + Math.min(length * 0.5, 0.14), 0.012))
+  return gun
+}
+// ---- missile racks: six tubes in a housing let into the hull's top, a rack behind a rack ----
+function rack(i) {
+  const group = mount(0, at(0.415) - i * 0.132, -0.021) // (sunk: only its top face stands clear of the hull's curve)
+  group.add(part(new THREE.BoxGeometry(0.2, 0.108, 0.03), lavender), part(new THREE.BoxGeometry(0.184, 0.092, 0.006), deep, 0, 0, 0.0155))
+  for (let k = 0; k < 6; k++) {
+    const x = ((k % 3) - 1) * 0.062, y = (k < 3 ? 1 : -1) * 0.024
+    group.add(part(new THREE.CylinderGeometry(0.021, 0.021, 0.012, 18).rotateX(Math.PI / 2), white, x, y, 0.0165), part(new THREE.CylinderGeometry(0.016, 0.016, 0.014, 18).rotateX(Math.PI / 2), dark, x, y, 0.0175))
+  }
+  return group
+}
+// ---- point defense: small ball turrets with twin barrels, in pairs: the nose, then down the sides ----
+const TURRETS = [[-34, at(0.11)], [34, at(0.11)], [-66, at(0.36)], [66, at(0.36)], [-66, at(0.72)], [66, at(0.72)]]
+function turret([around, y]) {
+  const group = mount(around, y)
+  group.add(part(new THREE.CylinderGeometry(0.034, 0.038, 0.012, 20).rotateX(Math.PI / 2), deep, 0, 0, 0.004), part(new THREE.SphereGeometry(0.027, 18, 12), white, 0, 0, 0.012))
+  for (const x of [-0.008, 0.008]) { const barrel = part(new THREE.CylinderGeometry(0.0035, 0.0035, 0.06, 8), deep, x, 0.034, 0.032); barrel.rotation.x = 0.45; group.add(barrel) }
+  return group
+}
+// ---- armor: plating over the hull's own shape, growing back from the nose and the pods' fronts, a band a level ----
+function armor(levels) {
+  const group = new THREE.Group()
+  const plate = (radius, top, levelEnds, x = 0, z = 0) => {
+    const profile = []
+    const bottom = levelEnds[levelEnds.length - 1]
+    for (let i = 0; i <= 40; i++) { const y = top - ((top - bottom) * i) / 40; profile.push(new THREE.Vector2(radius(y - 1e-4) + 0.009, y)) }
+    profile.push(new THREE.Vector2(radius(bottom) + 0.001, bottom - 0.004))
+    group.add(part(new THREE.LatheGeometry(profile.reverse(), 48), lavender, x, 0, z)) // (bottom to top: the lathe then faces outward)
+    // a seam where each level's plating ends
+    for (const y of levelEnds) group.add(part(new THREE.TorusGeometry(radius(y) + 0.0095, 0.0045, 8, 48).rotateX(Math.PI / 2), deep, x, y, z))
+  }
+  const ends = (first, step) => Array.from({ length: levels }, (_, i) => at(first + step * (i + 1)))
+  plate(hullRadius, 0.5, ends(0.135, 0.0818))
+  for (const side of [-1, 1]) plate(podRadius, at(POD.top), ends(POD.top + 0.059, 0.0536), 0, side * POD.out)
+  return group
+}
+// ---- the shield: a bubble round the ship that shows at its edge, brighter a level; it breathes ----
+const shieldMaterial = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { strength: { value: 1 }, time: { value: 0 } },
+  vertexShader: 'varying vec3 n; varying vec3 v; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }',
+  fragmentShader: 'uniform float strength; uniform float time; varying vec3 n; varying vec3 v; void main() { float edge = pow(1.0 - abs(dot(normalize(n), normalize(v))), 2.2); float breath = 0.78 + 0.22 * sin(time * 1.25); gl_FragColor = vec4(vec3(0.5, 0.83, 1.0) * (0.06 + edge) * strength * breath, 1.0); }'
+})
+function shield(levels, range) {
+  const bubble = part(new THREE.SphereGeometry(1, 48, 32), shieldMaterial)
+  const grow = 1 + levels * 0.04
+  bubble.scale.set(0.4 * grow, (0.6 + range * 0.02) * grow, 0.8 * grow)
+  bubble.position.y = -range * 0.02
+  shieldMaterial.uniforms.strength.value = 0.45 + levels * 0.3
+  return bubble
+}
+// ---- jump range: the pods longer a step (they hold the capacitor bank), a warm band for each ----
+const STEP = (170 / 3547) * S, CUT = -0.2
+function stretchPods(range) {
+  const longer = (range - 1) * STEP
+  for (const { mesh, rest } of meshes) {
+    const p = mesh.geometry.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const y = (rest[i * 3 + 1] - center.y) / size.y, z = (rest[i * 3 + 2] - center.z) / size.y
+      p.array[i * 3 + 1] = rest[i * 3 + 1] - (Math.abs(z) > 0.37 && y < CUT ? longer * size.y : 0)
+    }
+    p.needsUpdate = true
+  }
+  const group = new THREE.Group()
+  for (const side of [-1, 1]) for (let k = 0; k < range - 1; k++) group.add(part(new THREE.TorusGeometry(POD.radius + 0.002, 0.0055, 10, 40).rotateX(Math.PI / 2), warm, 0, CUT - (k + 0.5) * STEP, side * POD.out))
+  return group
+}
+// ---- the dials ----
+const DIALS = [['range', 'Range', 1, 4], ['railguns', 'Railguns', 0, 3], ['missiles', 'Missile racks', 0, 3], ['pointDefense', 'Point defense', 0, 6], ['armor', 'Armor', 0, 5], ['shields', 'Shields', 0, 3]]
+const given = (q.get('fit') ?? '2,2,1,4,2,1').split(',').map(Number)
+const fit = Object.fromEntries(DIALS.map(([key, , min], i) => [key, given[i] ?? min]))
+let hurt = q.has('hurt')
+const inputs = {}
+for (const [key, name, min, max] of DIALS) {
+  const label = document.createElement('label'), value = document.createElement('b'), input = Object.assign(document.createElement('input'), { type: 'range', min, max, value: fit[key] })
+  input.oninput = () => { fit[key] = Number(input.value); build() }
+  label.append(name + ' ', input, ' ', value)
+  inputs[key] = { input, value }
+  document.getElementById('dials').append(label)
+}
+function build() {
+  fittings.traverse((c) => { if (c.isMesh) c.geometry.dispose() })
+  fittings.clear()
+  fittings.add(stretchPods(fit.range))
+  if (fit.armor) fittings.add(armor(fit.armor))
+  const guns = [[-52, at(0.5), 0.3], [52, at(0.5), 0.3], [0, at(0.33), 0.3]]
+  for (let i = 0; i < fit.railguns; i++) fittings.add(railgun(...guns[i]))
+  for (let i = 0; i < fit.missiles; i++) fittings.add(rack(i))
+  for (let i = 0; i < fit.pointDefense; i++) fittings.add(turret(TURRETS[i]))
+  if (fit.shields) fittings.add(shield(fit.shields, fit.range))
+  wound(hurt)
+  for (const [key] of DIALS) { inputs[key].input.value = fit[key]; inputs[key].value.textContent = fit[key] }
+  document.getElementById('hurt').classList.toggle('on', hurt)
+}
+document.getElementById('plain').onclick = () => { for (const [key, , min] of DIALS) fit[key] = min; hurt = false; build() }
+document.getElementById('all').onclick = () => { for (const [key, , , max] of DIALS) fit[key] = max; build() }
+document.getElementById('hurt').onclick = () => { hurt = !hurt; build() }
+for (const b of document.querySelectorAll('[data-light]')) b.onclick = () => light(b.dataset.light)
+
+const camera = new THREE.PerspectiveCamera(30, 1, 0.01, 100)
+const controls = new OrbitControls(camera, renderer.domElement)
+function look(view) {
+  camera.position.set(...{ top: [0, -0.05, 3.4], quarter: [-1.5, -2.1, 1.7], nose: [-0.5, 2.6, 1.2] }[view]); camera.up.set(...(view === 'top' ? [0, 1, 0] : [0, 0, 1])); controls.target.set(0, -0.05, 0); controls.update()
+  for (const b of document.querySelectorAll('[data-view]')) b.classList.toggle('on', b.dataset.view === view)
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => look(b.dataset.view)
+let spinning = q.has('spin')
+document.getElementById('spin').onclick = (e) => { spinning = !spinning; e.target.classList.toggle('on', spinning) }
+light(q.get('light') ?? 'plane')
+build()
+look(q.get('view') ?? 'quarter')
+function frame(now) {
+  shieldMaterial.uniforms.time.value = now / 1000
+  hullMaterial.emissiveIntensity = 1.1 + 0.5 * Math.sin(now / 420) * Math.sin(now / 1300) // (the hot edges flicker)
+  if (spinning) turning.rotation.z += 0.004
+  renderer.setSize(innerWidth, innerHeight)
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); controls.update()
+  renderer.render(scene, camera)
+  window.__ready = true
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></body></html>
