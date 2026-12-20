@@ -157,7 +157,8 @@ const veteran = shipActor('veteran', { range: 3, rangeLost: 1, baysLost: 1, load
 const trucker = shipActor('trucker', { range: 2, loadout: { armor: 2, pointDefense: 2 } })
 const docked = shipActor('docked', { range: 2, loadout: { armor: 1 } })
 
-// The star itself: a bright ball and its glow.
+// The star itself: a bright ball, its glow and its rays.
+const RAYS = 11 // how far across the rays' sheet is, in the star's radii
 const sun = (() => {
   const group = new THREE.Group()
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ color: 0xffffff }))
@@ -171,7 +172,32 @@ const sun = (() => {
   ctx.fillStyle = fade
   ctx.fillRect(0, 0, 256, 256)
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(sheet), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
-  group.add(ball, glow)
+  // Its rays, as the title screen's sun has them (components/title/title-scene.vue): thin spokes painted
+  // once on two sheets that face the camera and turn slowly against each other. No cost to speak of.
+  const spokes = (lengths, turned) => {
+    const SIZE = 1024
+    const page = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
+    const pen = page.getContext('2d')
+    pen.translate(SIZE / 2, SIZE / 2)
+    pen.globalCompositeOperation = 'lighter'
+    lengths.forEach((length, n) => {
+      pen.save()
+      pen.rotate(((n * 180) / lengths.length + turned) * (Math.PI / 180))
+      pen.scale(length, 0.03)
+      const spoke = pen.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2)
+      spoke.addColorStop(0, 'rgba(255,255,255,0.5)')
+      spoke.addColorStop(0.25, 'rgba(255,255,255,0.3)')
+      spoke.addColorStop(1, 'rgba(255,255,255,0)')
+      pen.fillStyle = spoke
+      pen.beginPath()
+      pen.arc(0, 0, SIZE / 2, 0, Math.PI * 2)
+      pen.fill()
+      pen.restore()
+    })
+    return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(page), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
+  }
+  const rays = [spokes(Array(9).fill(1), 0), spokes(Array.from({ length: 9 }, (_, n) => 0.6 + (n % 4) * 0.12), 10)]
+  group.add(ball, glow, ...rays)
   scene.add(group)
   return {
     group,
@@ -182,7 +208,14 @@ const sun = (() => {
       ball.scale.setScalar(radius)
       glow.material.color.set(color)
       glow.scale.setScalar(radius * 6)
+      for (const sheet of rays) { sheet.material.color.set(color).lerp(new THREE.Color(0xffffff), 0.35); sheet.scale.setScalar(radius * RAYS) }
       starLight.color.set(color)
+    },
+    /** Its rays at this moment: turning slowly, one sheet against the other, the second one breathing. */
+    turn(t) {
+      rays[0].material.rotation = t * 0.05
+      rays[1].material.rotation = -t * 0.05
+      rays[1].material.opacity = 0.75 + 0.25 * Math.sin(t * 0.7)
     }
   }
 })()
@@ -1157,6 +1190,7 @@ function draw(time) {
   const high = view.at.distanceTo(EARTH) - GROUND
   thinClouds(t < T.leap ? high : 1000)
   lightCities()
+  sun.turn(t)
   camera.up.copy(view.up)
   camera.position.copy(view.at)
   camera.lookAt(view.look)
