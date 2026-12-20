@@ -25,10 +25,19 @@ const rad = (degrees) => (degrees * Math.PI) / 180
 const turn = (from, to) => ((((to - from) % 360) + 540) % 360) - 180
 const smoothstep = (x) => x * x * (3 - 2 * x)
 
+/**
+ * The way an asteroid faces (updateTelemetry's rotation for it). In the 3D trial a station on an
+ * asteroid stands on the rock and turns with it, so its pads do too.
+ */
+function rockFacing(rock, gameTime) {
+  const roam = asteroidRoam(rock.section, gameTime)
+  return orbitAt(rock.orbit.radius + roam.radius, rock.orbit.speed, gameTime, (rock.orbit.phase ?? 0) + roam.phase).angle
+}
+
 /** Where a ship sits at a pad (dockGeometry's shape), relative to the station's planet. */
 function padPoseFor(dock, gameTime) {
   const station = orbitAt(dock.orbit.radius, dock.orbit.speed, gameTime)
-  const direction = -station.angle * 4 + dock.pad
+  const direction = (dock.rock ? rockFacing(dock.rock, gameTime) : -station.angle * 4) + dock.pad
   return {
     x: station.x + Math.cos(rad(direction)) * dock.distance,
     y: station.y + Math.sin(rad(direction)) * dock.distance,
@@ -64,6 +73,8 @@ export default class Sprite {
     }
     // Absolute position in the star system.
     this.position = { x: 0, y: 0 }
+    // (3D trial) the asteroid a station stands on: it turns with the rock, not at its own spin.
+    this.rock = THREE_MODE && object.onAsteroid ? (objects?.[object.orbiting] ?? null) : null
     // Degrees ahead on its orbit (ships sharing one are spread out; see sdk/game/orbits.js
     // shipOrbitPhases). When the ships sharing an orbit change, it glides to its new place.
     this.phase = object.orbit?.phase ?? 0
@@ -96,6 +107,7 @@ export default class Sprite {
     let y = orbit.y
     // Sprites face along their orbit's radius; stations spin four times as fast, the other way.
     let rotation = this.type == 'station' || this.type == 'shell' ? -orbit.angle * 4 : orbit.angle
+    if (this.rock) rotation = rockFacing(this.rock, gameTime)
 
     if (this.type === 'ship') {
       const target = this.dock ? 1 : 0
@@ -129,6 +141,8 @@ export default class Sprite {
     return {
       orbit: station.orbit,
       pad: object.dock.pad,
+      // (3D trial) the asteroid the station stands on: its pads turn with the rock, not at the station's spin
+      rock: THREE_MODE && station.onAsteroid ? (objects[station.orbiting] ?? null) : null,
       // (in the 3D trial the ship docks belly in, its fuselage a clamp's reach from the pad: libs/three-mode.js)
       distance: THREE_MODE
         ? ((DOCK_3D.face + DOCK_3D.gap) * stationRadius) / ART.station + DOCK_3D.hull * SHIP_LENGTH * shipScale

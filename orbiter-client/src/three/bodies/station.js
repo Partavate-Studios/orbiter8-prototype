@@ -1,12 +1,109 @@
-// A space station (or one still being built: a shell) in 3D. (A stand-in: a plain six-sided slab.)
+// A space station (or one still being built: a shell) in 3D: the model of docs/mockups/station-3d/
+// (station-parts-build.mjs), showing the parts the station has, and a docking clamp at each pad.
+//
+// The model is already in the station art's units (14.5 across the flats) and seen from +z, its
+// buildings on the same faces as the SVG station's attachments. Its parts, by node: `frame` always;
+// `bracket-X` while building X isn't built; `X` once it is; `complete` with all three. A shell (no
+// port yet) is the frame alone.
 import * as THREE from 'three'
-import { ART } from '@/libs/sprite-types'
+import { DOCK_3D } from '@/libs/three-mode'
+import { PADS } from '@orbiter8/sdk/game/docking'
+import { loadModel, loadSheet } from '../assets.js'
+import modelUrl from '@/assets/models/station-parts.glb?url'
+import platingUrl from '@/assets/models/station-plating.svg?url'
+import platingBumpUrl from '@/assets/models/station-plating-bump.svg?url'
+import platesUrl from '@/assets/models/station-plates.svg?url'
+import platesBumpUrl from '@/assets/models/station-plates-bump.svg?url'
+import { createClamp } from '../station-clamp.js'
 
-const slab = new THREE.CylinderGeometry(ART.station, ART.station, 2, 6).rotateX(Math.PI / 2)
-const material = new THREE.MeshStandardMaterial({ color: 0xf1eef6, roughness: 0.8 })
+const BUILDINGS = ['yard', 'armory', 'autofactory']
+// The painted skin, by the model's material names: the ring's thirds and the blocks and towers.
+const SKINS = {
+  Plating: { map: platingUrl, bump: platingBumpUrl, width: 2048, height: 1024 },
+  Plates: { map: platesUrl, bump: platesBumpUrl, width: 1024, height: 1024 }
+}
+const BUMP = 1.5
+const rad = (degrees) => (degrees * Math.PI) / 180
 
-export function createStation() {
+let model = null
+/** The model with its skin, once for every station (clones share its geometry and materials). */
+function station() {
+  model ??= (async () => {
+    const [scene, sheets] = await Promise.all([
+      loadModel(modelUrl),
+      Promise.all(Object.entries(SKINS).map(async ([name, { map, bump, width, height }]) => [name, await Promise.all([loadSheet(map, { width, height }), loadSheet(bump, { width, height, color: false })])]))
+    ])
+    const skins = Object.fromEntries(sheets)
+    scene.traverse((child) => {
+      const skin = child.isMesh && skins[child.material.name]
+      if (!skin || child.material.map) return
+      child.material.map = skin[0]
+      child.material.bumpMap = skin[1]
+      child.material.bumpScale = BUMP
+      child.material.needsUpdate = true
+    })
+    return scene
+  })()
+  return model
+}
+
+/** Whether a part of the model shows on this station. */
+function shows(part, object) {
+  if (part === 'frame') return true
+  if (object.type === 'shell') return false
+  const built = BUILDINGS.filter((building) => object[building])
+  if (part === 'complete') return built.length === BUILDINGS.length
+  if (part.startsWith('bracket-')) return !built.includes(part.slice('bracket-'.length))
+  return built.includes(part)
+}
+
+export function createStation(object) {
   const group = new THREE.Group()
-  group.add(new THREE.Mesh(slab, material))
-  return { group }
+  let current = object
+  let copy = null
+  let disposed = false
+
+  const showParts = () => {
+    for (const node of copy?.children ?? []) node.visible = shows(node.name, current)
+  }
+  station().then((scene) => {
+    if (disposed) return
+    copy = scene.clone()
+    showParts()
+    group.add(copy)
+  })
+
+  // a clamp at each pad, in its own turned group: x out through the pad, y along its face, z up
+  const clamps = new Map(
+    PADS.map((pad) => {
+      const clamp = createClamp(DOCK_3D.face)
+      clamp.group.rotation.z = -rad(pad)
+      group.add(clamp.group)
+      return [pad, clamp]
+    })
+  )
+
+  return {
+    group,
+    setClamp(pad, state) {
+      clamps.get(pad)?.set(state)
+    },
+    update({ now, stage, sprite }) {
+      for (const clamp of clamps.values()) clamp.update(now)
+      // on an asteroid: stand on its deck and turn with it, not on its own
+      const rock = current.onAsteroid ? stage.bodyOf(sprite.orbiting) : null
+      if (rock) {
+        group.rotation.z = rock.group.rotation.z
+        if (rock.deck != null) group.position.z = rock.deck * rock.group.scale.x
+      }
+    },
+    refresh(next) {
+      current = next
+      showParts()
+    },
+    dispose() {
+      disposed = true
+      for (const clamp of clamps.values()) clamp.dispose()
+    }
+  }
 }

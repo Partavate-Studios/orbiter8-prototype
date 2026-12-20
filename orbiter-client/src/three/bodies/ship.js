@@ -1,13 +1,238 @@
-// A ship in 3D. (A stand-in: a plain cone.) The SVG ship is drawn nose down its sprite's y (turned
-// 180°, sprite-transform.svg.vue), which is +y here.
+// A ship in 3D: the Orbiter 8 (assets/models/ship-skinned.glb) in its painted skin, with what's fitted
+// showing on its outside (three/ship-fittings.js), engine plumes, and docking belly in (Koda's calls
+// on docs/mockups/ship-3d/ship-fittings.html and docs/mockups/station-3d/docking.html).
+//
+// How it lies. The SVG ship's art is turned 180° (sprite-transform.svg.vue), so its nose points down
+// its sprite's y: seen here (y up), that is the group's -y. The model's own axes are nose +Y, dorsal
+// +X, pods on ±Z; `hull` holds it one unit long and turns it nose -y, dorsal +z (toward the viewer),
+// pods on ±x. Docked, the station is on the group's +x (libs/sprite.js padPose).
 import * as THREE from 'three'
-import { SHIP_LENGTH } from '@/libs/sprite-types'
+import { SHIP_LENGTH, spriteScaleOf } from '@/libs/sprite-types'
+import { DOCK_3D } from '@/libs/three-mode'
+import shipUrl from '@/assets/models/ship-skinned.glb?url'
+import skinUrl from '@/assets/models/ship-texture.svg?url'
+import bumpUrl from '@/assets/models/ship-bump.svg?url'
+import { loadModel, loadSheet } from '../assets.js'
+import { SHAPE, createFittings, showsDamage } from '../ship-fittings.js'
 
-const cone = new THREE.ConeGeometry(SHIP_LENGTH * 0.25, SHIP_LENGTH, 16)
-const material = new THREE.MeshStandardMaterial({ color: 0xf1eef6, roughness: 0.8 })
+const rad = (degrees) => (degrees * Math.PI) / 180
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const smooth = (x) => { x = clamp01(x); return x * x * (3 - 2 * x) }
+/** 0 at `from`, 1 at `to`, eased between (either way round). */
+const span = (x, from, to) => smooth((x - from) / (to - from))
 
-export function createShip() {
+// Where the model sits along the sprite, as shares of its length toward the nose. In flight, where
+// the SVG ship is drawn: its nose 2300 of its 3547 ahead of the sprite's middle. At a pad, the clamp
+// (which is at the sprite's middle) holds the fuselage ahead of the struts, 0.42 of the SVG ship's
+// length from the nose, as on the docking mockup.
+const AHEAD = { flying: 2300 / 3547 - 0.5, docked: -(0.5 - 0.42 * SHAPE.S) }
+
+// Docking, in the station art's units, by how far the ship is from where it sits docked.
+const ROLL = { done: 3, from: 14 } // the quarter turn: finished before the pods could reach the station
+const CLAMP = { out: 2, from: 7, shut: 0.45, open: 0.05, lit: 0.12 } // the boom out as it nears; fingers shut and lit once it's there
+const FORGET = 24 // a pad it has left is forgotten past this
+const ROLL_S = 0.9 // the fastest the roll turns (a visit can change where it's headed in one frame)
+
+// The engines: a plume behind each nozzle (the main engine, then a pod each side), in the model's units.
+const PLUME = {
+  rest: { level: 0.7, main: 0.6, pod: 0.38 }, // idling in orbit
+  flight: { level: 1, main: 2.1, pod: 1.3 }, // under way to another planet
+  ease: 1.6 // how fast it changes, per second
+}
+const NOZZLES = [
+  { z: 0, y: -0.5, radius: SHAPE.hullTail, pod: false },
+  { z: SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true },
+  { z: -SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true }
+]
+// (tip at the origin's -y, mouth at the origin: scaled to each nozzle's width and the plume's length)
+const plumeShape = new THREE.ConeGeometry(1, 1, 28, 1, true).translate(0, -0.5, 0)
+const glowShape = new THREE.CircleGeometry(1, 28).rotateX(Math.PI / 2)
+// Lavender-white at the core, out to the purple inside the engine bells (the skin sheet's engine
+// gradient). Soft: brightest where the cone faces the viewer, nothing at its edge or its tip.
+const plumeMaterial = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  premultipliedAlpha: true,
+  uniforms: { level: { value: 0 }, time: { value: 0 } },
+  vertexShader:
+    'varying vec3 n; varying float along; void main() { n = normalize(normalMatrix * normal); along = -position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader:
+    'uniform float level; uniform float time; varying vec3 n; varying float along;' +
+    'void main() {' +
+    '  float facing = abs(normalize(n).z);' + // (seen from straight above: the view is along z)
+    '  float fade = pow(1.0 - along, 1.7) * smoothstep(0.0, 0.05, along);' +
+    '  float flicker = 0.9 + 0.1 * sin(time * 19.0 - along * 11.0) * sin(time * 6.3 + along * 3.0);' +
+    '  float core = pow(facing, 5.0) * fade;' +
+    '  vec3 color = mix(mix(vec3(0.29, 0.18, 0.66), vec3(0.72, 0.61, 1.0), fade), vec3(0.95, 0.92, 1.0), core);' +
+    '  float glow = pow(facing, 1.2) * fade * flicker * level * 1.5;' +
+    '  gl_FragColor = vec4(color * glow, glow * 0.5);' +
+    '}'
+})
+
+/** The hull, loaded once: its geometry (shared), how to bring it to one unit long, and its skin. */
+let loading = null
+function loadHull() {
+  loading ??= Promise.all([loadModel(shipUrl), loadSheet(skinUrl), loadSheet(bumpUrl, { color: false })]).then(([scene, skin, grooves]) => {
+    let geometry = null
+    scene.traverse((child) => { if (child.isMesh) geometry ??= child.geometry })
+    geometry.computeBoundingBox()
+    const size = geometry.boundingBox.getSize(new THREE.Vector3())
+    const center = geometry.boundingBox.getCenter(new THREE.Vector3())
+    const material = new THREE.MeshStandardMaterial({ map: skin, bumpMap: grooves, bumpScale: 1.5, roughness: 0.7, metalness: 0.05 })
+    return { geometry, size, center, material, skin, grooves }
+  })
+  return loading
+}
+
+export function createShip(object) {
   const group = new THREE.Group()
-  group.add(new THREE.Mesh(cone, material))
-  return { group }
+  // `rolled` turns about the nose's axis and slides along it; `hull` is the model's own axes, one unit long.
+  const rolled = new THREE.Group()
+  const hull = new THREE.Group()
+  hull.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)))
+  hull.scale.setScalar(SHIP_LENGTH)
+  rolled.add(hull)
+  group.add(rolled)
+
+  const plume = plumeMaterial.clone()
+  const glow = new THREE.MeshBasicMaterial({ color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+  const engines = NOZZLES.map((nozzle) => {
+    const cone = new THREE.Mesh(plumeShape, plume)
+    const disc = new THREE.Mesh(glowShape, glow)
+    disc.scale.setScalar(nozzle.radius * 0.8)
+    hull.add(cone, disc)
+    return { ...nozzle, cone, disc }
+  })
+
+  let fittings = null
+  let fitted = object.fitted
+  let disposed = false
+  loadHull().then((parts) => {
+    if (disposed) return
+    fittings = createFittings(parts)
+    hull.add(fittings.group)
+    fit()
+  })
+  function fit() {
+    if (!fittings) return
+    fittings.set(fitted)
+    // longer pods end further back, and their engines with them
+    for (const engine of engines) {
+      const y = engine.y - (engine.pod ? fittings.podsLonger : 0)
+      engine.cone.position.set(0, y + 0.012, engine.z)
+      engine.disc.position.set(0, y + 0.03, engine.z)
+    }
+  }
+  fit()
+
+  // Animation state: how far rolled (0 flat, 1 belly to the station), the engines' level, the pad
+  // last headed for (so undocking unrolls and lets go of the same clamp), and the last frame's time.
+  const state = { roll: 0, thrust: 0, burn: PLUME.rest.level, pad: null, clamped: false, last: null }
+
+  function update(frame) {
+    const { sprite, now } = frame
+    const first = state.last == null
+    const elapsed = first ? 0 : Math.min(0.1, (now - state.last) / 1000)
+    state.last = now
+
+    const away = docking(frame)
+    const target = away == null ? 0 : 1 - span(away, ROLL.done, ROLL.from)
+    const step = first ? 1 : elapsed / ROLL_S
+    state.roll = Math.abs(target - state.roll) <= step ? target : state.roll + Math.sign(target - state.roll) * step
+    const turned = smooth(state.roll)
+    rolled.rotation.y = -turned * (Math.PI / 2)
+    rolled.position.y = -SHIP_LENGTH * (AHEAD.flying + (AHEAD.docked - AHEAD.flying) * turned)
+    // A station on an asteroid stands above the rock's middle (the asteroid's deck): rise to its pad.
+    const port = state.pad && frame.sprites[state.pad.station]
+    const rock = port?.object.onAsteroid ? frame.stage.bodyOf(port.orbiting) : null
+    group.position.z = rock?.deck != null ? turned * rock.deck * rock.group.scale.x : 0
+
+    // Engines: long and bright on the way to another planet, short at rest in orbit, out at the pad.
+    const mode = sprite.transit ? PLUME.flight : PLUME.rest
+    const ease = first ? 1 : Math.min(1, elapsed * PLUME.ease)
+    state.thrust += ((sprite.transit ? 1 : 0) - state.thrust) * ease
+    state.burn += (mode.level * (1 - turned) - state.burn) * ease
+    plume.uniforms.level.value = state.burn
+    plume.uniforms.time.value = now / 1000
+    glow.opacity = Math.min(1, state.burn * 1.4)
+    for (const engine of engines) {
+      const rest = engine.pod ? PLUME.rest.pod : PLUME.rest.main
+      const flight = engine.pod ? PLUME.flight.pod : PLUME.flight.main
+      engine.cone.scale.set(engine.radius * 0.9, rest + (flight - rest) * state.thrust, engine.radius * 0.9)
+      engine.cone.visible = engine.disc.visible = state.burn > 0.01
+    }
+    fittings?.animate(now)
+  }
+
+  /**
+   * Docking this frame: works the station's clamp, and returns how far the ship is from where it
+   * sits docked (in the station art's units), or null when it's headed for no pad and near none.
+   */
+  function docking({ sprite, sprites, objects, scale, stage }) {
+    // The pad it's headed for: really docked (and not off visiting in my view), or the pad of the
+    // station I selected (libs/sprite.js visitDock; stores/starmap.js followSelection).
+    const heading = sprite.visit
+      ? sprite.visitDock && { station: sprite.visitStation, dock: sprite.visitDock }
+      : sprite.dock && { station: sprite.object.dock.station, dock: sprite.dock }
+    if (heading && (state.pad?.station !== heading.station || state.pad.pad !== heading.dock.pad)) {
+      release(stage)
+      state.pad = { station: heading.station, pad: heading.dock.pad, distance: heading.dock.distance }
+    }
+    const pad = state.pad
+    const station = pad && sprites[pad.station]
+    if (!station) { state.pad = null; return null }
+
+    // (the station's own turn puts its pads; libs/sprite.js padPoseFor)
+    const direction = rad(station.telemetry.rotation + pad.pad)
+    const stationScale = spriteScaleOf(station.object, objects)
+    const x = station.position.x + Math.cos(direction) * pad.distance - sprite.position.x
+    const y = station.position.y + Math.sin(direction) * pad.distance - sprite.position.y
+    const away = Math.hypot(x, y) / stationScale
+    if (!heading && away > FORGET) { release(stage); return null }
+
+    // The clamp: its boom slides out, fingers wide, as the ship closes in; shut and lit when it's there.
+    const out = 1 - span(away, CLAMP.out, CLAMP.from)
+    if (out > 0) {
+      const radius = (SHAPE.hull * SHIP_LENGTH * scale) / stationScale
+      stage.bodyOf(pad.station)?.setClamp?.(pad.pad, {
+        reach: DOCK_3D.face + DOCK_3D.gap * out,
+        grip: radius,
+        deep: radius * 1.15,
+        open: span(away, CLAMP.open, CLAMP.shut),
+        lit: 1 - span(away, 0, CLAMP.lit)
+      })
+      state.clamped = true
+    } else if (state.clamped) {
+      stage.bodyOf(pad.station)?.setClamp?.(pad.pad, null)
+      state.clamped = false
+    }
+    return away
+  }
+
+  /** Lets go of the pad it was headed for. */
+  function release(stage) {
+    if (state.pad && state.clamped) stage.bodyOf(state.pad.station)?.setClamp?.(state.pad.pad, null)
+    state.pad = null
+    state.clamped = false
+  }
+
+  return {
+    group,
+    update,
+    refresh(next) {
+      fitted = next.fitted
+      fit()
+    },
+    dispose() {
+      disposed = true
+      plume.dispose()
+      glow.dispose()
+      fittings?.dispose()
+    },
+    /** What it shows, for the console and the harness. */
+    get state() {
+      return { ...state, fitted, damaged: showsDamage(fitted) }
+    }
+  }
 }

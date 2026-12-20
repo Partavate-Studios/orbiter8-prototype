@@ -247,3 +247,79 @@ export function planetTexture(id, planetClass, size) {
   }
   return textures.get(key)
 }
+
+/** The sphere's map, in pixels around the world: twice the face's, as only half of it is seen at once. */
+const WRAP = 1024
+
+/** The whole map laid flat, pixel by pixel as the face is painted, so it wraps a sphere without a seam. */
+function paintWrap(map) {
+  const canvas = document.createElement('canvas')
+  const width = (canvas.width = WRAP)
+  const height = (canvas.height = WRAP / 2)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  const out = ctx.createImageData(width, height)
+  const data = out.data
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const color = RGB[cellAt(map, (x + 0.5) / width, (y + 0.5) / height)]
+      const to = (y * width + x) * 4
+      data[to] = color[0]
+      data[to + 1] = color[1]
+      data[to + 2] = color[2]
+      data[to + 3] = 255
+    }
+  }
+  ctx.putImageData(out, 0, 0)
+  return canvas
+}
+
+/** The clouds as a picture of their own: white, as thick as paintClouds made them. */
+function cloudCanvas(alpha) {
+  const canvas = document.createElement('canvas')
+  canvas.width = CLOUD_W
+  canvas.height = CLOUD_H
+  const ctx = canvas.getContext('2d')
+  const out = ctx.createImageData(CLOUD_W, CLOUD_H)
+  out.data.fill(255)
+  for (let i = 0; i < alpha.length; i++) out.data[i * 4 + 3] = alpha[i]
+  ctx.putImageData(out, 0, 0)
+  return canvas
+}
+
+/**
+ * A planet's pictures for a real sphere (the 3D trial, three/bodies/planet.js): the same map and
+ * clouds as its face, each laid flat (2:1, north at the top, once round the world from left to
+ * right) and left unlit, as the sphere is lit and turned where it's drawn. Painted anew each time:
+ * whoever asks keeps them (they are big, and a planet in 3D holds its own for as long as it's drawn).
+ * Null with `?maps=off`, or where there's no canvas.
+ * @param {number | string} id  the planet's id: the map's seed
+ * @param {number} planetClass
+ * @param {number} size
+ * @returns {{ map: HTMLCanvasElement, clouds: HTMLCanvasElement | null, turned: number } | null}
+ *   turned: how far round the world (0 to 1) the middle of the SVG face looks
+ */
+export function planetSphere(id, planetClass, size) {
+  if (!PLANET_MAPS) return null
+  try {
+    const started = performance.now()
+    const world = planetMap(id, planetClass, TILES ?? mapColumns(Number(size)))
+    const map = paintWrap(world)
+    if (!map) return null
+    const clouds = PLANET_CLOUDS && CLOUDY.includes(Number(planetClass)) ? cloudCanvas(paintClouds(id)) : null
+    if (params?.has('maptime'))
+      console.log(
+        '[maptime] planet ' +
+          id +
+          "'s sphere, " +
+          world.cols +
+          ' across: ' +
+          (performance.now() - started).toFixed(0) +
+          ' ms'
+      )
+    return { map, clouds, turned: (Number(id) % 97) / 97 }
+  } catch {
+    // no canvas here: the planet keeps its plain look
+    return null
+  }
+}
