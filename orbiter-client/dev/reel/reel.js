@@ -714,7 +714,7 @@ const deck = (() => {
   })
   // the wall goes on past the picture's edges, dark, in case the camera sees over them
   for (const [x, y, wide, high] of [[0, tall, DECK.wide * 3, tall], [0, -tall, DECK.wide * 3, tall], [DECK.wide, 0, DECK.wide, tall], [-DECK.wide, 0, DECK.wide, tall]]) {
-    const more = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({ color: 0x030207, depthWrite: false, depthTest: false }))
+    const more = new THREE.Mesh(new THREE.PlaneGeometry(wide, high), new THREE.MeshBasicMaterial({ color: 0x090714, transparent: true, depthWrite: false, depthTest: false })) // (transparent only so it is drawn with the picture, after the stars)
     more.position.set(x + (-(961.5 - 960) / 1920) * DECK.wide, y + (-(600 - 513.5) / 1200) * tall, 0)
     more.renderOrder = 50
     more.frustumCulled = false
