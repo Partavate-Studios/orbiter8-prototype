@@ -23,7 +23,7 @@ import { factories } from './bodies/index.js'
 
 const LIFT = 15
 const STRENGTH = 3
-const NIGHT = { color: 0x3c285a, strength: 0.35 } // the purple that fills the side away from the star
+const NIGHT = { color: 0x3c285a, strength: 0.25 } // the purple that fills the side away from the star
 const BLACK_HOLE_LIGHT = '#8d7fc0' // a black hole gives no light of its own: its disc's dim glow
 const DEPTH = 200000 // pixels in front of and behind the map that are drawn
 // As the SVG sprites do (components/star-map/sprites/sprite-transform.svg.vue): moons, stations and

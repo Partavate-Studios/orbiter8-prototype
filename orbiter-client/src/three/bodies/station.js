@@ -25,8 +25,8 @@ const SKINS = {
 const BUMP = 1.5
 // The model and its sheets are the Orbiter 8's own near-white. Koda (2026-12-20): the station a tad
 // greyer than the ship, so the two read apart under the same star.
-const STEEL = 0xcfcdd8
-const PAINTED = ['Hull', 'Plating', 'Plates']
+// Its plating leans blue; the frame stays the plain grey.
+const PAINT = { Hull: 0xcfcdd8, Plating: 0xbcc6e0, Plates: 0xbcc6e0 }
 const rad = (degrees) => (degrees * Math.PI) / 180
 
 let model = null
@@ -39,7 +39,7 @@ function station() {
     ])
     const skins = Object.fromEntries(sheets)
     scene.traverse((child) => {
-      if (child.isMesh && PAINTED.includes(child.material.name)) child.material.color.set(STEEL)
+      if (child.isMesh && PAINT[child.material.name]) child.material.color.set(PAINT[child.material.name])
       const skin = child.isMesh && skins[child.material.name]
       if (!skin || child.material.map) return
       child.material.map = skin[0]
