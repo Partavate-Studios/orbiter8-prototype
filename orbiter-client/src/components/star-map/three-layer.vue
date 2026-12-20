@@ -47,6 +47,7 @@ export default {
         gameTime: map.gameTime,
         now,
         selected: ui.selected,
+        hovered: ui.hovered,
         isOnScreen: ui.isOnScreen
       })
     }

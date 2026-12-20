@@ -106,14 +106,15 @@ const RING_SHOWN_ABOVE = 24
 export const RING_COLOR = { faint: '#c3b3da', bright: '#e6dcf5' }
 /**
  * Orbit trails (a trial, 2026-12-19, Koda: full rings clutter the view): an ordinary orbit shows only
- * the stretch its body has just covered, a sixth of the circle, fading out behind it. What's selected
+ * the stretch its body has just covered, fading out behind it (a sixth of the circle at first; Koda,
+ * 2026-12-20: a third of that is enough). What's selected
  * or under the pointer still shows its whole ring. `?trails=off` in the address draws full rings.
  */
 export const ORBIT_TRAILS = typeof location === 'undefined' || new URLSearchParams(location.search).get('trails') !== 'off'
 /** A trail's opacity at its head, next to a full ordinary ring's: brighter, as there is far less of it. */
 export const TRAIL_BRIGHTER = 1.8
 /** A trail's length, in degrees. */
-export const TRAIL_DEGREES = 60
+export const TRAIL_DEGREES = 20
 /** An ordinary ring's opacity, next to the selected or hovered one's (1). */
 export const RING_FAINT = 0.4
 

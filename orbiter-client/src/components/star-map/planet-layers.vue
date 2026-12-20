@@ -20,8 +20,9 @@
       >
         <g>
           <!-- Rings first, so a ring never crosses a body. Ships at a planet all share one orbit. -->
+          <!-- (in the 3D trial they are in the 3D layer: three/rings.js) -->
           <orbit-ring
-            v-for="childIndex in childrenOf(planetIndex)"
+            v-for="childIndex in ringsOf(planetIndex)"
             :key="'ring-' + childIndex"
             :r="systemObjects[childIndex].orbit.radius"
             :sprite="sprites[childIndex]"
@@ -50,6 +51,7 @@ import OrbitRing from './sprites/orbit-ring.svg.vue'
 import { useUIStore } from '@/stores/ui'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeStyle } from '@/libs/dom-writes'
+import { THREE_MODE } from '@/libs/three-mode'
 
 // Room around a planet's outermost orbit for the orbiting bodies and their labels, in world units.
 const LAYER_PADDING = 30
@@ -119,6 +121,9 @@ export default {
     this.stopFrames()
   },
   methods: {
+    ringsOf(planetIndex) {
+      return THREE_MODE ? [] : this.childrenOf(planetIndex)
+    },
     childrenOf(planetIndex) {
       return this.childIndexes[planetIndex] ?? []
     },

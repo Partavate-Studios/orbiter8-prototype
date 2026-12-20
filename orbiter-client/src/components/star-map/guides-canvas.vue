@@ -16,6 +16,7 @@ import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { WORLD_OFFSET_Y, HELIOPAUSE_RADIUS, BELT_WIDTH } from '@/constants'
 import { writeStyle } from '@/libs/dom-writes'
 import { ART, ORBIT_TRAILS, TRAIL_DEGREES, TRAIL_BRIGHTER, RING_COLOR, RING_FAINT, ringOpacity, ringWidth, spriteScaleOf } from '@/libs/sprite-types'
+import { THREE_MODE } from '@/libs/three-mode'
 import { STAR_CLASSES, PLANET_COLORS, BELT } from '@/libs/palette'
 
 // A dim glow around the star (normal and high graphics): deep space's purple, warmed or cooled toward
@@ -151,7 +152,8 @@ export default {
       // In the neighbor view, the heliopause becomes that view's star (neighbor-view.svg.vue).
       if (!this.neighborView) this.drawHeliopause(ctx)
       this.drawBelt(ctx, pixels)
-      this.drawStarOrbits(ctx, pixels)
+      // (in the 3D trial the rings and trails are in the 3D layer: three/rings.js)
+      if (!THREE_MODE) this.drawStarOrbits(ctx, pixels)
     },
     /**
      * The asteroid belt far out (D81): a thick translucent band, one circle in a single stroke (Koda,

@@ -21,6 +21,7 @@ import { STAR_CLASSES } from '@/libs/palette'
 import { THREE_TYPES } from '@/libs/three-mode'
 import { factories } from './bodies/index.js'
 import { createSpots } from './spots.js'
+import { createRings } from './rings.js'
 
 export const LIFT = 15
 export const STRENGTH = 3
@@ -49,7 +50,8 @@ export function createStage(canvas) {
   world.add(starLight)
   scene.add(world, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength))
 
-  const spots = createSpots(scene, 3)
+  const spots = createSpots(scene)
+  const rings = createRings(world)
 
   /** @type {Map<string, { type: string, object: object, body: object }>} */
   const bodies = new Map()
@@ -69,6 +71,7 @@ export function createStage(canvas) {
    * @param {number} frame.gameTime
    * @param {number} frame.now  performance.now()
    * @param {string | null} frame.selected
+   * @param {string | null} frame.hovered
    */
   function draw(frame) {
     const { view, groupPixels, width, height, sprites, objects } = frame
@@ -122,6 +125,8 @@ export function createStage(canvas) {
       entry.body.update?.(context)
     }
     for (const key of bodies.keys()) if (!sprites[key]) remove(key)
+    rings.update(frame, pixels)
+    spots.settle((camera.left + camera.right) / 2, (camera.top + camera.bottom) / 2)
     renderer.render(scene, camera)
   }
 
@@ -144,6 +149,7 @@ export function createStage(canvas) {
     shine: spots.shine,
     dispose() {
       for (const key of [...bodies.keys()]) remove(key)
+      rings.dispose()
       renderer.dispose()
     }
   }
