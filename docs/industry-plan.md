@@ -45,6 +45,12 @@ current testnet.
 - **One screen shows everything you own in the system**: every planet's, asteroid's, port's and
   autofactory's goods, drones and cargo ships.
 
+## A note from Koda (2026-12-20): the solar autofactory
+
+The only autofactory big enough to build a new Orbiter 8 would be in orbit around the sun, powered by
+intense solar energy. Koda has more to go with this; it's written down here to come back to. (It
+bears on open question 8, a second Orbiter 8, and on which of the three autofactories builds ships.)
+
 ## The drones' names (Claude's suggestions)
 
 Two short names that read as a pair, work as button labels on a phone, and say what the drone does
