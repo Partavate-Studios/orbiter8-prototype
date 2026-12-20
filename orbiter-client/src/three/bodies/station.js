@@ -16,6 +16,7 @@ import platingBumpUrl from '@/assets/models/station-plating-bump.svg?url'
 import platesUrl from '@/assets/models/station-plates.svg?url'
 import platesBumpUrl from '@/assets/models/station-plates-bump.svg?url'
 import { createClamp } from '../station-clamp.js'
+import { CRAFT_LENGTH, createTraffic, flyTraffic, trafficOf } from '../station-traffic.js'
 
 const BUILDINGS = ['yard', 'armory', 'autofactory']
 // The painted skin, by the model's material names: the ring's thirds and the blocks and towers.
@@ -29,6 +30,9 @@ const BUMP = 1.5
 // Its plating leans blue and its frame as far toward red, so the two read apart as well.
 const PAINT = { Hull: 0xdcc6c0, Plating: 0xbcc6e0, Plates: 0xbcc6e0 }
 const rad = (degrees) => (degrees * Math.PI) / 180
+// Its little craft are drawn once they'd be this many pixels long (smaller, they're only shimmer).
+const TRAFFIC_FROM_PX = 2.5
+const seedOf = (object) => [...String(object.id ?? object.orbiting ?? '')].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) >>> 0, 7)
 
 // Floodlights on the plating: two pools of light to each of the hexagon's six sides, on the viewer's
 // side. Not lights: with fifteen stations that would be 180 of them. The pools are worked out in the
@@ -137,6 +141,19 @@ export function createStation(object) {
     copy = assemble(scene, current).clone()
     group.add(copy)
   }
+  // The little craft about it (three/station-traffic.js): made the first time they'd be big enough
+  // to see, and again when the station has grown.
+  let traffic = null
+  let trafficCount = 0
+  const fly = (seen) => {
+    const count = seen ? trafficOf(current) : trafficCount
+    if (seen && (!traffic || count !== trafficCount)) {
+      if (traffic) { group.remove(traffic.mesh); traffic.dispose() }
+      traffic = createTraffic((trafficCount = count), seedOf(current))
+      group.add(traffic.mesh)
+    }
+    if (traffic) traffic.mesh.visible = seen
+  }
   station().then((loaded) => {
     if (disposed) return
     scene = loaded
@@ -162,7 +179,9 @@ export function createStation(object) {
     setClamp(pad, state) {
       ;(state ? clampAt(pad) : clamps.get(pad))?.set(state)
     },
-    update({ now, stage, sprite }) {
+    update({ now, stage, sprite, scale, pixels = 1 }) {
+      flyTraffic(now)
+      fly(CRAFT_LENGTH * scale * pixels >= TRAFFIC_FROM_PX)
       for (const [pad, clamp] of clamps) {
         if (!clamp.update(now)) continue
         group.remove(clamp.group)
@@ -183,6 +202,7 @@ export function createStation(object) {
     dispose() {
       disposed = true
       for (const clamp of clamps.values()) clamp.dispose()
+      traffic?.dispose()
     }
   }
 }
