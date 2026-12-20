@@ -706,7 +706,11 @@ town.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(EAST, v().cr
 
 const lander = createCraft()
 const flyers = [createCraft(), createCraft(), createCraft()]
-for (const craft of [lander, ...flyers]) {
+// The station's own traffic is all above it, where the game's map sees it; from the side that looks
+// lopsided, so a few more go round beneath: [how far out, how far across, the path's turn, how far below, where it starts, radians a second].
+const UNDER = [[12, 8, 0.4, 3.2, 0.5, 0.11], [17, 11, 1.9, 5.5, 2.6, -0.08], [10.5, 9, 3.1, 4.4, 4.4, 0.13], [18.5, 9, 5.0, 6.5, 1.3, 0.07], [14, 12, 2.5, 2.6, 5.6, -0.1]]
+const lowFlyers = UNDER.map(() => createCraft())
+for (const craft of [lander, ...flyers, ...lowFlyers]) {
   scene.add(craft.group)
   extras.push(craft.group)
 }
@@ -848,6 +852,13 @@ function world(t) {
   if (t > T.launch - 1 && t < T.fly + 8) {
     station.put(STATION, 1, PAD_TURN)
     dock(docked, 120, 0)
+    lowFlyers.forEach((craft, i) => {
+      const [far, across, turn, below, start, pace] = UNDER[i]
+      const lap = start + pace * t
+      const place = (at) => v(Math.cos(at) * far, Math.sin(at) * across, 0).applyAxisAngle(Z, turn)
+      craft.put(STATION.clone().add(place(lap)).add(v(0, 0, -below)), place(lap + 0.01 * Math.sign(pace)).sub(place(lap)), Z, 0.5)
+      craft.burn(0)
+    })
   }
   if (t >= T.fly) {
     const flight = FLIGHT.at(t)
