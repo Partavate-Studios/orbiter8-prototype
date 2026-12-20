@@ -52,6 +52,7 @@ export default {
       'groupPixels',
       'selected',
       'hovered',
+      'hudHidden',
       'systemHidden',
       'neighborView'
     ]),
@@ -101,6 +102,7 @@ export default {
         drawn.scale === scale &&
         drawn.selected === this.selected &&
         drawn.hovered === this.hovered &&
+        drawn.hudHidden === this.hudHidden &&
         drawn.quality === this.graphicsQuality &&
         drawn.objects === this.systemObjects &&
         drawn.neighborView === this.neighborView &&
@@ -134,6 +136,7 @@ export default {
         scale,
         selected: this.selected,
         hovered: this.hovered,
+        hudHidden: this.hudHidden,
         quality: this.graphicsQuality,
         objects: this.systemObjects,
         neighborView: this.neighborView
@@ -225,7 +228,8 @@ export default {
       for (const [key, object] of Object.entries(this.systemObjects)) {
         if (object.orbiting !== 'star' || object.type === 'asteroid' || object.type === 'section') continue
         const radius = object.orbit.radius
-        const emphasized = key === this.selected || key === this.hovered
+        // (with the HUD put away, Tab, no whole rings: every orbit keeps its trail)
+        const emphasized = !this.hudHidden && (key === this.selected || key === this.hovered)
         const opacity = ringOpacity(radius * pixels) * (emphasized ? 1 : RING_FAINT)
         if (opacity === 0) continue
         ctx.lineWidth = ringWidth(emphasized, pixels)

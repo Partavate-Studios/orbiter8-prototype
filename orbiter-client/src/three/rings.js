@@ -100,7 +100,7 @@ export function createRings(world) {
      * @param {object} frame  the stage's (three/stage.js draw), with `hovered`
      * @param {number} pixels  per world unit, for the live camera
      */
-    update({ sprites, objects, selected, hovered }, pixels) {
+    update({ sprites, objects, selected, hovered, plain }, pixels) {
       used = 0
       for (const key in objects) {
         const object = objects[key]
@@ -108,7 +108,8 @@ export function createRings(world) {
         if (!radius || object.type === 'asteroid' || object.type === 'section') continue
         const parent = object.orbiting === 'star' ? null : sprites[object.orbiting]
         if (object.orbiting !== 'star' && parent?.type !== 'planet') continue
-        const emphasized = key === selected || key === hovered
+        // (`plain`: the HUD is put away, and the whole dotted rings with it; every orbit keeps its trail)
+        const emphasized = !plain && (key === selected || key === hovered)
         let opacity = ringOpacity(radius * pixels) * (emphasized ? 1 : RING_FAINT)
         if (opacity === 0) continue
 

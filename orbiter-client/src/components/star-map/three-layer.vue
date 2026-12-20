@@ -48,6 +48,7 @@ export default {
         now,
         selected: ui.selected,
         hovered: ui.hovered,
+        plain: ui.hudHidden,
         isOnScreen: ui.isOnScreen
       })
     }

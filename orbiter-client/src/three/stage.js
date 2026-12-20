@@ -78,6 +78,7 @@ export function createStage(canvas) {
    * @param {number} frame.now  performance.now()
    * @param {string | null} frame.selected
    * @param {string | null} frame.hovered
+   * @param {boolean} frame.plain  the HUD is put away: no whole rings (three/rings.js)
    */
   function draw(frame) {
     const { view, groupPixels, width, height, sprites, objects } = frame
