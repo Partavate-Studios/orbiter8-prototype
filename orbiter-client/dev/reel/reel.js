@@ -20,7 +20,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { SHIP_LENGTH } from '@/libs/sprite-types'
 import { DOCK_3D } from '@/libs/three-mode'
-import { STAR_CLASSES, PLANET_COLORS, SPACE } from '@/libs/palette'
+import { STAR_CLASSES, SPACE } from '@/libs/palette'
 import { starTraits, rnd } from '@orbiter8/sdk/traits'
 import { disc, position as cellPlace, toIndex } from '@orbiter8/sdk/hex'
 import logoFile from '@/components/assets/Orbiter8Logo.svg.vue?raw'
@@ -405,28 +405,6 @@ const GALAXY_MIDDLE = galaxy.middle
 // reaching the sides of the frame, so little of the empty dark beyond it is ever shown.
 const GALAXY_WIDE = galaxy.wide * 1.5
 const GROUND_TIME = 100000 // the game time the worlds are held at
-
-// Orbits round the other star, as the game's map draws a planet's (in its class's colour), for the view from above.
-const orbits = (() => {
-  const group = new THREE.Group()
-  const circle = new THREE.BufferGeometry().setFromPoints(Array.from({ length: 361 }, (_, i) => polar(1, (i * Math.PI) / 180)))
-  const lines = []
-  group.visible = false
-  scene.add(group)
-  return {
-    group,
-    /** A ring for each world: [actor, place, size]. */
-    set(worlds, shown) {
-      worlds.forEach(([world, at], i) => {
-        lines[i] ??= group.add(new THREE.Line(circle, new THREE.LineBasicMaterial({ transparent: true, depthWrite: false }))).children.at(-1)
-        lines[i].material.color.set((PLANET_COLORS[world.sprite.object.class] ?? PLANET_COLORS[1]).light)
-        lines[i].material.opacity = 0.5 * shown
-        lines[i].scale.setScalar(at.length())
-      })
-      group.visible = shown > 0.001
-    }
-  }
-})()
 
 // The lens: what a real one does to the picture. Soft when it's hunting for focus, dark at the
 // corners; a white flash and a fade to black for the cuts that want them.
@@ -844,14 +822,14 @@ function world(t) {
     const at = landerAt(t)
     const way = since > 0.02 ? v().subVectors(landerAt(t + 0.02), landerAt(t - 0.02)).normalize() : UP
     lander.put(at, way, since > 0 ? Z.clone().lerp(EAST, 1 - span(since, 1, 5)) : EAST, 0.36)
-    const fire = since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3))
-    // (its flame lights the town; and it climbs out of the world's shadow into the sun)
+    const fire = since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3)) * (1 - span(since, T.arrive - T.launch - 3.4, T.arrive - T.launch - 2.2))
+    // (it coasts the last of the way to the station, engines off; its flame lights the town; and it climbs out of the world's shadow into the sun)
     townLight.flame.value = fire
     townLight.flameAt.value.copy(at).addScaledVector(way, -0.5)
     lander.light.up.value.copy(UP)
     lander.light.dawn.value.copy(EAST)
     lander.light.day.value = span(since, 0.5, 2.6)
-    lander.burn(since < -0.9 ? 0 : since < 0 ? 0.25 * span(since, -0.9, -0.1) : mix(1.4, 0.8, span(since, 0, 3)), t)
+    lander.burn(fire, t)
     if (since > 0 && since < 1.6) {
       dust.visible = true
       dust.scale.setScalar(1 + 5 * easeOut(since / 1.6))
@@ -1098,7 +1076,6 @@ function draw(time) {
   galaxy.haze.visible = shown > 0.001 && view.at.z > CELL * 2
   galaxy.haze.material.uniforms.shown.value = shown * span(view.at.z, CELL * 2, CELL * 8)
   galaxy.haze.material.uniforms.perUnit.value = HEIGHT / (2 * Math.tan(rad(fov / 2)) * Math.max(1, view.at.z))
-  orbits.set(FAR_WORLDS, span(s, 1.5, 2.2) * (1 - span(s, 4.0, 5.0)))
 
   // the lens: soft for a moment whenever its operator pushes in
   const pushes = [T.launch - 1.44, T.zoom + 0.06]
