@@ -122,7 +122,9 @@ export const RING_FAINT = 0.4
  * under 0.6 of a pixel (two when emphasized), so rings don't vanish when zoomed out.
  */
 export function ringWidth(emphasized, pixelsPerUnit) {
-  return emphasized ? Math.max(0.05, 2 / pixelsPerUnit) : Math.max(0.01, 0.6 / pixelsPerUnit)
+  const width = emphasized ? Math.max(0.05, 2 / pixelsPerUnit) : Math.max(0.01, 0.6 / pixelsPerUnit)
+  // (3D trial) the camera goes right in to a ship, where a ring in world units became a thick bar
+  return THREE_MODE ? Math.min(width, (emphasized ? 3 : 1.2) / pixelsPerUnit) : width
 }
 
 /** How visible an orbit ring is at this on-screen radius: tiny rings fade out instead of piling up. */

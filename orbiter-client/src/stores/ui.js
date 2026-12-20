@@ -5,7 +5,8 @@ import { STAR_KEY } from '@orbiter8/sdk/system'
 import { CAMERA, MAP_GROUP_SCALE, MAP_RESOLUTION, WORLD_OFFSET_Y, HELIOPAUSE_RADIUS } from '@/constants'
 import { useConfigStore } from '@/stores/config'
 import { useStarMapStore } from '@/stores/starmap'
-import { ART, spriteScaleOf } from '@/libs/sprite-types'
+import { ART, SHIP_LENGTH, spriteScaleOf } from '@/libs/sprite-types'
+import { THREE_MODE } from '@/libs/three-mode'
 import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, slidesWanted } from '@/libs/jump-slide'
 
 // Camera zooms this long or longer are flights (arrivals, selections), not wheel steps (ms).
@@ -31,6 +32,8 @@ const MIN_ROOM_BESIDE_MENU_PX = 180
 /** (`objects` is the list of what's in the system: it took in the old planets, ports and ships menus.) */
 /** What the closest zoom is measured against (closestScale). */
 const BODIES = ['planet', 'asteroid', 'star']
+/** What can also be looked at that closely in the 3D trial (closestScale). */
+const CLOSE_UPS = ['ship', 'station', 'shell', 'moon']
 const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid']
 
 /** The old list menus' names still open the list, on that kind (the P key, older callers). */
@@ -171,8 +174,12 @@ export const useUIStore = defineStore('UI', {
       const starMap = useStarMapStore()
       const objects = starMap.systemObjects ?? {}
       const short = Math.min(this.screenSize.width, this.screenSize.height) || 1
-      const scaleFor = (body) => Math.min(CAMERA.MAX_SCALE, (2 * ART[body.type] * spriteScaleOf(body, objects) * this.groupPixels) / (CAMERA.CLOSEST_FILL * short))
+      const across = (body) => (body.type === 'ship' ? SHIP_LENGTH : 2 * ART[body.type])
+      const scaleFor = (body) => Math.min(CAMERA.MAX_SCALE, (across(body) * spriteScaleOf(body, objects) * this.groupPixels) / (CAMERA.CLOSEST_FILL * short))
       let body = objects[this.selectedSprite]
+      // (3D trial) the models are worth a close look and cheap to draw: a ship, a station or a moon
+      // can fill the screen as a planet does, instead of stopping at its planet's limit.
+      if (THREE_MODE && body && CLOSE_UPS.includes(body.type)) return scaleFor(body)
       for (let hops = 0; body && !BODIES.includes(body.type) && hops < 3; hops++) body = objects[body.orbiting]
       if (body && BODIES.includes(body.type)) return scaleFor(body)
       // Nothing like that selected (the camera is free, or follows a ship in open space): the limit of
