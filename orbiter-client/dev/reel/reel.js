@@ -65,6 +65,10 @@ const polar = (far, turn, z = 0) => v(Math.cos(turn) * far, Math.sin(turn) * far
 // ---------------------------------------------------------------- the stage
 
 const canvas = document.getElementById('canvas')
+// The picture takes the shape asked for (16:9, or wider): the camera's field of view is up and down,
+// so a wider picture sees more to each side. The logos keep their size against its height.
+document.documentElement.style.setProperty('--shape', `${WIDTH} / ${HEIGHT}`)
+document.documentElement.style.setProperty('--narrow', String((16 / 9) / (WIDTH / HEIGHT)))
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true })
 renderer.setPixelRatio(1)
 renderer.setSize(WIDTH, HEIGHT, false)
@@ -998,17 +1002,27 @@ function wing(aside = 0) {
 
 const RAIL = (() => {
   const [x, y] = DECK.sign
-  const curve = new THREE.CatmullRomCurve3([v(x, y, 2), v(x * 0.8, y * 0.6, 2.8), v(x * 0.35, y * 0.12, 3.45), v(0, 0, DECK.back), v(0, 0, 2.4), v(0, 0, 0), v(0, 0, -6), v(0, 0, -16)], false, 'centripetal')
+  // (a picture wider than 16:9 sees more to each side: the camera keeps nearer the deck's picture
+  // so that it still fills the frame from side to side)
+  const near = Math.min(1, 1.9 / (WIDTH / HEIGHT))
+  const back = DECK.back * near
+  const curve = new THREE.CatmullRomCurve3([v(x, y, 2 * near), v(x * 0.8, y * 0.6, 2.8 * near), v(x * 0.35, y * 0.12, 3.45 * near), v(0, 0, back), v(0, 0, 2.4 * near), v(0, 0, 0), v(0, 0, -6), v(0, 0, -16)], false, 'centripetal')
   curve.arcLengthDivisions = 800
   const lengths = curve.getLengths(800)
   // (how far along it the standing place and the window are: where it comes nearest each)
-  const near = (to) => { let best = 0; for (let i = 0; i <= 800; i++) if (curve.getPointAt(i / 800).distanceTo(to) < curve.getPointAt(best / 800).distanceTo(to)) best = i; return (best / 800) * lengths[800] }
-  return { curve, long: lengths[800], stand: near(v(0, 0, DECK.back)), window: near(v(0, 0, 0)) }
+  const nearest = (to) => { let best = 0; for (let i = 0; i <= 800; i++) if (curve.getPointAt(i / 800).distanceTo(to) < curve.getPointAt(best / 800).distanceTo(to)) best = i; return (best / 800) * lengths[800] }
+  return { curve, long: lengths[800], stand: nearest(v(0, 0, back)), window: nearest(v(0, 0, 0)) }
 })()
 
 // Each stretch of the take has its own idea of where the camera is; between stretches the camera
 // moves from one to the next. A view: where it is, what it looks at, which way is up, its lens
 // (degrees), and how much its operator's hands move.
+// A lens (degrees, up and down) that sees no more side to side than it would in a 16:9 picture, by
+// `amount` (0 to 1): the deck's picture ends just past a 16:9 frame while the camera turns to the window.
+const narrowed = (fov, amount) => {
+  const wide = Math.max(1, (WIDTH / HEIGHT) / (16 / 9)) ** amount
+  return (2 * Math.atan(Math.tan(rad(fov / 2)) / wide) * 180) / Math.PI
+}
 const VIEWS = [
   // on the deck: close on the market's sign, back from it and round to face the window, and out
   // through the glass, all on one rail (RAIL, in the deck's own measure: right, up, back from the glass)
@@ -1024,7 +1038,7 @@ const VIEWS = [
     const turned = smooth(((far * RAIL.window) / RAIL.stand) * 1.2)
     const at = place(on)
     const aim = v(DECK.sign[0], DECK.sign[1], 0).sub(on).normalize().lerp(v(0, 0, -1), turned).normalize()
-    return { at, look: at.clone().addScaledVector(right, aim.x * 300).addScaledVector(up, aim.y * 300).addScaledVector(forward, -aim.z * 300), up, fov: mix(30, 67, turned), hands: mix(0.1, 0.22, turned) }
+    return { at, look: at.clone().addScaledVector(right, aim.x * 300).addScaledVector(up, aim.y * 300).addScaledVector(forward, -aim.z * 300), up, fov: narrowed(mix(30, 67, turned), Math.max(1 - span(turned, 0.96, 1), clamp01(Math.hypot(on.x, on.y) / 0.25))), hands: mix(0.1, 0.22, turned) }
   },
   // down round the world to the town
   (t) => {

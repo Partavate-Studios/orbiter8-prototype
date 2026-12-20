@@ -8,13 +8,13 @@
       #frame { position: absolute; inset: 0 0 56px 0; display: grid; place-items: center; }
       body.bare #frame { inset: 0; }
       body.bare #bar { display: none; }
-      #picture { position: relative; aspect-ratio: 16 / 9; max-width: 100%; max-height: 100%; height: 100%; }
+      #picture { position: relative; aspect-ratio: var(--shape, 16 / 9); max-width: 100%; max-height: 100%; height: 100%; }
       #picture canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
       #logos { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
       /* the game's logo a third of the way down, a medium size; the studio's small at the bottom */
-      #logos .orbiter { position: absolute; left: 50%; top: 33.3%; width: 34%; transform: translate(-50%, -50%); }
+      #logos .orbiter { position: absolute; left: 50%; top: 33.3%; width: calc(34% * var(--narrow, 1)); transform: translate(-50%, -50%); }
       #logos .orbiter svg { display: block; width: 100%; height: auto; }
-      #logos .studio { position: absolute; left: 50%; bottom: 7%; width: 13%; transform: translateX(-50%); opacity: 0.85; }
+      #logos .studio { position: absolute; left: 50%; bottom: 7%; width: calc(13% * var(--narrow, 1)); transform: translateX(-50%); opacity: 0.85; }
       #picture { container-type: inline-size; }
       #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #130e24; box-sizing: border-box; }
       #bar button { background: #3b2a6b; color: #e6dcf5; border: 1px solid #6a55a8; border-radius: 16px; padding: 7px 16px; font: inherit; cursor: pointer; min-width: 74px; }
