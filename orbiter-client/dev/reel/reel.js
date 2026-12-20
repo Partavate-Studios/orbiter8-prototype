@@ -669,6 +669,14 @@ const deck = (() => {
   const tall = (DECK.wide * 1200) / 1920
   const geometry = new THREE.PlaneGeometry(DECK.wide, tall).translate((-(961.5 - 960) / 1920) * DECK.wide, (-(600 - 513.5) / 1200) * tall, 0)
   const material = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, depthTest: false, color: 0x000000 })
+  // the floor (the picture below its window's sill) can be dimmed: the room is darker before the sun is up
+  const floorLight = { value: 1 }
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.floorLight = floorLight
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float floorLight;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n#ifdef USE_MAP\ndiffuseColor.rgb *= mix(floorLight, 1.0, smoothstep(0.31, 0.34, vMapUv.y));\n#endif')
+  }
   const mesh = new THREE.Mesh(geometry, material)
   mesh.renderOrder = 50
   mesh.frustumCulled = false
@@ -687,8 +695,9 @@ const deck = (() => {
   picture.src = deckFile
   const basis = new THREE.Matrix4()
   return {
-    /** Its window's middle, the way out through it, and which way is up. */
-    put(at, forward, up) {
+    /** Its window's middle, the way out through it, which way is up, and how bright its floor is (1 as drawn). */
+    put(at, forward, up, floor = 1) {
+      floorLight.value = floor
       mesh.quaternion.setFromRotationMatrix(basis.makeBasis(v().crossVectors(forward, up), up, forward.clone().negate()))
       mesh.position.copy(at)
       mesh.visible = true
@@ -837,7 +846,8 @@ function world(t) {
   moon.put(EARTH.clone().add(v(-520, 300, 60)), 15)
   if (t < T.window + 0.4) {
     const { stand, forward, up } = deckAt(t)
-    deck.put(stand.clone().addScaledVector(forward, DECK.back), forward, up)
+    // (the floor is half as bright until the sun shows over the world from where the station is, and brightens as it rises)
+    deck.put(stand.clone().addScaledVector(forward, DECK.back), forward, up, mix(0.5, 1, span(deckTurn(t), 30, 37.5)))
     // traffic outside the glass, crossing slowly
     flyers.forEach((craft, i) => {
       const way = i % 2 ? -1 : 1
