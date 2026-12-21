@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8: in-world UI mockups</title>
+<style>
+  body { margin: 0; padding: 28px 20px 60px; background: #0b0916; color: #bdb5d4; font: 15px/1.5 Ubuntu, 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; }
+  h1 { color: #f1eefa; font-weight: 500; font-size: 24px; margin: 0 0 6px; }
+  h2 { color: #f1eefa; font-weight: 500; font-size: 19px; margin: 44px 0 4px; }
+  p { margin: 6px 0; max-width: 820px; }
+  a { color: #b9a0ff; }
+  .states { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+  .states a { padding: 5px 12px; border-radius: 16px; border: 1px solid #5a4c8c; background: #1b1531; color: #f1eefa; text-decoration: none; font-size: 13px; }
+  .states a:hover { border-color: #b9a0ff; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
+  .shots.ph { grid-template-columns: repeat(auto-fill, minmax(170px, 210px)); }
+  figure { margin: 0; }
+  figure img { width: 100%; display: block; border-radius: 8px; border: 1px solid #3f3566; }
+  figcaption { font-size: 12.5px; color: #9088aa; margin-top: 5px; }
+  code { color: #f1eefa; }
+</style>
+</head>
+<body>
+<main>
+<h1>Orbiter 8: the interface, attached to the thing you chose</h1>
+<p>Three mockups for Koda's 2026-12-20 direction. Mocks, not game code: nothing here is built. The write-up, with each one's weak points and the questions for Koda, is <a href="README.md">README.md</a>.</p>
+<p>Each page fills the window, so open one at desktop size and again in a phone-sized window (390 × 844). They're live: click a thing, a crumb, a child or a tab to move through Sol › Earth › I.S.S. › the three docked ships; click Trade at the I.S.S.; hover the minimap, the More button and (in C) the small card; scroll the wheel to try each one's zoom rule; Esc steps back up.</p>
+
+<script>
+const PAGES = [
+  ['a', 'a-ring-menu', 'A: the ring is the menu', 'Actions sit on the ring, children hang under it, the way up is over it. The card stays in the corner. Opening the ring holds the zoom.'],
+  ['b', 'b-beside-it', 'B: the card beside it', 'Demo 2 grown up: the thing off-center in its targeting ring, the card on one side of it, its family as pills out of the card\'s near edge.'],
+  ['c', 'c-stops', 'C: stops', 'Zoom is the way in and out. Every thing has a framing where its children are big and apart, each with a tag; the bar at the top is where you are.']
+]
+const STATES = [['A planet', 'sel=earth'], ['Its station', 'sel=iss'], ['Your ship', 'sel=hauler'], ['The star', 'sel=sol'], ['Trade', 'sel=iss&trade=1'], ['Corners open', 'sel=iss&map=1&tools=1&card=1'], ['What a click picks', 'sel=iss&hit=1']]
+const SHOTS = [['1-planet', 'Earth chosen'], ['2-station', 'Its station, three ships docked'], ['3-trade', 'Trade, projected'], ['4-corners-open', 'The corners, reached for'], ['5-zoomed', 'Zoomed in: the ring keeps up'], ['6-hit-areas', 'What a click picks']]
+const PHONE = [['phone-3-planet', 'Earth'], ['phone-1-station', 'The station'], ['phone-2-trade', 'Trade']]
+for (const [v, file, title, blurb] of PAGES) {
+  const fig = (s, cap) => `<figure><a href="shots/${v}-${s}.png"><img src="shots/${v}-${s}.png" alt="${cap}" loading="lazy"></a><figcaption>${cap}</figcaption></figure>`
+  document.querySelector('main').insertAdjacentHTML('beforeend', `<h2><a href="${file}.html">${title}</a></h2><p>${blurb}</p>
+    <div class="states">${STATES.map(([l, q]) => `<a href="${file}.html?${q}">${l}</a>`).join('')}</div>
+    <div class="shots">${SHOTS.filter(([s]) => !(v === 'c' && s === '5-zoomed')).map(([s, c]) => fig(s, c)).join('')}</div>
+    <div class="shots ph" style="margin-top:14px">${PHONE.map(([s, c]) => fig(s, 'Phone: ' + c)).join('')}</div>`)
+}
+</script>
+</main>
+</body>
+</html>

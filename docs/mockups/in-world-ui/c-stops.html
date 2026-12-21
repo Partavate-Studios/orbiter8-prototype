@@ -1,0 +1,981 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8 in-world UI, C: stops</title>
+<!-- A mock, not game code. Built by src/build.py from src/style.css and src/app.js; see README.md. -->
+<style>
+/* Copied 2026-12-20 from docs/mockups/shine/src/template.html: the lit glass kit (frame, gem, tile, main pill). */
+
+/* A mock, not game code (docs/mockups/shine/README.md). Every glow here is a gradient or a box-shadow on
+   an HTML box, never an SVG filter; the only things that move are a few transforms and opacities. */
+:root {
+  --space: #130e24; --deep: #0b0916;
+  --s1: #1b1531; --s2: #251d40; --s3: #302651;
+  --text: #f1eefa; --text2: #bdb5d4; --text3: #9088aa;
+  --brand: #7b4fe6; --brand4: #8b5cf6; --lav: #b9a0ff;
+  --yellow: #ccff00; --yellow2: #ebff99; --pink: #e1177c;
+  --earth: #3d9bff;
+}
+* { box-sizing: border-box; }
+html { background: #07050f; }
+body { margin: 0; padding: 20px 16px 40px; background: #07050f; color: var(--text2); font: 14px/1.4 Ubuntu, 'Segoe UI', system-ui, sans-serif; }
+.intro { max-width: 820px; margin: 0 auto 18px; }
+.intro h1 { margin: 0 0 4px; color: var(--text); font-size: 20px; font-weight: 500; }
+.intro p { margin: 0; }
+.screens { display: flex; flex-wrap: wrap; justify-content: center; gap: 28px; }
+figure { margin: 0; }
+figcaption { margin-top: 8px; color: var(--text3); font-size: 12.5px; text-align: center; }
+.fit { width: 390px; height: 844px; }
+.phone {
+  position: relative; width: 390px; height: 844px; overflow: hidden; transform-origin: 0 0;
+  color: var(--text);
+  background:
+    radial-gradient(58% 34% at 14% 30%, #4a22a055, transparent 72%),
+    radial-gradient(52% 30% at 92% 52%, #1f4bb040, transparent 72%),
+    radial-gradient(44% 26% at 66% 12%, #9a2a8a2e, transparent 72%),
+    radial-gradient(70% 40% at 40% 78%, #3a1d6e44, transparent 72%),
+    linear-gradient(#150f2a, #0b0916);
+}
+.world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tw { animation: twinkle 3.6s ease-in-out infinite; transform-origin: 0 0; }
+.t1 { animation-delay: -0.9s; } .t2 { animation-delay: -1.9s; animation-duration: 4.6s; } .t3 { animation-delay: -2.7s; animation-duration: 2.9s; }
+@keyframes twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(18deg); } }
+
+/* ── the frame: our soft corners, with the borrowed parts: a lit double border, brighter corners,
+      a light along the top edge, a jewel where the edge meets it, and a sheen across the glass ── */
+.fr {
+  --c: var(--lav); --r: 18px; --k: 22px;
+  position: absolute; border-radius: var(--r);
+  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2b), #130d27 55%, #0d0920);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 14px color-mix(in srgb, var(--c) 42%, transparent),
+    inset 0 0 0 1px #0a071880,
+    inset 0 0 20px color-mix(in srgb, var(--c) 16%, transparent);
+}
+.fr::before { /* the inner hairline */
+  content: ''; position: absolute; inset: 3px; border-radius: calc(var(--r) - 3px); pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+}
+.fr::after { /* the corners, lit */
+  content: ''; position: absolute; inset: -2.5px; border-radius: calc(var(--r) + 1.5px); pointer-events: none;
+  border: 2px solid color-mix(in srgb, var(--c) 55%, #ffffff);
+  filter: drop-shadow(0 0 3px var(--c));
+  -webkit-mask: linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+  mask: linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat, linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+}
+.fr > * { position: relative; z-index: 1; }
+/* a light along an edge, and the jewel on it */
+.edge { position: absolute !important; left: 22%; right: 22%; top: -2px; height: 2px; z-index: 2 !important; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 40%, #fff) 50%, transparent); }
+.edge.b { top: auto; bottom: -2px; }
+.jewel { position: absolute !important; left: 50%; top: -5px; width: 8px; height: 8px; z-index: 3 !important; pointer-events: none;
+  transform: translateX(-50%) rotate(45deg); border-radius: 1.5px;
+  background: linear-gradient(135deg, #ffffff, color-mix(in srgb, var(--c) 60%, #fff));
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 80%, transparent); }
+.jewel.b { top: auto; bottom: -5px; }
+.jewel.l { left: -1px; top: 50%; transform: translate(-50%, -50%) rotate(45deg); }
+.jewel.r { left: auto; right: -1px; top: 50%; transform: translate(50%, -50%) rotate(45deg); }
+
+/* a four-point star that twinkles on a corner */
+.glint { position: absolute !important; z-index: 4 !important; width: 22px; height: 22px; margin: -11px; pointer-events: none; filter: drop-shadow(0 0 4px var(--c)); }
+.glint svg { width: 100%; height: 100%; animation: twinkle 3.8s ease-in-out infinite; transform-origin: 50% 50%; }
+.glint.g2 svg { animation-delay: -1.7s; animation-duration: 4.7s; }
+/* a round gem that holds an icon */
+.med {
+  --c: var(--lav); flex: none; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--c) 80%, #fff);
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 62%, #1b1531), #140e2a 78%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent), inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.med::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--c) 34%, transparent); }
+.med svg, .med img { width: 58%; height: 58%; }
+svg.ic { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.cap { color: var(--c, var(--lav)); font-size: 9.5px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
+.lit { text-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--lav)) 70%, transparent); }
+
+/* ── the pilot's plate, as one bar of readouts with lit dividers ── */
+.plate { left: 8px; right: 8px; top: 8px; height: 60px; --c: var(--brand4); display: flex; align-items: center; padding: 0 12px 0 10px; gap: 10px; }
+.plate .who { flex: 1; min-width: 0; }
+.plate .who b { display: block; font-size: 16px; font-weight: 500; line-height: 1.15; }
+.plate .who small { color: var(--text2); font-size: 11.5px; }
+.cell { display: flex; align-items: center; gap: 7px; padding-left: 11px; height: 38px; position: relative; }
+.cell::before { content: ''; position: absolute; left: 0; top: -2px; bottom: -2px; width: 1.5px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--c) 70%, #fff), transparent); }
+.cell b { display: block; font-size: 16px; font-weight: 500; line-height: 1.1; }
+.pips { display: flex; gap: 2.5px; margin-top: 3px; }
+.pips i { width: 7px; height: 7px; border-radius: 2px; background: #74cf84; box-shadow: 0 0 5px #74cf84aa; }
+.pips i.e { background: #2a2145; box-shadow: inset 0 0 0 1px #5a4c8c; }
+.gem { width: 20px; height: 20px; }
+
+/* ── Minerva ── */
+.minerva { left: 8px; top: 78px; width: 108px; height: 46px; --r: 23px; --k: 17px; display: flex; align-items: center; padding: 0 12px 0 8px; gap: 8px; }
+.minerva img { width: 48px; height: 48px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
+.minerva .bar { width: 1.5px; height: 26px; background: linear-gradient(180deg, transparent, var(--lav), transparent); }
+.minerva svg { width: 18px; height: 18px; stroke: var(--text2); }
+
+/* ── the star system ── */
+.system { right: 8px; top: 78px; width: 150px; height: 160px; padding: 8px 10px; }
+.system .name { text-align: right; line-height: 1.1; }
+.system .name b { display: block; font-size: 19px; font-weight: 500; }
+.system .map { position: absolute; left: 9px; bottom: 20px; width: 94px; height: 94px; border-radius: 10px; border: 1px solid #5a4c8c;
+  background: radial-gradient(circle, #24184a, #0d0920 75%); box-shadow: inset 0 0 12px #000a; }
+.system .rail { position: absolute; right: 9px; bottom: 20px; width: 28px; height: 94px; border-radius: 14px; border: 1px solid #5a4c8c; background: #0d0920;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 6px 0; color: #fff; font-size: 17px; line-height: 1; }
+.system .rail i { position: absolute; left: 4px; right: 4px; top: 36px; height: 10px; border-radius: 5px; background: linear-gradient(#fff, #cdbfff); box-shadow: 0 0 8px #b9a0ff; }
+.system .chev { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; color: var(--text2); font-size: 10px; }
+
+/* ── the strip of bodies ── */
+.strip { left: 8px; right: 8px; top: 462px; height: 38px; --r: 19px; --k: 15px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 12px; }
+.strip .arrow { color: var(--text2); font-size: 15px; }
+.body { position: relative; width: 17px; height: 17px; border-radius: 50%; }
+.body.sel::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 8px var(--earth), inset 0 0 6px var(--earth); }
+.body .dot { position: absolute; left: 50%; top: -9px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #74cf84; box-shadow: 0 0 5px #74cf84; }
+.strip .list { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; border: 1px solid #5a4c8c; background: #0d0920; }
+.strip .list svg { width: 14px; height: 14px; }
+
+/* ── the card ── */
+.card { left: 8px; right: 8px; top: 510px; height: 252px; --c: var(--earth); --r: 20px; --k: 30px; padding: 9px 10px 10px; }
+.tabs { display: flex; height: 26px; border-radius: 13px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 70%, #fff);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent); font-size: 14px; font-weight: 700; }
+.tabs span { flex: 1; display: grid; place-items: center; color: #cfe6ff; background: #17305c; }
+.tabs span.on { flex: 1.5; color: #081a33; position: relative; overflow: hidden;
+  background: linear-gradient(180deg, #bfe0ff, #5fb0ff 45%, #2f7fd9); }
+.pair { display: flex; gap: 8px; margin-top: 9px; }
+.tile { --c: var(--lav); --r: 14px; --k: 16px; position: relative !important; flex: 1; height: 54px; display: flex; align-items: center; gap: 9px; padding: 0 8px 0 9px; }
+.tile .med { width: 36px; height: 36px; }
+.tile .words { flex: 1; min-width: 0; line-height: 1.2; }
+.tile .words b { display: block; font-size: 15px; font-weight: 500; white-space: nowrap; }
+.tile .go { color: var(--c); font-size: 17px; }
+.rowc { display: flex; gap: 8px; margin-top: 9px; height: 136px; }
+.drawer { flex: none; width: 44px; display: flex; flex-direction: column; justify-content: space-between; }
+.pill { display: grid; place-items: center; width: 44px; height: 38px; border-radius: 12px; border: 1px solid #4a3f75; background: #120c26; }
+.pill.on { border: 1.5px solid #cfe6ff; box-shadow: 0 0 9px var(--earth), inset 0 0 8px #3d9bff66; background: #142445; }
+.pill i { width: 20px; height: 20px; border-radius: 50%; }
+.face { flex: 1; min-width: 0; border-radius: 12px; border: 1px solid #3f3566; background: linear-gradient(180deg, #100b22, #0b0819); padding: 6px 9px 4px; font-size: 10.5px; line-height: 1.3; }
+.face .hd { display: flex; justify-content: space-between; padding-bottom: 3px; border-bottom: 1px solid #ffffff22; }
+.face dl { margin: 3px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+.face dt { color: var(--text3); }
+.face dd { margin: 0; text-align: right; font-weight: 700; }
+.codes { letter-spacing: 1.5px; }
+.prices { margin-top: 4px; padding-top: 4px; border-top: 1px solid #ffffff14; display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; font-size: 9.5px; line-height: 1.32; }
+.prices span { display: flex; justify-content: space-between; }
+.prices b { font-weight: 700; }
+.side { flex: none; width: 116px; display: flex; flex-direction: column; gap: 8px; }
+.side .tile { flex: none; height: 46px; }
+.side .tile .med { width: 30px; height: 30px; }
+.here { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 10px; border: 1px solid #ccff0066; background: #ccff0010; color: var(--yellow2); font-size: 10.5px; line-height: 1.2;
+  box-shadow: 0 0 10px #ccff0022; }
+.here i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 7px var(--yellow); }
+.badge { position: absolute !important; right: -7px; top: -9px; z-index: 4 !important; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--yellow); color: #1b1531; font-size: 12px;
+  box-shadow: 0 0 10px #ccff00aa; }
+
+/* ── the dock ── */
+.dock { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px;
+  background: linear-gradient(180deg, #1a1236ee, #0d0920); border-top: 1.5px solid #8b5cf6aa; box-shadow: 0 -6px 18px #7b4fe633; }
+.dock .edge { --c: var(--lav); left: 30%; right: 30%; }
+.dock .jewel { --c: var(--lav); }
+.dock a { display: flex; flex-direction: column; align-items: center; gap: 5px; color: var(--text2); font-size: 11px; position: relative; }
+.dock .med { width: 42px; height: 42px; }
+.count { position: absolute; left: 30px; top: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font-size: 10px; color: #fff;
+  background: #251d40; border: 1px solid var(--lav); box-shadow: 0 0 6px #b9a0ff88; }
+
+/* ── the main action: still our purple pill, now lit, with a sheen that crosses it now and then ── */
+.main { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; border-radius: 25px; overflow: hidden;
+  border: 1.5px solid #e2d8ff; color: #fff; font-size: 17px; font-weight: 700;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow: 0 0 18px #8b5cf6aa, 0 0 0 1px #0a0718, inset 0 1px 0 #ffffffaa, inset 0 -8px 14px #3a1f9088; }
+.main small { display: block; color: #e6dcf5; font-size: 11px; font-weight: 400; }
+.main .gain { color: var(--yellow2); }
+.sheen { position: absolute; top: -20%; bottom: -20%; left: 0; width: 46px; transform: translateX(-80px) skewX(-22deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ffffff55, transparent); animation: sheen 5.5s ease-in-out infinite; }
+.sheen.late { animation-delay: -2.4s; }
+@keyframes sheen { 0%, 62% { transform: translateX(-80px) skewX(-22deg); } 100% { transform: translateX(430px) skewX(-22deg); } }
+.caps { position: relative; margin: 0 14px; }
+.caps .jewel { --c: #c9b8ff; }
+
+/* ── the menu: Port of Trade ── */
+.dim { position: absolute; inset: 0; background: #07050fb0; }
+.sheet { left: 8px; right: 8px; top: 78px; bottom: 64px; --r: 22px; --k: 30px; padding: 12px 12px 10px; }
+.sheet .head { display: flex; align-items: center; gap: 11px; }
+.sheet .head .nm { display: block; font-size: 22px; font-weight: 500; line-height: 1.1; }
+.sheet .head small { color: var(--text2); font-size: 12px; }
+.sheet .pair { margin-top: 12px; }
+.sheet .tile { height: 56px; }
+.sheet .tile b { font-size: 17px; }
+.goods { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+.good { --g: #a9b3c1; display: grid; grid-template-columns: 26px 34px 1fr auto 22px; align-items: center; column-gap: 7px; height: 58px; padding: 0 9px 14px; position: relative;
+  border-radius: 12px; border: 1px solid #3f3566; background: linear-gradient(180deg, #1c1535, #130d27); font-size: 13px; }
+.good.on { border-color: color-mix(in srgb, var(--g) 70%, #fff); box-shadow: 0 0 10px color-mix(in srgb, var(--g) 45%, transparent), inset 0 0 12px color-mix(in srgb, var(--g) 16%, transparent); }
+.good .gm { width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--g);
+  background: radial-gradient(circle at 34% 26%, #ffffff77 0 8%, #fff0 36%), radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--g) 70%, #1b1531), #140e2a 80%);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--g) 60%, transparent); }
+.good .code { color: var(--g); font-weight: 700; font-size: 12px; letter-spacing: 0.5px; }
+.good .deal { color: var(--text2); font-size: 11.5px; white-space: nowrap; }
+.good .deal b { color: var(--text); font-weight: 500; }
+.good .held { text-align: right; font-weight: 700; }
+.track { position: absolute; left: 44px; right: 40px; bottom: 11px; height: 5px; border-radius: 3px; background: #0b0819; box-shadow: inset 0 0 0 1px #4a3f75; }
+.track u { position: absolute; left: 50%; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand), var(--lav)); box-shadow: 0 0 8px var(--brand4); }
+.track i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; transform: rotate(45deg); border-radius: 2px; background: #fff; box-shadow: 0 0 8px 1px var(--lav); }
+.track i.rest { left: 50%; background: #6d629a; box-shadow: none; }
+.sheet .caps { margin-top: 14px; }
+.after { margin: 12px 0 0; text-align: center; color: var(--text2); font-size: 12px; }
+.after b { color: var(--text); font-weight: 500; }
+.close { position: absolute; left: 50%; bottom: 12px; width: 150px; height: 40px; margin-left: -75px; border-radius: 12px; display: grid; place-items: center;
+  border: 1.5px solid #8f84c4; background: linear-gradient(180deg, #2a2150, #1b1531); box-shadow: 0 0 12px #7b4fe655; }
+.close svg { width: 26px; height: 14px; stroke-width: 3; }
+/* ── In-world UI mockups (docs/mockups/in-world-ui/README.md). A mock, not game code. ── */
+html, body { height: 100%; }
+body { padding: 0; overflow: hidden; }
+#screen { position: fixed; inset: 0; overflow: hidden; color: var(--text); user-select: none;
+  background:
+    radial-gradient(46% 40% at 22% 34%, #4a22a050, transparent 72%),
+    radial-gradient(40% 36% at 88% 40%, #1f4bb03a, transparent 72%),
+    radial-gradient(34% 30% at 62% 8%, #9a2a8a2a, transparent 72%),
+    radial-gradient(50% 40% at 46% 86%, #3a1d6e40, transparent 72%),
+    linear-gradient(#150f2a, #0b0916); }
+#world, #ov { position: absolute; inset: 0; width: 100%; height: 100%; }
+#w { transition: transform 0.55s cubic-bezier(0.3, 0, 0.2, 1); transform-origin: 0 0; }
+#ov { pointer-events: none; }
+#ov .hit { pointer-events: auto; cursor: pointer; fill: transparent; }
+.showhit #ov .hit { fill: #ffffff24; stroke: #ffffffaa; stroke-width: 1.2; stroke-dasharray: 3 4; }
+.showhit .kid .med, .showhit .act > *:first-child, .showhit .tag, .showhit .fpill, .showhit .wellb .med, .showhit .arow .main, .showhit .tray .main, .showhit .crumb .step, .showhit .crumb .sib, .showhit .crumb .tog, .showhit .depth .stop:not(.next) { outline: 1.5px dashed #fff; outline-offset: 3px; }
+#m, #corners { position: absolute; inset: 0; pointer-events: none; }
+#m > *, #corners > * { pointer-events: auto; }
+a, button { cursor: pointer; color: inherit; font: inherit; }
+.wash { position: absolute !important; inset: 0; z-index: 0 !important; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.wash::after { content: ''; position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%; transform: translateX(-170%) skewX(-22deg);
+  background: linear-gradient(90deg, transparent, #ffffff3d, transparent); }
+:hover > .wash::after { transform: translateX(360%) skewX(-22deg); transition: transform 0.7s ease-out; }
+.med:hover, a:hover > .med { border-color: #fff; }
+.well { border-radius: 10px; border: 1px solid #3f3566; background: linear-gradient(180deg, #100b22, #0b0819); box-shadow: inset 0 0 10px #0008; }
+.pop { animation: pop 0.28s ease-out both; }
+@keyframes pop { from { opacity: 0; transform: var(--t, none) scale(0.86); } }
+
+/* small pictures of things */
+.sp { display: inline-block; flex: none; border-radius: 50%; position: relative; }
+.sp svg, .sp img { display: block; width: 100%; height: 100%; }
+.sp.mine::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 1px dashed var(--yellow); background: #ccff0018; }
+
+/* ── corners ── */
+.plate { left: 16px; right: auto; top: 16px; width: 318px; cursor: pointer; }
+.minerva2 { left: 346px; top: 23px; height: 46px; --r: 23px; --k: 17px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 6px; font-size: 12.5px; color: var(--text2); white-space: nowrap; }
+.minerva2 img { width: 40px; height: 40px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
+.minerva2 b { color: var(--text); font-weight: 500; }
+
+/* the tools, folded into one gem: they slide out on hover and tuck away again */
+.fold { position: absolute; display: flex; align-items: flex-start; gap: 10px; padding: 6px; }
+.fold.tr { right: 12px; top: 14px; flex-direction: row-reverse; }
+.fold.bl { left: 12px; bottom: 12px; align-items: flex-end; }
+.fold a { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 50px; color: var(--text2); font-size: 11px; }
+.fold .med { width: 40px; height: 40px; }
+.fold .fan { display: flex; gap: 6px; }
+.fold.tr .fan { flex-direction: row-reverse; }
+.fold .fan a { opacity: 0; pointer-events: none; transform: translateX(var(--from)) scale(0.6); transition: transform 0.28s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.2s; transition-delay: calc(var(--i) * 30ms); }
+.fold.tr .fan a { --from: calc(40px + var(--i) * 56px); }
+.fold.bl .fan a { --from: calc(-40px - var(--i) * 56px); }
+.fold:hover .fan a, .fold.open .fan a { opacity: 1; pointer-events: auto; transform: none; }
+.fold .count { left: 30px; top: -5px; }
+.fold .more-dot { position: absolute; right: 4px; top: -2px; width: 9px; height: 9px; border-radius: 50%; background: var(--lav); box-shadow: 0 0 6px var(--lav); border: 1.5px solid #130d27; }
+
+/* the minimap: small until you reach for it; then it grows and its buttons slide out */
+.mm { position: absolute; z-index: 2; width: 92px; height: 92px; --r: 16px; --k: 16px; transition: width 0.28s cubic-bezier(0.3, 0, 0.2, 1), height 0.28s cubic-bezier(0.3, 0, 0.2, 1); }
+.mm.bl { left: 16px; bottom: 16px; }
+.mm.tr { right: 16px; top: 16px; }
+.mm .map { position: absolute !important; inset: 6px; border-radius: 11px; overflow: hidden; border: 1px solid #5a4c8c; background: radial-gradient(circle, #24184a, #0d0920 75%); box-shadow: inset 0 0 12px #000b; }
+.mm .map svg { width: 100%; height: 100%; display: block; }
+.mm .sys { position: absolute !important; left: 12px; top: 9px; font-size: 11px; color: var(--text); text-shadow: 0 0 6px #000, 0 0 3px #000; font-weight: 500; z-index: 2 !important; }
+.mm:hover, .mm.open { width: 216px; height: 216px; }
+.mm .outs { position: absolute !important; top: 8px; display: flex; flex-direction: column; gap: 8px; z-index: -1 !important; }
+.mm.bl .outs { left: 100%; padding-left: 10px; }
+.mm.tr .outs { right: 100%; padding-right: 10px; align-items: flex-end; }
+.mm .outs a { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 4px; border-radius: 20px; white-space: nowrap; font-size: 12.5px; color: var(--text);
+  border: 1px solid #b9a0ff88; background: linear-gradient(180deg, #2a2150, #171033); box-shadow: 0 0 10px #7b4fe655;
+  opacity: 0; pointer-events: none; transform: translateX(var(--from)); transition: transform 0.26s cubic-bezier(0.3, 0, 0.2, 1), opacity 0.18s; transition-delay: calc(var(--i) * 40ms); }
+.mm.tr .outs a { flex-direction: row-reverse; padding: 0 4px 0 14px; }
+.mm.bl .outs a { --from: -70px; } .mm.tr .outs a { --from: 70px; }
+.mm:hover .outs a, .mm.open .outs a { opacity: 1; pointer-events: auto; transform: none; }
+.mm .outs .med { width: 30px; height: 30px; }
+.mm .outs .med::after { display: none; }
+.mm .rail { position: absolute !important; right: 12px; top: 14px; bottom: 14px; width: 22px; border-radius: 11px; border: 1px solid #5a4c8c; background: #0d0920e0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 3px 0; font-size: 15px; line-height: 1; color: #fff; opacity: 0; transition: opacity 0.2s 0.1s; z-index: 3 !important; }
+.mm .rail i { position: absolute; left: 3px; right: 3px; top: 38%; height: 9px; border-radius: 5px; background: linear-gradient(#fff, #cdbfff); box-shadow: 0 0 8px #b9a0ff; }
+.mm .rail.held i { background: #6d629a; box-shadow: none; }
+.mm:hover .rail, .mm.open .rail { opacity: 1; }
+
+/* ── the card (docs/style-guide.md, section 8): the game's playing card, in its body's color ── */
+.pcard { width: 252px; --r: 16px; --k: 36px; padding: 10px 10px 22px; }
+.pcard::after { border-width: 3.5px; inset: -3.5px; border-radius: calc(var(--r) + 2.5px); }
+.pcard.br { right: 16px; bottom: 16px; }
+.banner { position: relative; overflow: hidden; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: space-between; padding: 0 5px 0 14px;
+  border: 1px solid color-mix(in srgb, var(--c) 30%, #fff); color: #0b1026; font-size: 16px; font-weight: 700;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 40%, #fff), color-mix(in srgb, var(--c) 85%, #fff) 45%, var(--c)); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
+.banner .fact { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; font-size: 10.5px; border: 1px solid #0b102666; background: #ffffffaa; }
+.art { position: relative; overflow: hidden; margin-top: 8px; height: 132px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); box-shadow: inset 0 0 0 2px #0a0718, inset 0 0 20px #000c;
+  background: radial-gradient(circle at 30% 20%, color-mix(in srgb, var(--c) 30%, #1a1643), #151643 50%, #090716); display: grid; place-items: center; }
+.foil { position: absolute; top: 0; bottom: 0; left: 0; width: 70%; pointer-events: none; transform: translateX(-110%) skewX(-18deg);
+  background: linear-gradient(90deg, transparent, #7fd0ff1f 30%, #d6a0ff26 50%, #ffffff30 58%, transparent); animation: foil 9s ease-in-out infinite; }
+@keyframes foil { 0%, 35% { transform: translateX(-110%) skewX(-18deg); } 85%, 100% { transform: translateX(210%) skewX(-18deg); } }
+.typeline { margin-top: 7px; height: 22px; display: flex; align-items: center; justify-content: space-between; padding: 0 10px; border-radius: 11px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 22%, #130d27); font-size: 11px; }
+.typeline .cap { --c: #e6dcf5; }
+.pcard .well { margin-top: 7px; padding: 6px 10px; font-size: 11.5px; line-height: 1.5; }
+.pcard dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; }
+.pcard dt { color: var(--text3); }
+.pcard dd { margin: 0; text-align: right; font-weight: 700; white-space: nowrap; }
+.foot { position: absolute !important; left: 15px; right: 15px; bottom: 7px; display: flex; justify-content: space-between; color: var(--text3); font-size: 8.5px; letter-spacing: 1.3px; }
+.yours { color: var(--yellow2); }
+.gc { font-weight: 700; letter-spacing: 0.5px; }
+/* the card's own action row, as the game has it today: the main action a pill, the rest wells */
+.arow { display: flex; align-items: flex-start; gap: 10px; margin-top: 9px; }
+.arow .main { height: 44px; padding: 0 16px 0 12px; font-size: 15px; border-radius: 22px; gap: 7px; flex: none; }
+.arow .main svg { width: 20px; height: 20px; }
+.wellb { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; color: var(--text2); width: 44px; flex: none; }
+.wellb .med { width: 40px; height: 40px; }
+.wellb .med::after { display: none; }
+
+/* ── A: the ring is the menu ── */
+.crumb { height: 40px; --r: 20px; --k: 16px; display: flex; align-items: center; gap: 4px; padding: 0 6px; white-space: nowrap; transform: translate(-50%, -50%); --t: translate(-50%, -50%); }
+.crumb .step { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px 0 5px; border-radius: 14px; font-size: 12.5px; color: var(--text2); border: 1px solid #5a4c8c; background: #0d0920; }
+.crumb .step:hover { border-color: #fff; color: #fff; }
+.crumb .sep { color: var(--text3); font-size: 13px; }
+.crumb .me { display: flex; align-items: center; gap: 7px; padding: 0 8px 0 4px; line-height: 1.05; }
+.crumb .me b { display: block; font-size: 15.5px; font-weight: 500; }
+.crumb .me .cap { font-size: 8.5px; }
+.crumb .sib { display: grid; place-items: center; width: 26px; height: 28px; border-radius: 14px; color: var(--text2); font-size: 17px; }
+.crumb .sib:hover { color: #fff; background: #ffffff14; }
+.crumb .tog { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 8px; margin-left: 4px; border-radius: 14px; font-size: 11px; color: var(--text2); border: 1px solid #b9a0ff88; background: linear-gradient(180deg, #2a2150, #171033); }
+.crumb .tog svg { width: 14px; height: 14px; }
+.crumb .tog.nudge { animation: nudge 0.5s; }
+@keyframes nudge { 30% { transform: scale(1.14); border-color: #fff; color: #fff; } }
+.kid { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; margin-left: -42px; margin-top: -23px; font-size: 11.5px; color: var(--text); text-align: center; line-height: 1.15; text-shadow: 0 0 6px #0b0916, 0 0 3px #0b0916; }
+.kid .med { width: 46px; height: 46px; }
+.kid small { display: block; color: var(--text3); font-size: 10px; }
+.kid .count { left: 52px; top: -6px; }
+.kid.mine .med { --c: var(--yellow); }
+.act { position: absolute; display: flex; align-items: center; gap: 9px; transform: translateY(-50%); --t: translateY(-50%); font-size: 13px; color: var(--text); white-space: nowrap; text-shadow: 0 0 6px #0b0916, 0 0 3px #0b0916; }
+.act .med { width: 46px; height: 46px; }
+.act .main { height: 48px; padding: 0 20px 0 14px; font-size: 16px; text-shadow: none; }
+.act .main svg { width: 22px; height: 22px; }
+.act.col { flex-direction: column; gap: 4px; transform: translate(-50%, -24px); --t: translate(-50%, -24px); font-size: 11px; }
+.act.col .main { width: 54px; height: 54px; padding: 0; border-radius: 50%; }
+.act.col .main span { display: none; }
+
+/* ── B: beside it. The card by the object, family pills out of its near edge ── */
+.clu { position: absolute; }
+.clu .pcard { position: relative; }
+.fam { position: absolute; right: calc(100% - 16px); top: 44px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.fpill { display: flex; align-items: center; gap: 8px; height: 40px; width: 176px; padding: 0 22px 0 9px; border-radius: 13px 0 0 13px; border: 1px solid #5a4c8c; border-right: 0; font-size: 12.5px; color: var(--text2);
+  background: linear-gradient(90deg, #1d1638, #151029); transition: transform 0.2s; white-space: nowrap; }
+.fpill:hover { transform: translateX(-4px); color: #fff; }
+.fpill.up { width: 150px; height: 32px; font-size: 11.5px; }
+.fpill.on { width: 190px; color: #fff; border: 1.5px solid color-mix(in srgb, var(--c) 40%, #fff); border-right: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 34%, #151029), #151029); box-shadow: -4px 0 12px color-mix(in srgb, var(--c) 55%, transparent); font-weight: 500; }
+.fpill .n { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.fpill .k { color: var(--text3); font-size: 10px; }
+.fpill.mine { color: var(--yellow2); }
+.clu .down { position: absolute; right: -12px; top: -12px; z-index: 5; width: 30px; height: 30px; }
+.clu .down::after { display: none; }
+.clu .down svg { width: 50%; height: 50%; }
+.nplate { height: 38px; --r: 19px; --k: 15px; display: flex; align-items: center; gap: 8px; padding: 0 14px 0 6px; font-size: 14px; transform: translateY(-50%); --t: translateY(-50%); white-space: nowrap; }
+.clu.flat .pcard { width: auto; }
+.clu.flat .fam { position: static; flex-direction: row; align-items: flex-end; gap: 5px; margin: 0 0 -10px 12px; overflow: hidden; }
+.clu.flat .fpill { width: auto; height: 44px; padding: 0 10px 10px 8px; border-radius: 13px 13px 0 0; border: 1px solid #5a4c8c; border-bottom: 0; }
+.clu.flat .fpill.up { height: 38px; }
+.clu.flat .fpill.on { border: 1.5px solid color-mix(in srgb, var(--c) 40%, #fff); border-bottom: 0; box-shadow: 0 -4px 12px color-mix(in srgb, var(--c) 55%, transparent); }
+.clu.flat .fpill:hover { transform: translateY(-3px); }
+.clu.flat .fpill .k { display: none; }
+.clu.flat .lie { display: flex; gap: 9px; margin-top: 8px; }
+.clu.flat .art { flex: none; width: 104px; height: 92px; margin: 0; }
+.clu.flat .lie .well { flex: 1; margin: 0; }
+.clu.flat .typeline { display: none; }
+
+/* ── C: stops. The depth bar, tags on the children, the tray under the ring ── */
+.depth { left: 50%; top: 16px; height: 46px; --r: 23px; --k: 17px; transform: translateX(-50%); --t: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 0 8px; white-space: nowrap; }
+.depth .stop { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 6px; border-radius: 16px; font-size: 12.5px; color: var(--text2); border: 1px solid transparent; }
+.depth .stop:hover { color: #fff; border-color: #5a4c8c; }
+.depth .stop.on { color: #fff; font-weight: 500; border-color: color-mix(in srgb, var(--c) 40%, #fff); background: color-mix(in srgb, var(--c) 22%, #130d27); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 45%, transparent); }
+.depth .stop.next { border: 1px dashed #5a4c8c; color: var(--text3); padding: 0 12px; }
+.depth .sep { color: var(--text3); font-size: 13px; padding: 0 1px; }
+.depth .hex { width: 18px; height: 18px; }
+.tag { position: absolute; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 9px 0 5px; border-radius: 17px; font-size: 12.5px; white-space: nowrap; color: var(--text);
+  border: 1px solid #b9a0ff88; background: linear-gradient(180deg, #241c48f0, #171033f0); box-shadow: 0 0 10px #7b4fe644; transform: translateY(-50%); --t: translateY(-50%); }
+.tag.l { transform: translate(-100%, -50%); --t: translate(-100%, -50%); }
+.tag.up { transform: translate(-50%, -100%); --t: translate(-50%, -100%); height: 30px; }
+.tag.dn { transform: translate(-50%, 0); --t: translate(-50%, 0); height: 30px; }
+.tag:hover { border-color: #fff; }
+.tag small { color: var(--text3); font-size: 10.5px; }
+.tag.mine { border-color: #ccff0099; box-shadow: 0 0 10px #ccff0033; }
+.tag.mine small { color: var(--yellow2); }
+.tag .in { color: var(--lav); font-size: 15px; margin-left: 2px; }
+.nlabel { position: absolute; transform: translate(-50%, -100%); text-align: center; line-height: 1.15; text-shadow: 0 0 8px #0b0916, 0 0 4px #0b0916; white-space: nowrap; }
+.nlabel b { display: block; font-size: 17px; font-weight: 500; }
+.tray { height: 76px; --r: 22px; --k: 18px; transform: translateX(-50%); --t: translateX(-50%); display: flex; align-items: flex-start; gap: 10px; padding: 9px 14px 0 10px; }
+.tray .sibs { display: flex; align-items: center; height: 44px; color: var(--text2); font-size: 18px; padding: 0 4px; border-radius: 12px; }
+.tray .sibs:hover { color: #fff; background: #ffffff14; }
+.emit { left: 50%; bottom: 14px; height: 46px; --r: 23px; --k: 17px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 0 18px 0 6px; font-size: 12.5px; color: var(--text2); white-space: nowrap; }
+.emit img { width: 40px; height: 40px; filter: drop-shadow(0 0 5px #b9a0ffcc); }
+.emit b { color: var(--text); font-weight: 500; }
+.emit .lens { position: absolute !important; left: 50%; top: -5px; width: 26px; height: 6px; margin-left: -13px; border-radius: 3px; background: #cdbfff; box-shadow: 0 0 10px 2px #cdbfff; opacity: 0.35; }
+.trading .emit .lens { opacity: 1; }
+/* C's card: small in the corner until you reach for it */
+.pcard.tuck { transform: scale(0.5); transform-origin: 100% 100%; transition: transform 0.28s cubic-bezier(0.3, 0, 0.2, 1); }
+.pcard.tuck:hover, .pcard.tuck.open { transform: none; }
+
+/* ── the hologram: a menu projected over the glass, as the title prototype's display is ── */
+.beam { fill: none; stroke-width: 1.2; }
+.cone { opacity: 0.07; }
+.holo { position: absolute; border-radius: 22px; padding: 16px 18px 16px; color: var(--text);
+  border: 1.5px solid #cdbfffcc;
+  background:
+    repeating-linear-gradient(0deg, #cdbfff0a 0 1px, transparent 1px 4px),
+    linear-gradient(112deg, transparent 0 30%, #ffffff0a 30% 40%, transparent 40% 46%, #ffffff06 46% 49%, transparent 49%),
+    linear-gradient(180deg, #2a2060e6, #171038e9 50%, #0f0a26ee);
+  box-shadow: 0 0 0 1px #08061499, 0 0 26px #b9a0ff66, inset 0 0 0 4px #0a071850, inset 0 0 0 5px #cdbfff40, inset 0 0 34px #b9a0ff30;
+  transform-origin: var(--ox, 50%) var(--oy, 100%); animation: project 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both, flick 3.4s ease-in-out 0.8s infinite alternate; }
+@keyframes project { 0% { opacity: 0; transform: scale(0.05, 0.02); } 45% { opacity: 1; transform: scale(1, 0.04); } 100% { transform: none; } }
+@keyframes flick { from { box-shadow: 0 0 0 1px #08061499, 0 0 26px #b9a0ff66, inset 0 0 0 4px #0a071850, inset 0 0 0 5px #cdbfff40, inset 0 0 34px #b9a0ff30; } to { box-shadow: 0 0 0 1px #08061499, 0 0 18px #b9a0ff44, inset 0 0 0 4px #0a071850, inset 0 0 0 5px #cdbfff30, inset 0 0 28px #b9a0ff22; } }
+.holo .head { display: flex; align-items: center; gap: 12px; }
+.holo .head .nm { display: block; font-size: 22px; font-weight: 500; line-height: 1.1; }
+.holo .head small { color: var(--text2); font-size: 12.5px; }
+.holo .head .x { margin-left: auto; width: 36px; height: 36px; }
+.holo .head .x::after { display: none; }
+.holo .lock { margin-left: auto; display: flex; align-items: center; gap: 6px; color: var(--text3); font-size: 11px; }
+.holo .lock svg { width: 13px; height: 13px; stroke: var(--text3); }
+.holo .lock + .x { margin-left: 10px; }
+.holo .pair { margin-top: 12px; }
+.holo .tile { height: 52px; background: #0d092080; }
+.holo .tile b { font-size: 16px; }
+.hrows { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.hrow { --g: #a9b3c1; display: grid; grid-template-columns: 24px 38px minmax(96px, 1fr) 88px minmax(96px, 1.5fr) 76px 56px; align-items: center; column-gap: 9px; height: 40px; padding: 0 12px 0 9px; border-radius: 11px; border: 1px solid #cdbfff2e; background: #0d092066; font-size: 13px; }
+.hrow.on { border-color: color-mix(in srgb, var(--g) 70%, #fff); box-shadow: 0 0 10px color-mix(in srgb, var(--g) 40%, transparent), inset 0 0 12px color-mix(in srgb, var(--g) 14%, transparent); }
+.hrow.off { opacity: 0.42; }
+.hrow .gm { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--g); background: radial-gradient(circle at 34% 26%, #ffffff77 0 8%, #fff0 36%), radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--g) 70%, #1b1531), #140e2a 80%); box-shadow: 0 0 7px color-mix(in srgb, var(--g) 60%, transparent); }
+.hrow .code { color: var(--g); font-weight: 700; font-size: 12.5px; letter-spacing: 0.8px; }
+.hrow .deal { color: var(--text2); font-size: 12px; white-space: nowrap; }
+.hrow .deal b { color: var(--text); font-weight: 500; }
+.hrow .deal.wants { color: var(--yellow2); }
+.hrow .sl { position: relative; height: 5px; border-radius: 3px; background: #0b0819; box-shadow: inset 0 0 0 1px #4a3f75; }
+.hrow .sl u { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--brand), var(--lav)); box-shadow: 0 0 8px var(--brand4); }
+.hrow .sl i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; transform: rotate(45deg); border-radius: 2px; background: #6d629a; left: 50%; }
+.hrow.on .sl i { background: #fff; box-shadow: 0 0 8px 1px var(--lav); }
+.hrow .ab { color: var(--text2); font-size: 12px; text-align: right; white-space: nowrap; }
+.hrow .cr { text-align: right; font-weight: 700; font-size: 12.5px; }
+.hrow .cr.gain { color: var(--yellow2); }
+.hrow.ends { height: 16px; border: 0; background: none; }
+.hrow.ends .sl2 { display: flex; justify-content: space-between; color: var(--text3); font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; white-space: nowrap; }
+.hrow .nm2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.holo .foot2 { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
+.holo .foot2 .main { flex: none; width: 250px; }
+.holo .foot2 p { margin: 0; color: var(--text2); font-size: 12.5px; line-height: 1.35; }
+.holo .foot2 p b { color: var(--text); font-weight: 500; }
+
+/* ── phone ── */
+.dock2 { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; display: flex; justify-content: space-around; align-items: center; padding: 0 6px; background: linear-gradient(180deg, #1a1236ee, #0d0920); border-top: 1.5px solid #8b5cf6aa; box-shadow: 0 -6px 18px #7b4fe633; }
+.dock2 a { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text2); font-size: 10.5px; position: relative; }
+.dock2 .med { width: 34px; height: 34px; }
+.dock2 .med::after { display: none; }
+.phone-on .plate { left: 8px; right: 8px; top: 8px; width: auto; }
+.phone-on .mm { width: 66px; height: 66px; --r: 13px; }
+.phone-on .mm.tr, .phone-on .mm.bl { left: auto; right: 8px; top: 76px; bottom: auto; }
+.phone-on .mm .sys { display: none; }
+.phone-on .mm .map { inset: 4px; }
+.phone-on .mm:hover, .phone-on .mm.open { width: 180px; height: 180px; }
+.phone-on .mm .outs { right: 100%; left: auto; padding: 0 8px 0 0; align-items: flex-end; }
+.phone-on .mm .outs a { --from: 60px; flex-direction: row-reverse; padding: 0 4px 0 12px; }
+.phone-on .pcard.lying { left: 8px; right: 8px; bottom: 72px; width: auto; padding: 8px 10px; display: flex; gap: 10px; align-items: center; --k: 22px; }
+.phone-on .pcard.lying .art { width: 64px; height: 56px; margin: 0; flex: none; }
+.phone-on .pcard.lying .banner { height: 24px; font-size: 14px; }
+.phone-on .pcard.lying .facts { flex: 1; min-width: 0; }
+.phone-on .pcard.lying .line { display: flex; justify-content: space-between; margin-top: 5px; font-size: 11px; color: var(--text2); padding: 0 4px; }
+.phone-on .crumb { height: 36px; }
+.phone-on .crumb .step { padding: 0 5px; }
+.phone-on .crumb .step .n, .phone-on .crumb .tog span { display: none; }
+.phone-on .crumb .tog { padding: 0 8px; }
+.phone-on .depth { top: 76px; left: 8px; transform: none; --t: none; height: 40px; padding: 0 5px; }
+.phone-on .depth .stop { padding: 0 8px 0 5px; }
+.phone-on .depth .stop:not(.on) .n { display: none; }
+.phone-on .depth .stop:not(.on) { padding: 0 4px; }
+.phone-on .depth .stop.next { display: none; }
+.phone-on .tray { height: 76px; gap: 8px; padding: 9px 10px 0 8px; }
+.phone-on .pcard.tuck { right: 8px; bottom: 72px; transform: scale(0.36); }
+.phone-on .pcard.tuck:hover, .phone-on .pcard.tuck.open { transform: scale(0.9); }
+.phone-on .emit { display: none; }
+.phone-on .holo { padding: 12px 10px 12px; border-radius: 18px; }
+.phone-on .holo .head .nm { font-size: 19px; }
+.phone-on .holo .lock span { display: none; }
+.phone-on .hrow { grid-template-columns: 22px 34px 1fr 78px 48px; grid-template-rows: 20px 13px; height: 42px; column-gap: 7px; padding: 3px 9px 3px 7px; }
+.phone-on .hrow .nm2 { font-size: 12.5px; }
+.phone-on .hrow .gm, .phone-on .hrow .code { grid-row: 1 / 3; }
+.phone-on .hrow .sl { grid-column: 3 / 5; grid-row: 2; }
+.phone-on .hrow .ab { display: none; }
+.phone-on .hrow .cr { grid-row: 1 / 3; grid-column: 5; }
+.phone-on .hrow.ends { display: none; }
+.phone-on .holo .foot2 { flex-direction: column; gap: 8px; margin-top: 10px; }
+.phone-on .holo .foot2 .main { width: 100%; height: 46px; }
+.phone-on .holo .foot2 p { text-align: center; font-size: 11.5px; order: -1; }
+.phone-on .holo .tile { height: 44px; }
+.phone-on .holo .pair { margin-top: 8px; }
+.phone-on .holo .head .med:first-child { width: 38px !important; height: 38px !important; }
+.phone-on .hrows { margin-top: 8px; gap: 3px; }
+
+/* the mock's own note, off unless asked for (?note=1) */
+.mocknote { position: absolute; left: 50%; bottom: 76px; transform: translateX(-50%); padding: 6px 12px; border-radius: 10px; background: #000a; color: var(--text2); font-size: 11.5px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .holo, .pop { animation: none; } #w { transition: none; } }
+
+</style>
+</head>
+<body data-v="c">
+<div id="screen"><svg id="world" aria-hidden="true"></svg><svg id="ov"></svg><div id="m"></div><div id="corners"></div></div>
+<script>
+// In-world UI mockups: one script, three answers (document.body.dataset.v: a, b or c).
+// A mock, not game code. State comes from the address (?sel=iss&menu=1&trade=1&map=1&tools=1&z=1.6&hit=1&card=1)
+// and from clicking about.
+const V = document.body.dataset.v
+const Q = new URLSearchParams(location.search)
+const S = {
+  sel: Q.get('sel') || 'earth',
+  menu: Q.get('menu') !== '0',
+  trade: Q.get('trade') === '1',
+  zmul: +Q.get('z') || 1,
+  map: Q.get('map') === '1',
+  tools: Q.get('tools') === '1',
+  card: Q.get('card') === '1'
+}
+const SHIP = 'data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgd2lkdGg9IjQ2LjA1ODRtbSIgaGVpZ2h0PSIzNS40NzQ0bW0iIHZlcnNpb249IjEuMSIgc3R5bGU9InNoYXBlLXJlbmRlcmluZzpnZW9tZXRyaWNQcmVjaXNpb247IHRleHQtcmVuZGVyaW5nOmdlb21ldHJpY1ByZWNpc2lvbjsgaW1hZ2UtcmVuZGVyaW5nOm9wdGltaXplUXVhbGl0eTsgZmlsbC1ydWxlOmV2ZW5vZGQ7IGNsaXAtcnVsZTpldmVub2RkIg0Kdmlld0JveD0iMCAwIDQ2MDYgMzU0NyINCiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayI+DQogPGRlZnM+DQogIDxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+DQogICA8IVtDREFUQVsNCiAgICAuZmlsMCB7ZmlsbDp3aGl0ZX0NCiAgIF1dPg0KICA8L3N0eWxlPg0KIDwvZGVmcz4NCiA8ZyBpZD0iTGF5ZXJfeDAwMjBfMSI+DQogIDxwYXRoIGNsYXNzPSJmaWwwIiBkPSJNMjMwMyAwYzAsMCAwLDAgMCwwIDIzMywwIDQ0MywxMDIgNTk4LDI1OSAxNTEsMTUyIDI0OSwzNTUgMjQ5LDU4OCAwLDMzMiAwLDY2MyAwLDk5NWwwIDEwMGMxNzAsMzcgMzQwLDg0IDUxMCwxMzggMTIsLTEwOSA2MywtMjA0IDEzNywtMjc5IDg3LC04OCAyMDQsLTE0NiAzMzUsLTE0NiAwLDAgMCwwIDAsMCAxMzAsMCAyNDcsNTggMzM0LDE0NiA4NSw4NSAxNDAsMTk4IDE0MCwzMjggMCwxMTcgMCwyMzQgMCwzNTEgMCwxMTcgMCwyMzQgMCwzNTEgLTY3LDI3IC0xMzUsNTAgLTIwMiw2OGwxMiA3MmM0LDI3IDgsNTMgMTIsNzkgOSw1MSAxNywxMDEgMjUsMTUwIC01MywyNyAtMTA2LDUwIC0xNjEsNjIgLTUzLDEzIC0xMDcsMTcgLTE2MCwxNyAtNTQsMCAtMTA4LC00IC0xNjEsLTE3IC01NCwtMTIgLTEwNywtMzUgLTE2MSwtNjIgOCwtNDkgMTcsLTk5IDI1LC0xNTEgNCwtMjUgOCwtNTEgMTMsLTc4IDMsLTI0IDcsLTQ4IDExLC03MiAtNjcsLTE4IC0xMzQsLTQxIC0yMDEsLTY4IDAsLTExNyAwLC0yMzQgMCwtMzUxbDAgLTk2Yy0xNzAsLTU0IC0zMzksLTEwMCAtNTA4LC0xMzdsMCA1ODljLTEzNSw1NiAtMjY5LDEwMiAtNDA0LDEzNmwxMyA4MWM2LDQyIDEzLDg0IDIwLDEyNSAxMyw4MiAyNywxNjMgNDAsMjQzIC04Niw0MiAtMTcxLDc5IC0yNTgsOTkgLTg1LDIwIC0xNzIsMjcgLTI1OCwyNyAtODYsMCAtMTczLC03IC0yNTgsLTI3IC04NywtMjAgLTE3MywtNTcgLTI1OCwtOTkgMTMsLTgwIDI2LC0xNjEgNDAsLTI0MyA3LC00MSAxMywtODMgMjAsLTEyNSA0LC0yNyA4LC01NCAxMywtODEgLTEzNSwtMzQgLTI2OSwtODEgLTQwNCwtMTM2bDAgLTU4OWMtMTY5LDM3IC0zMzgsODMgLTUwOCwxMzdsMCA5NmMwLDExNyAwLDIzNCAwLDM1MSAtNjcsMjcgLTEzNCw1MCAtMjAxLDY4bDExIDcyYzQsMjcgOCw1MyAxMyw3OSA4LDUxIDE2LDEwMSAyNSwxNTAgLTU0LDI3IC0xMDcsNTAgLTE2MSw2MiAtNTMsMTMgLTEwNywxNyAtMTYxLDE3IC01NCwwIC0xMDgsLTQgLTE2MSwtMTcgLTU0LC0xMiAtMTA3LC0zNSAtMTYxLC02MiA5LC00OSAxNywtOTkgMjYsLTE1MSA0LC0yNSA4LC01MSAxMiwtNzggNCwtMjQgOCwtNDggMTEsLTcyIC02NywtMTggLTEzNCwtNDEgLTIwMSwtNjggMCwtMTE3IDAsLTIzNCAwLC0zNTEgMCwtMTE3IDAsLTIzNCAwLC0zNTEgMCwtMTMwIDU1LC0yNDMgMTM5LC0zMjggODcsLTg4IDIwNSwtMTQ2IDMzNSwtMTQ2IDAsMCAwLDAgMCwwIDEzMCwwIDI0OCw1OCAzMzUsMTQ2IDc0LDc1IDEyNSwxNzAgMTM3LDI3OSAxNzAsLTU0IDM0MCwtMTAxIDUxMCwtMTM4bDAgLTEwMGMwLC0zMzIgMCwtNjYzIDAsLTk5NSAwLC0yMzMgOTcsLTQzNiAyNDksLTU4OSAxNTUsLTE1NiAzNjUsLTI1OCA1OTgsLTI1OHoiLz4NCiA8L2c+DQo8L3N2Zz4NCg=='
+const MINERVA = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9Ii02MCAtNjAgMTIwIDEyMCI+CjwhLS0gTWluZXJ2YSdzIGZhY2UgYXQgcmVzdDogaGVyIG93bCBlbWJsZW0gaW4gaXRzIGVpZ2h0IHBhcnRzIHdpdGggaGVyIGV5ZXMgKHJvdW5kIGlyaXNlcyB3aXRoIHNlZS10aHJvdWdoIHB1cGlscykgaW4gdGhlaXIgc29ja2V0cywgYmVoaW5kIHRoZSBwYXJ0cyAoT3JiaXRlciA4IGFydCwgMTIwIHVuaXRzIHNxdWFyZSwgY2VudGVyZWQ7IGFuaW1hdGVkIGJ5IGNvbXBvbmVudHMvbWluZXJ2YS9taW5lcnZhLWZhY2UudnVlKSAtLT4KPGRlZnM+PGNsaXBQYXRoIGlkPSJtaW5lcnZhLWZhY2UtbGlkcyI+PHJlY3QgeD0iLTMwIiB5PSItNC4yODQiIHdpZHRoPSI2MCIgaGVpZ2h0PSIxMC41ODQiLz48L2NsaXBQYXRoPjwvZGVmcz4KPGcgdHJhbnNmb3JtPSJzY2FsZSgwLjY0KSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTI4LjYgMi42KSByb3RhdGUoMTQpIiBjbGlwLXBhdGg9InVybCgjbWluZXJ2YS1mYWNlLWxpZHMpIj48cGF0aCBkPSJNNi4zLDBBNi4zLDYuMyAwIDEgMCAtNi4zLDBBNi4zLDYuMyAwIDEgMCA2LjMsMFogTTMuNSwwQTMuNSwzLjUgMCAxIDAgLTMuNSwwQTMuNSwzLjUgMCAxIDAgMy41LDBaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNmZmZmZmYiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjguNiAyLjYpIHJvdGF0ZSgtMTQpIiBjbGlwLXBhdGg9InVybCgjbWluZXJ2YS1mYWNlLWxpZHMpIj48cGF0aCBkPSJNNi4zLDBBNi4zLDYuMyAwIDEgMCAtNi4zLDBBNi4zLDYuMyAwIDEgMCA2LjMsMFogTTMuNSwwQTMuNSwzLjUgMCAxIDAgLTMuNSwwQTMuNSwzLjUgMCAxIDAgMy41LDBaIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNmZmZmZmYiLz48L2c+PGcgZmlsbD0iI2ZmZmZmZiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTEwOCAtMTA4KSI+PHBhdGggZD0iTTY5LjIsMTA3LjE3NGMtMC4zOTYtMS42MjYtMC41MzgtMy4xOTUtMC41NjgtNC40NzdjLTguOTAyLTQuNzY2LTIwLjg4OC04LjUxMy0yMC44ODgtOC41MTNsLTAuMDU2LTAuMDQyIGwtMC45LDguNDAxYzAsMC0wLjM0OSwyLjg3OC0wLjU3Myw2LjI2N0M1NC45NTgsMTA0Ljk3Miw2Ni4yMjYsMTA2LjYzNiw2OS4yLDEwNy4xNzR6Ii8+PHBhdGggZD0iTTcyLjg2OSwxMTcuOTk1YzAuNzk4LTAuODQ3LDEuODM3LTEuODg0LDEuODkzLTIuODk1Yy0yLjIzNy0xLjI3MS0zLjM5Ny0yLjcyMS00LjMxMy00LjcyNSBjLTIwLjY0OC0wLjkzOS0yNC4wNzMsNC45MjctMjQuMzU1LDUuNDk0YzAuMjU3LDQuOTA4LDAuOTMzLDEwLjMxOCwwLjkzMywxMC4zMThzLTAuMjM4LDIuODY2LDIuNjI3LDUuMjUxIGMwLjgxMywwLjY3OSw0LjE4MiwyLjc3OCw5LjA0OCw1LjQ4QzYwLjc3NywxMjguNzk1LDcxLjI0OCwxMTkuNzE4LDcyLjg2OSwxMTcuOTk1eiIvPjxwYXRoIGQ9Ik03OS4yOTUsMTE2LjU4Yy0yLjA2OCwyLjUzNS03LjIxMyw4Ljc3Ni0xMS40OTIsMTMuNDI4Yy0zLjA2OSwzLjMzNi0zLjQ1NCw3LjI3MS0zLjE5NSwxMC4wOSBjNS4xNDcsMi42ODcsMTEuMTYxLDUuNjA1LDE3LjMxNCw4LjIwNGMtMC40NjctOS4wMDksMy40MzctMjkuNDU5LDMuNzY1LTMxLjc0QzgzLjcyOSwxMTYuNzY3LDgwLjgwNiwxMTYuNzk4LDc5LjI5NSwxMTYuNTh6Ii8+PHBhdGggZD0iTTE2OS43ODQsMTA4LjgxMWMtMC4yMjYtMy4zODgtMC41NzMtNi4yNjctMC41NzMtNi4yNjdsLTAuODk5LTguNDAxbC0wLjA1NSwwLjA0MiBjMCwwLTExLjk4OSwzLjc0Ny0yMC44OTIsOC41MTNjLTAuMDMsMS4yODEtMC4xNjgsMi44NS0wLjU2NCw0LjQ3N0MxNDkuNzczLDEwNi42MzYsMTYxLjA0MiwxMDQuOTcyLDE2OS43ODQsMTA4LjgxMXoiLz48cGF0aCBkPSJNMTQ1LjU0OSwxMTAuMzc2Yy0wLjkxNiwyLjAwNC0yLjA3NSwzLjQ1My00LjMxMiw0LjcyNWMwLjA1NCwxLjAxMSwxLjA5NSwyLjA0OCwxLjg5MywyLjg5NSBjMS42MjEsMS43MjMsMTIuMDkzLDEwLjgsMTQuMTY4LDE4LjkyNWM0Ljg2NS0yLjcwMiw4LjIzNS00LjgwMiw5LjA0OS01LjQ4YzIuODY0LTIuMzg1LDIuNjI1LTUuMjUxLDIuNjI1LTUuMjUxIHMwLjY3OS01LjQxLDAuOTM1LTEwLjMxOEMxNjkuNjIsMTE1LjMwMywxNjYuMjAxLDEwOS40MzcsMTQ1LjU0OSwxMTAuMzc2eiIvPjxwYXRoIGQ9Ik0xMzYuNzA0LDExNi41OGMtMS41MTIsMC4yMTgtNC40MzQsMC4xODctNi4zOTItMC4wMTljMC4zMjgsMi4yODEsNC4yMzEsMjIuNzMxLDMuNzY3LDMxLjc0IGM2LjE1LTIuNTk5LDEyLjE2NS01LjUxOCwxNy4zMTItOC4yMDRjMC4yNTYtMi44MTktMC4xMjYtNi43NTQtMy4xOTQtMTAuMDlDMTQzLjkxNiwxMjUuMzU2LDEzOC43NzIsMTE5LjExNSwxMzYuNzA0LDExNi41OHoiLz48cGF0aCBkPSJNMTkzLjU2OCw2MC41MTNjLTI2Ljk4NSw2LjY4Ni00MC44MzgsMjMuODgxLTQwLjgzOCwyMy44ODFjLTEuNDMxLTIuMTQ5LTMuMTAzLTEwLjUwNi0zLjEwMy0xMC41MDYgcy02LjIwOCw0LjUzNy0xNC44MDYsMTAuOTg2Yy04LjU5Nyw2LjQ0NS0xOS4xMDUsNDIuOTg1LTIyLjQ0OCw1My4wMTVjLTEuOTE0LDUuNzQzLTMuNDI5LDguMTg4LTQuMzc1LDkuMjMgYy0wLjk0NC0xLjA0Mi0yLjQ1OS0zLjQ4Ny00LjM3My05LjIzYy0zLjM0My0xMC4wMjktMTMuODUyLTQ2LjU3LTIyLjQ0OS01My4wMTVjLTguNTk3LTYuNDQ5LTE0LjgwNS0xMC45ODYtMTQuODA1LTEwLjk4NiBzLTEuNjcyLDguMzU3LTMuMTA1LDEwLjUwNmMwLDAtMTMuODUyLTE3LjE5NS00MC44MzgtMjMuODgxYzAsMC01LjQ5My0wLjk1NC0xLjkxLDEuOTEyQzI0LjEsNjUuMjksMzguMTksNzcuMjMsNDguOTM4LDgyLjQ4NCBsLTAuNjc4LDYuMzE2YzAuMTQ3LDAuMDQ0LDAuMjg0LDAuMDgzLDAuNDM4LDAuMTI5YzExLjcwMSwzLjU4Myw0MC4xMiwxOC4zODgsNDAuMTIsMTguMzg4czIuMjMsMi4zMTgsMC40NzksMTMuMTM4IGMtMi4zNzksMTQuNjkyLTEuMTAzLDI1LjI3MSwwLjA0NCwzMC43NzNjNS44NCwyLjEzMiwxMy4zOTIsMy43NTgsMTguNjUsNC40MDd2MC4wMDNjMC4wMDIsMCwwLjAwNiwwLDAuMDA4LDAgYzAuMDAzLDAsMC4wMDcsMCwwLjAwOSwwdi0wLjAwM2M1LjI1OS0wLjY0OSwxMi44MTEtMi4yNzUsMTguNjUyLTQuNDA3YzEuMTQ1LTUuNTAzLDIuNDItMTYuMDgxLDAuMDQyLTMwLjc3MyBjLTEuNzUxLTEwLjgyLDAuNDc4LTEzLjEzOCwwLjQ3OC0xMy4xMzhTMTU1LjYsOTIuNTE0LDE2Ny4zLDg4LjkzYzAuMTUyLTAuMDQ2LDAuMjktMC4wODUsMC40MzktMC4xMjlsLTAuNjc2LTYuMzE2IGMxMC43NDUtNS4yNTQsMjQuODM0LTE3LjE5NCwyOC40Mi0yMC4wNkMxOTkuMDY0LDU5LjU1OSwxOTMuNTY4LDYwLjUxMywxOTMuNTY4LDYwLjUxM3oiLz48cGF0aCBkPSJNMTA3LjY0NiwxMTcuNDczYzEuMjQsMCw1LjY5MywyLjYyNSw1LjY5MywyLjYyNWwxLjYzNC01LjE5N2MwLDAtNC43NjItMy40MzMtNy4xNjUtMy40MzMgYy0yLjQwMiwwLTcuMTY1LDMuNDMzLTcuMTY1LDMuNDMzbDEuNDQ0LDUuMTk3QzEwMi4wODcsMTIwLjA5OCwxMDYuNDA1LDExNy40NzMsMTA3LjY0NiwxMTcuNDczeiIvPjwvZz48L2c+Cjwvc3ZnPgo='
+const screen = document.getElementById('screen')
+if (Q.get('hit') === '1') screen.classList.add('showhit')
+
+// ── the things: Sol, its planets, Earth's station and moon, and three Orbiter 8s docked at the station ──
+const O = {
+  sol: { name: 'Sol', kind: 'star', cap: 'Star · class G', x: -2600, y: 1100, r: 300, color: '#fff1c4', zoom: 0.12, zoomC: 0.12, kids: ['venus', 'earth', 'mars'] },
+  venus: { name: 'Venus', kind: 'planet', cap: 'Planet · Desert', parent: 'sol', x: -1916, y: -779, r: 62, color: '#e5823e', zoom: 1, zoomC: 1, kids: [], pc: ['#ffe0b0', '#e5823e', '#5e2440'] },
+  earth: { name: 'Earth', kind: 'planet', cap: 'Planet · Terrestrial', parent: 'sol', x: 0, y: 0, r: 72, color: '#3d9bff', zoom: 1, zoomC: 0.9, kids: ['iss', 'moon'], pc: ['#c9f1ff', '#3d9bff', '#1a2a6e'] },
+  mars: { name: 'Mars', kind: 'planet', cap: 'Planet · Ferrous', parent: 'sol', x: 1143, y: 1760, r: 48, color: '#b0623f', zoom: 1.2, zoomC: 1.2, kids: [], pc: ['#f0c2ac', '#a5583c', '#3e1a32'] },
+  iss: { name: 'I.S.S.', kind: 'station', cap: 'Space station · Earth', parent: 'earth', x: 250, y: -78, r: 48, color: '#b9a0ff', zoom: 2.2, zoomC: 3.2, kids: ['hauler', 'nomad', 'bright'] },
+  moon: { name: 'The Moon', kind: 'moon', cap: 'Moon · Earth', parent: 'earth', x: -150, y: 300, r: 13, color: '#cdbfff', zoom: 3.5, zoomC: 3.5, kids: [] },
+  hauler: { name: 'Hauler', kind: 'ship', cap: 'Starship · yours', parent: 'iss', r: 11, color: '#ccff00', zoom: 5, zoomC: 6, kids: [], mine: true, pilot: 'Trader1' },
+  nomad: { name: 'Nomad', kind: 'ship', cap: 'Starship', parent: 'iss', r: 11, color: '#e6dcf5', zoom: 5, zoomC: 6, kids: [], pilot: 'Kestrel_9' },
+  bright: { name: 'Brightwater', kind: 'ship', cap: 'Starship', parent: 'iss', r: 11, color: '#e6dcf5', zoom: 5, zoomC: 6, kids: [], pilot: 'Oyelaran' }
+}
+const STATION_TURN = -12
+;['hauler', 'nomad', 'bright'].forEach((id, i) => {
+  const a = ((i * 120 + STATION_TURN) * Math.PI) / 180
+  O[id].x = O.iss.x + 36 * Math.cos(a)
+  O[id].y = O.iss.y + 36 * Math.sin(a)
+  O[id].turn = i * 120 + STATION_TURN - 90
+})
+for (const id in O) O[id].id = id
+
+const I = {
+  trade: '<path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/>',
+  yards: '<path d="M7 4H4v16h3M17 4h3v16h-3"/><rect x="9.5" y="7" width="5" height="10" rx="2.5"/>',
+  armory: '<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/><path d="m9 12 2.2 2.2L15 10.500"/>',
+  details: '<rect x="6" y="3" width="12" height="18" rx="2.500"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  jump: '<path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z"/><path d="M9 12h6m-2.500-2.500L15 12l-2.500 2.500"/>',
+  recruit: '<circle cx="9" cy="8" r="3"/><path d="M3.500 20v-2a5.500 5.500 0 0 1 11 0v2M16 5.500a3 3 0 0 1 0 5.500M17.500 14.500a5.500 5.500 0 0 1 3 4.500v1"/>',
+  claim: '<path d="M6 21V4M6 5h11l-2.500 4L17 13H6"/>',
+  pilot: '<circle cx="12" cy="8" r="3.500"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
+  name: '<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>',
+  ship: '<path d="M12 3c3 2.500 4 6 4 10v5H8v-5c0-4 1-7.500 4-10zM8 15l-3 2v3M16 15l3 2v3"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  open: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.500-2"/>',
+  menu: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2" fill="#fff"/>',
+  down: '<path d="M6 9l6 6 6-6"/>',
+  more: '<circle cx="6" cy="12" r="1.300" fill="#fff"/><circle cx="12" cy="12" r="1.300" fill="#fff"/><circle cx="18" cy="12" r="1.300" fill="#fff"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
+  chat: '<circle cx="12" cy="10" r="1.800" fill="#fff"/><path d="M12 12v8M8.500 13.500a5 5 0 0 1 0-7M15.500 13.500a5 5 0 0 0 0-7M6 16a8.500 8.500 0 0 1 0-12M18 16a8.500 8.500 0 0 0 0-12"/>',
+  ranks: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.500 20h7"/>',
+  sieges: '<path d="M5 5l14 14M19 5L5 19M5 5v3M5 5h3M19 5v3M19 5h-3"/>',
+  help: '<path d="M9 9a3 3 0 1 1 4.500 2.600c-1 .6-1.500 1.200-1.500 2.400"/><circle cx="12" cy="18" r="0.900" fill="#fff"/>',
+  list: '<path d="M5 4v16M5 6h5M5 12h5M5 18h5M14 6h6M14 12h6M14 18h6"/>',
+  map: '<path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z"/>',
+  star: '<circle cx="12" cy="12" r="4" fill="#fff"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'
+}
+const ic = (n, extra = '') => `<svg class="ic" viewBox="0 0 24 24" ${extra}>${I[n]}</svg>`
+const gem = (n, color, extra = '') => `<span class="med" ${color ? `style="--c:${color}"` : ''} ${extra}><i class="wash"></i>${ic(n)}</span>`
+
+const ACTS = {
+  star: [['jump', 'Jump', 'main'], ['details', 'Details'], ['name', 'Name']],
+  planet: [['claim', 'Claim', 'main'], ['details', 'Details']],
+  earth: [['recruit', 'Recruit', 'main'], ['details', 'Details']],
+  station: [['trade', 'Trade', 'main'], ['yards', 'Yards'], ['armory', 'Armory'], ['details', 'Details']],
+  moon: [['details', 'Details']],
+  mine: [['ship', 'Your ship', 'main'], ['jump', 'Jump'], ['details', 'Details']],
+  ship: [['pilot', 'Pilot'], ['details', 'Details']]
+}
+const actsOf = (o) => ACTS[o.mine ? 'mine' : o.id === 'earth' ? 'earth' : o.kind]
+
+// ── small pictures ──
+const STATION_SVG = (dark = '#1b1531') => `<svg viewBox="-34 -34 68 68"><g transform="rotate(${STATION_TURN})"><circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.200 3.200"/><circle r="21" fill="#f4eefc"/><circle r="12.500" fill="${dark}"/><path d="M-8.400 -8.400 L8.400 8.400 M-8.400 8.400 L8.400 -8.400" stroke="#f4eefc" stroke-width="4.200" stroke-linecap="round"/></g></svg>`
+function sp(id, size) {
+  const o = O[id]
+  const box = `width:${size}px;height:${size}px;`
+  if (o.kind === 'star') return `<span class="sp" style="${box}background:radial-gradient(circle at 35% 30%,#fff,#fff1c4 60%);box-shadow:0 0 ${size / 2.5}px #fff1c4aa"></span>`
+  if (o.kind === 'planet') return `<span class="sp" style="${box}background:radial-gradient(circle at 35% 30%,${o.pc[0]},${o.pc[1]} 55%,${o.pc[2]})"></span>`
+  if (o.kind === 'moon') return `<span class="sp" style="${box}background:radial-gradient(circle at 35% 30%,#fff,#cdbfff 50%,#5a4c8c)"></span>`
+  if (o.kind === 'station') return `<span class="sp" style="${box}">${STATION_SVG()}</span>`
+  return `<span class="sp ${o.mine ? 'mine' : ''}" style="${box}"><img src="${SHIP}" alt="" style="object-fit:contain;transform:rotate(40deg) scale(0.82)"></span>`
+}
+
+// ── the world ──
+const NS = 'http://www.w3.org/2000/svg'
+const world = document.getElementById('world')
+const ov = document.getElementById('ov')
+const mEl = document.getElementById('m')
+const corners = document.getElementById('corners')
+function rnd(seed) { let s = seed; return () => ((s = (s * 16807) % 2147483647) / 2147483647) }
+function buildWorld() {
+  const r = rnd(7)
+  let stars = ''
+  for (let i = 0; i < 300; i++) {
+    const c = ['#ffffff', '#ffffff', '#d9ccff', '#b9a0ff', '#9db4ff'][Math.floor(r() * 5)]
+    stars += `<circle cx="${(r() * 100).toFixed(2)}%" cy="${(r() * 100).toFixed(2)}%" r="${[0.5, 0.6, 0.7, 0.9, 1.2][Math.floor(r() * 5)]}" fill="${c}" opacity="${(0.25 + r() * 0.65).toFixed(2)}"/>`
+  }
+  const planet = (o, marks) => `<g transform="translate(${o.x} ${o.y})"><circle r="${o.r * 1.6}" fill="url(#halo-${o.id})"/><circle r="${o.r}" fill="url(#g-${o.id})"/>${marks || ''}</g>`
+  const grad = (o) => `<radialGradient id="g-${o.id}" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="${o.pc[0]}"/><stop offset="0.35" stop-color="${o.pc[1]}"/><stop offset="0.85" stop-color="${o.pc[2]}"/></radialGradient><radialGradient id="halo-${o.id}"><stop offset="0.55" stop-color="${o.pc[1]}" stop-opacity="0.45"/><stop offset="0.75" stop-color="${o.pc[1]}" stop-opacity="0.12"/><stop offset="1" stop-color="${o.pc[1]}" stop-opacity="0"/></radialGradient>`
+  const orbit = (cx, cy, rad, dash, op) => `<circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#b9a0ff" stroke-width="5" opacity="${op * 0.16}" vector-effect="non-scaling-stroke"/><circle cx="${cx}" cy="${cy}" r="${rad}" fill="none" stroke="#e2d8ff" stroke-width="1.200" ${dash ? `stroke-dasharray="${dash}"` : ''} opacity="${op}" vector-effect="non-scaling-stroke"/>`
+  const ships = ['hauler', 'nomad', 'bright'].map((id) => {
+    const o = O[id]
+    return `<g transform="translate(${o.x} ${o.y}) rotate(${o.turn})">${o.mine ? '<circle r="13" fill="#ccff00" opacity="0.12"/><circle r="13" fill="none" stroke="#ccff00" stroke-width="1" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>' : ''}<image href="${SHIP}" x="-9.500" y="-7.300" width="19" height="14.600"/></g>`
+  }).join('')
+  world.innerHTML = `<defs>${grad(O.earth)}${grad(O.venus)}${grad(O.mars)}
+    <radialGradient id="g-moon" cx="34%" cy="30%" r="80%"><stop offset="0" stop-color="#fff"/><stop offset="0.5" stop-color="#cdbfff"/><stop offset="1" stop-color="#5a4c8c"/></radialGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff"/><stop offset="0.24" stop-color="#fff8dc"/><stop offset="0.3" stop-color="#fff1c4" stop-opacity="0.55"/><stop offset="0.6" stop-color="#fff1c4" stop-opacity="0.1"/><stop offset="1" stop-color="#fff1c4" stop-opacity="0"/></radialGradient>
+    <clipPath id="disc"><circle r="72"/></clipPath></defs>
+    <g>${stars}</g>
+    <g id="w">
+      ${orbit(O.sol.x, O.sol.y, 2000, '', 0.3)}${orbit(O.sol.x, O.sol.y, 2823.100, '', 0.42)}${orbit(O.sol.x, O.sol.y, 3800, '', 0.3)}
+      <circle cx="${O.sol.x}" cy="${O.sol.y}" r="1200" fill="url(#sun)"/>
+      ${planet(O.venus)}${planet(O.mars)}
+      ${orbit(0, 0, 261.900, '6 9', 0.75)}${orbit(0, 0, 335.400, '3 8', 0.4)}
+      ${planet(O.earth, '<g clip-path="url(#disc)" fill="#5fd27e" opacity="0.72"><rect x="-75" y="-33" width="78" height="13" rx="6.500"/><rect x="-21" y="-12" width="90" height="13" rx="6.500"/><rect x="-66" y="10" width="72" height="13" rx="6.500"/><rect x="-9" y="31" width="66" height="13" rx="6.500"/><rect x="-45" y="-54" width="60" height="12" rx="6"/></g><path d="M-51 -51 A72 72 0 0 1 30 -65.400" fill="none" stroke="#fff" stroke-width="2" opacity="0.8" stroke-linecap="round"/>')}
+      <circle cx="${O.moon.x}" cy="${O.moon.y}" r="13" fill="url(#g-moon)"/>
+      <g transform="translate(${O.iss.x} ${O.iss.y}) scale(0.8) rotate(${STATION_TURN})">
+        <circle r="24" fill="none" stroke="#f4eefc" stroke-width="5" stroke-dasharray="5.200 3.200"/><circle r="21" fill="#f4eefc"/><circle r="12.500" fill="#1b1531"/>
+        <path d="M-8.400 -8.400 L8.400 8.400 M-8.400 8.400 L8.400 -8.400" stroke="#f4eefc" stroke-width="4.200" stroke-linecap="round"/>
+        <g transform="scale(1.18)"><g transform="translate(22 0)"><rect x="-1" y="-1.7" width="4" height="3.4" rx="1.7" fill="#c9b8e6" /><rect x="2.5" y="-5" width="3" height="10" rx="1.5" fill="#f4eefc" /><g transform="translate(-1.5 -9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g><g transform="translate(-1.5 9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g></g><g transform="translate(-11 19.0526) rotate(120)"><rect x="-1" y="-1.7" width="4" height="3.4" rx="1.7" fill="#c9b8e6" /><rect x="2.5" y="-5" width="3" height="10" rx="1.5" fill="#f4eefc" /><g transform="translate(-1.5 -9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g><g transform="translate(-1.5 9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g></g><g transform="translate(-11 -19.0526) rotate(240)"><rect x="-1" y="-1.7" width="4" height="3.4" rx="1.7" fill="#c9b8e6" /><rect x="2.5" y="-5" width="3" height="10" rx="1.5" fill="#f4eefc" /><g transform="translate(-1.5 -9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g><g transform="translate(-1.5 9.5) rotate(90)"><rect x="-3.5" y="-2.1" width="7" height="4.2" rx="2.1" fill="#f4eefc" /></g></g></g>
+      </g>
+      ${ships}
+    </g>`
+}
+
+// ── layout ──
+let W, H, phone, F, z, R, sel
+const zf = () => (phone ? 0.72 : 1)
+function measure() {
+  W = innerWidth; H = innerHeight; phone = W < 700
+  document.body.classList.toggle('phone-on', phone)
+  sel = O[S.sel]
+  z = (V === 'c' ? sel.zoomC : sel.zoom) * zf() * (V === 'c' ? 1 : S.zmul)
+  if (phone && V === 'c') z *= 0.82
+  if (phone && S.trade) z *= V === 'c' ? 0.42 : 0.55
+  R = Math.max(sel.r * z + 14, 44)
+  if (V === 'a') F = phone ? { x: W / 2, y: H * 0.4 } : { x: S.trade ? 270 : W * 0.5, y: H * 0.47 }
+  if (V === 'b') F = phone ? { x: W / 2, y: H * 0.27 } : { x: S.trade ? W * 0.12 : W * 0.34, y: H * 0.5 }
+  if (V === 'c') F = phone ? { x: W / 2, y: H * 0.41 } : { x: W / 2, y: H * 0.45 }
+  if (phone && S.trade) F = { x: W * 0.4, y: 128 }
+  if (V === 'b' && !phone) R = Math.min(R, 190)
+}
+const at = (o) => ({ x: F.x + (o.x - sel.x) * z, y: F.y + (o.y - sel.y) * z })
+const pathOf = (o) => (o.parent ? [...pathOf(O[o.parent]), o] : [o])
+const sibs = (o, d) => { if (!o.parent) return null; const k = O[o.parent].kids; return O[k[(k.indexOf(o.id) + d + k.length) % k.length]] }
+const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild }
+const put = (html, x, y) => { const e = el(html); e.style.left = x + 'px'; e.style.top = y + 'px'; if (!e.style.position) e.style.position = 'absolute'; e.classList.add('pop'); mEl.appendChild(e); return e }
+const kidNote = (k) => (k.kind === 'station' ? `${k.kids.length} docked` : k.kind === 'ship' ? (k.mine ? 'yours' : k.pilot) : k.kind === 'moon' ? 'moon' : k.kids.length ? `${k.kids.length} around it` : k.kind)
+
+function render() {
+  measure()
+  screen.classList.toggle('trading', S.trade)
+  document.getElementById('w').style.transform = `translate(${F.x}px,${F.y}px) scale(${z}) translate(${-sel.x}px,${-sel.y}px)`
+  mEl.innerHTML = ''
+  corners.querySelector('#card')?.remove()
+  let svg = '<defs><linearGradient id="bm" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cdbfff" stop-opacity="0.55"/><stop offset="1" stop-color="#cdbfff" stop-opacity="0.12"/></linearGradient></defs>'
+  svg += ring()
+  svg += hits()
+  ov.innerHTML = svg
+  if (!(phone && S.trade)) {
+    if (V === 'a') menuA()
+    if (V === 'b') menuB()
+    if (V === 'c') menuC()
+  }
+  renderCorners()
+  if (S.trade) trade()
+}
+
+// The ring frames the thing at any zoom: its radius is the thing's own size on screen plus a margin,
+// and never under 44 px, so a far-off speck still has a ring a finger can find.
+function ring() {
+  const c = sel.mine ? '#ccff00' : sel.color
+  const { x, y } = F
+  if (V === 'b') { // the old targeting ring: a full circle, a second arc, three ticks across it
+    const tick = (a) => { const s = Math.sin((a * Math.PI) / 180), k = Math.cos((a * Math.PI) / 180); return `M${x + (R - 9) * k} ${y + (R - 9) * s}L${x + (R + 15) * k} ${y + (R + 15) * s}` }
+    return `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${c}" stroke-width="7" opacity="0.13"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#f1eefa" stroke-width="2"/>
+      <path d="M${x + (R + 8) * Math.cos(-1.2)} ${y + (R + 8) * Math.sin(-1.2)}A${R + 8} ${R + 8} 0 0 1 ${x + (R + 8) * Math.cos(1.35)} ${y + (R + 8) * Math.sin(1.35)}" fill="none" stroke="${c}" stroke-width="2.500" opacity="0.7"/>
+      <path d="${tick(-48)}${tick(138)}${tick(58)}" stroke="#f1eefa" stroke-width="2" fill="none"/>`
+  }
+  const dash = V === 'c' ? 'stroke-dasharray="2.500 5"' : ''
+  let s = `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${c}" stroke-width="7" opacity="0.14"/><circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="color-mix(in srgb, ${c} 45%, #fff)" stroke-width="1.600" ${dash}/>`
+  if (V === 'a') {
+    s += `<circle cx="${x}" cy="${y}" r="${R + 6}" fill="none" stroke="${c}" stroke-width="1" opacity="0.4"/>`
+    for (const a of [45, 135, 225, 315]) { const k = (a * Math.PI) / 180; s += `<path d="M0 -5l4 5l-4 5l-4 -5z" fill="#fff" transform="translate(${x + R * Math.cos(k)} ${y + R * Math.sin(k)}) rotate(${a + 90})"/>` }
+  }
+  return s
+}
+
+// What a click picks. Inside the ring a click is always the selected thing, so nothing tiny has to be hit:
+// its children are picked from the menu. Outside it, everything has a disc of at least 44 px across.
+function hits() {
+  let s = ''
+  const want = V === 'c' ? sel.kids.map((k) => O[k]) : Object.values(O).filter((o) => o !== sel)
+  for (const o of want) {
+    const p = at(o)
+    if (p.x < -60 || p.y < -60 || p.x > W + 60 || p.y > H + 60) continue
+    if (V !== 'c' && Math.hypot(p.x - F.x, p.y - F.y) < R) continue
+    if (V !== 'c' && o.parent && O[o.parent] !== sel && o.kind === 'ship') continue // a docked ship belongs to its station until the station is chosen
+    s += `<circle class="hit" data-go="${o.id}" cx="${p.x}" cy="${p.y}" r="${Math.max(o.r * z + 8, 24)}"/>`
+  }
+  s += `<circle class="hit" data-toggle="1" cx="${F.x}" cy="${F.y}" r="${R}"/>`
+  return s
+}
+
+// ── A: the ring is the menu. Up is out (the parent), down is in (the children), right is do (the actions). ──
+function crumbs(withToggle) {
+  const chain = pathOf(sel)
+  const ups = chain.slice(0, -1).map((o) => `<a class="step" data-go="${o.id}" title="Up to ${o.name}">${sp(o.id, 18)}<span class="n">${o.name}</span></a><span class="sep">›</span>`).join('')
+  const side = sel.parent && O[sel.parent].kids.length > 1
+  const tog = withToggle ? `<a class="tog" data-toggle="1" title="${S.menu ? 'Close the menu to zoom' : 'Open the menu'}">${ic(S.menu ? 'lock' : 'menu')}<span>${S.menu ? 'Zoom held' : 'Menu'}</span></a>` : ''
+  return `<div class="fr crumb" style="--c:${sel.color}"><i class="edge"></i>${side ? `<a class="sib" data-go="${sibs(sel, -1).id}" title="${sibs(sel, -1).name}">‹</a>` : ''}${ups}<span class="me">${sp(sel.id, 24)}<span><b>${sel.name}</b><span class="cap" style="--c:${sel.mine ? '#ebff99' : '#bdb5d4'}">${sel.cap}</span></span></span>${side ? `<a class="sib" data-go="${sibs(sel, 1).id}" title="${sibs(sel, 1).name}">›</a>` : ''}${tog}</div>`
+}
+function menuA() {
+  put(crumbs(!S.trade), F.x, Math.max(F.y - R - (phone ? 64 : 40), phone ? 100 : 30))
+  if (!S.menu || S.trade) { cardCorner(); return }
+  const kids = sel.kids.map((k) => O[k])
+  const rk = R + 42
+  const stepK = Math.asin(Math.min(1, (phone ? 76 : 92) / rk))
+  const midK = phone ? 2.0 : Math.PI / 2
+  let lines = ''
+  kids.forEach((k, i) => {
+    const a = midK + (i - (kids.length - 1) / 2) * -stepK
+    const x = F.x + rk * Math.cos(a), y = F.y + rk * Math.sin(a)
+    lines += `<path d="M${F.x + (R + 2) * Math.cos(a)} ${F.y + (R + 2) * Math.sin(a)}L${F.x + (rk - 24) * Math.cos(a)} ${F.y + (rk - 24) * Math.sin(a)}" stroke="#cdbfff" stroke-width="1.200" opacity="0.7"/><circle cx="${F.x + R * Math.cos(a)}" cy="${F.y + R * Math.sin(a)}" r="3.500" fill="#fff"/>`
+    put(`<a class="kid ${k.mine ? 'mine' : ''}" data-go="${k.id}" title="Down to ${k.name}"><span class="med" style="--c:${k.mine ? '#ccff00' : k.color}"><i class="wash"></i>${sp(k.id, 28)}</span>${k.kids.length ? `<b class="count">${k.kids.length}</b>` : ''}<span>${k.name}<small>${kidNote(k)}</small></span></a>`, x, y)
+  })
+  ov.insertAdjacentHTML('beforeend', lines)
+  const acts = actsOf(sel)
+  const ra = R + (phone ? 44 : 30)
+  const stepA = Math.asin(Math.min(1, (phone ? 76 : 58) / ra))
+  const midA = 0
+  acts.forEach(([icon, label, main], i) => {
+    const a = midA + (i - (acts.length - 1) / 2) * stepA
+    const x = F.x + ra * Math.cos(a), y = F.y + ra * Math.sin(a)
+    const body = main ? `<span class="main">${ic(icon)}<span>${label}</span><i class="sheen"></i></span>` : `${gem(icon)}`
+    put(`<a class="act ${phone ? 'col' : ''}" data-act="${icon}">${body}${main && !phone ? '' : `<span>${label}</span>`}</a>`, x, y)
+  })
+  cardCorner()
+}
+
+// ── the card ──
+function cardFace(o, artH, small) {
+  const rows = {
+    star: [['Class', 'G · yellow'], ['Planets', '9'], ['Ports', '6'], ['Keeper', 'None yet']],
+    planet: [['Orbit', o.id === 'earth' ? '3 of 9' : o.id === 'venus' ? '2 of 9' : '4 of 9'], ['Port', o.id === 'earth' ? '<span class="codes">-BBBSBSS</span>' : 'None'], ['Station', o.id === 'earth' ? 'I.S.S.' : 'None'], ['Moons', o.id === 'earth' ? 'The Moon' : 'None']],
+    station: [['Trades', '<span class="codes">-BBBSBSS</span>'], ['Also', 'Yards · Armory'], ['Docked', '3 ships']],
+    moon: [['Orbits', 'Earth'], ['Works', 'None yet']],
+    ship: [['Captain', o.pilot], ['Holds', o.mine ? '5 of 7 used' : '4'], ['At', 'I.S.S., Earth']]
+  }[o.kind]
+  const owner = o.mine ? '<span class="yours" style="font-weight:700">Yours</span>' : o.kind === 'ship' ? `<span style="color:var(--lav);font-weight:700">${o.pilot}</span>` : o.kind === 'star' ? '' : '<span style="color:var(--lav);font-weight:700">Minerva</span>'
+  return {
+    banner: `<div class="banner"><span>${o.name}</span>${o.kind === 'planet' ? `<span class="fact" title="Size">${o.id === 'earth' ? 12 : 9}</span>` : ''}<i class="sheen late"></i></div>`,
+    art: `<div class="art" ${artH ? `style="height:${artH}px"` : ''}>${sp(o.id, (o.kind === 'ship' ? 70 : o.kind === 'moon' ? 56 : 84) * (small ? 0.5 : 1))}<i class="foil"></i></div>`,
+    type: `<div class="typeline"><span class="cap">${o.cap.split(' · ')[0]}${o.kind === 'planet' ? ' · ' + o.cap.split(' · ')[1] : ''}</span>${owner}</div>`,
+    well: `<div class="well"><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>`,
+    foot: `<div class="foot"><span>SOL${o.kind === 'star' ? '' : ' · ' + (o.kind === 'ship' ? 'SHIP' : '3 / 9')}</span><span>ORBITER 8</span></div>`,
+    badge: o.mine ? '<b class="badge">★</b>' : ''
+  }
+}
+const cardColor = (o) => (o.mine ? '#b9a0ff' : o.kind === 'station' || o.kind === 'moon' ? O.earth.color : o.kind === 'ship' ? '#b9a0ff' : o.kind === 'star' ? '#e8d48a' : o.color)
+function cardCorner() {
+  const c = cardFace(sel, 0, phone)
+  if (phone) {
+    const first = c.well.match(/<dt>(.*?)<\/dt><dd>(.*?)<\/dd>/)
+    corners.insertAdjacentHTML('beforeend', `<div class="fr pcard lying" id="card" style="--c:${cardColor(sel)}">${c.art}<div class="facts">${c.banner}<div class="line"><span class="cap">${sel.cap}</span><span>${first[1]} <b style="color:#fff">${first[2]}</b></span></div></div>${c.badge}</div>`)
+    return
+  }
+  corners.insertAdjacentHTML('beforeend', `<div class="fr pcard br ${V === 'c' ? 'tuck' + (S.card ? ' open' : '') : ''}" id="card" style="--c:${cardColor(sel)}"><i class="edge"></i><i class="jewel"></i><i class="edge b"></i>${c.badge}${c.banner}${c.art}${c.type}${c.well}${c.foot}</div>`)
+}
+const actRow = (o) => `<div class="arow">${actsOf(o).map(([icon, label, main]) => (main ? `<a class="main" data-act="${icon}">${ic(icon)}<span>${label}</span><i class="sheen"></i></a>` : `<a class="wellb" data-act="${icon}">${gem(icon)}${label}</a>`)).join('')}</div>`
+
+// ── B: beside it. The card sits by the thing, on one side; its family comes out of the card's near edge ──
+function menuB() {
+  const c = cardFace(sel, phone ? 0 : 96, false)
+  if (!S.menu) {
+    put(`<a class="fr nplate" data-toggle="1" style="--c:${sel.color}">${sp(sel.id, 26)}<b style="font-weight:500">${sel.name}</b><span style="color:var(--text3);font-size:11px">open its card</span></a>`, F.x + R + 26, F.y)
+    return
+  }
+  const fam = [sel.parent && O[sel.parent], sel, ...sel.kids.map((k) => O[k])].filter(Boolean)
+  const pills = fam.map((o) => {
+    const cls = o === sel ? 'on' : o.id === sel.parent ? 'up' : ''
+    return `<a class="fpill ${cls} ${o.mine ? 'mine' : ''}" ${o === sel ? '' : `data-go="${o.id}"`} style="--c:${o.color}">${sp(o.id, o.id === sel.parent ? 16 : 20)}<span class="n">${o.name}</span><span class="k">${o.id === sel.parent ? '▲' : o === sel ? '' : kidNote(o)}</span></a>`
+  }).join('')
+  if (phone) {
+    const e = el(`<div class="clu flat" style="left:8px;right:8px;bottom:72px"><div class="fam">${pills}</div><div class="fr pcard" style="--c:${cardColor(sel)};--k:26px;padding:9px 10px 10px"><i class="edge"></i>${c.badge}${c.banner}<div class="lie">${c.art}${c.well}</div>${actRow(sel)}</div></div>`)
+    e.classList.add('pop'); mEl.appendChild(e); return
+  }
+  const x0 = F.x + R + 196
+  const e = el(`<div class="clu" id="clu"><div class="fam">${pills}</div><div class="fr pcard" style="--c:${cardColor(sel)};padding-bottom:12px;width:276px"><i class="edge"></i><i class="jewel"></i>${c.badge}${c.banner}${c.art}${c.type}${c.well}${S.trade ? '' : actRow(sel)}</div><a class="med down" data-toggle="1" title="Put the card down">${ic('down')}</a></div>`)
+  e.style.left = x0 + 'px'
+  mEl.appendChild(e)
+  e.style.top = Math.max(86, F.y - e.offsetHeight / 2) + 'px'
+  e.classList.add('pop')
+  // the leader, from the ring to the chosen pill
+  const on = e.querySelector('.fpill.on').getBoundingClientRect()
+  const py = on.top + on.height / 2
+  ov.insertAdjacentHTML('beforeend', `<path d="M${F.x + R + 9} ${F.y}h10L${on.left - 16} ${py}H${on.left - 3}" fill="none" stroke="#cdbfff" stroke-width="1.300" stroke-dasharray="2 4"/>`)
+}
+
+// ── C: stops. Zoom is the way in and out: each thing has a framing where its children are big and apart. ──
+function menuC() {
+  const chain = pathOf(sel)
+  const hex = '<svg class="hex ic" viewBox="0 0 24 24"><path d="M12 3l7.800 4.500v9L12 21l-7.800-4.500v-9z"/></svg>'
+  const stops = chain.map((o) => `<span class="sep">›</span><a class="stop ${o === sel ? 'on' : ''}" ${o === sel ? '' : `data-go="${o.id}"`} style="--c:${o.color}">${sp(o.id, 20)}<span class="n">${o.name}</span></a>`).join('')
+  const next = sel.kids.length ? `<span class="sep">›</span><span class="stop next">pick one of ${sel.kids.length}</span>` : ''
+  const d = el(`<div class="fr depth"><i class="edge b"></i><a class="stop" title="The galaxy map">${hex}<span class="n">Galaxy</span></a>${stops}${next}</div>`)
+  mEl.appendChild(d)
+  if (S.trade) { cardCorner(); return }
+  put(`<div class="nlabel"><b>${sel.name}</b><span class="cap" style="--c:${sel.mine ? '#ebff99' : '#bdb5d4'}">${sel.cap}</span></div>`, F.x, F.y - R - (phone ? 16 : 8))
+  for (const id of sel.kids) {
+    const k = O[id], p = at(k)
+    const hr = Math.max(k.r * z + 8, 24)
+    let dx = p.x - F.x, dy = p.y - F.y
+    const len = Math.hypot(dx, dy) || 1
+    dx /= len; dy /= len
+    const left = dx < -0.25
+    let ax = p.x + (left ? -1 : 1) * (Math.abs(dx) * hr + 10) * (Math.abs(dx) < 0.3 ? 0.2 : 1) + (Math.abs(dx) < 0.3 ? (left ? -hr - 6 : hr + 6) : 0)
+    let ay = p.y + dy * hr * 0.55
+    let cls = left ? 'l' : ''
+    if (phone) { cls = dy < 0.3 ? 'up' : 'dn'; ax = Math.min(W - 92, Math.max(92, p.x)); ay = p.y + (dy < 0.3 ? -hr - 5 : hr + 5) } // a phone has no room beside: over or under
+    ov.insertAdjacentHTML('beforeend', `<circle cx="${p.x}" cy="${p.y}" r="${hr}" fill="none" stroke="${k.mine ? '#ccff00' : '#cdbfff'}" stroke-width="1.200" stroke-dasharray="2 4" opacity="0.85"/>`)
+    put(`<a class="tag ${cls} ${k.mine ? 'mine' : ''}" data-go="${k.id}">${sp(k.id, 22)}<span>${k.name} <small>${kidNote(k)}</small></span><span class="in">›</span></a>`, ax, ay)
+  }
+  const side = sel.parent && O[sel.parent].kids.length > 1
+  const acts = actsOf(sel).map(([icon, label, main]) => (main ? `<a class="main" data-act="${icon}" style="height:44px;padding:0 18px 0 13px;font-size:15.500px;border-radius:22px;gap:8px">${ic(icon, 'style="width:20px;height:20px"')}<span>${label}</span><i class="sheen"></i></a>` : `<a class="wellb" data-act="${icon}">${gem(icon)}${label}</a>`)).join('')
+  put(`<div class="fr tray" style="--c:${sel.color}"><i class="edge"></i>${side ? `<a class="sibs" data-go="${sibs(sel, -1).id}" title="${sibs(sel, -1).name}">‹</a>` : ''}${acts}${side ? `<a class="sibs" data-go="${sibs(sel, 1).id}" title="${sibs(sel, 1).name}">›</a>` : ''}</div>`, F.x, Math.min(F.y + R + 22, H - (phone ? 150 : 150)))
+  cardCorner()
+}
+
+// ── corners ──
+const MINIMAP = `<svg viewBox="-90 -90 180 180"><g fill="none" stroke="#6d5fa8" stroke-width="0.700"><circle r="14"/><circle r="25"/><circle r="36"/><circle r="48"/><circle r="61"/><circle r="74"/><circle r="86"/></g>
+  <circle r="6" fill="#fff1c4"/><circle r="11" fill="#fff1c4" opacity="0.25"/><circle cx="14" r="2.200" fill="#cdbfff"/><circle cx="-18" cy="18" r="2.600" fill="#e5823e"/>
+  <rect x="14" y="14" width="34" height="22" rx="5" fill="#b9a0ff" opacity="0.14" stroke="#e2d8ff" stroke-width="1"/>
+  <circle cx="25" cy="25" r="3.200" fill="#3d9bff"/><circle cx="33" cy="22" r="4.500" fill="none" stroke="#fff" stroke-width="1.200"/><circle cx="33" cy="22" r="2" fill="#ccff00"/>
+  <circle cx="-40" cy="-27" r="2.600" fill="#a5583c"/><circle r="61" fill="none" stroke="#cdbb9c" stroke-width="2.500" stroke-dasharray="1 4" opacity="0.6"/><circle cx="-54" cy="50" r="3.200" fill="#e58fb5"/><circle cx="72" cy="-46" r="3.200" fill="#e58fb5"/><circle cx="-10" cy="-47" r="2.400" fill="#9adfff"/></svg>`
+const HEXES = '<svg viewBox="-50 -48 100 96" style="width:76%;height:76%"><g fill="#7b4fe688" stroke="#e2d8ff" stroke-width="5" stroke-linejoin="round"><path d="M0 -22 L19 -11 L19 11 L0 22 L-19 11 L-19 -11 Z" transform="translate(0 -19)"/><path d="M0 -22 L19 -11 L19 11 L0 22 L-19 11 L-19 -11 Z" transform="translate(-20.500 16.500)"/><path d="M0 -22 L19 -11 L19 11 L0 22 L-19 11 L-19 -11 Z" transform="translate(20.500 16.500)"/></g><circle cx="-20.500" cy="16.500" r="6" fill="#ccff00"/></svg>'
+function renderCorners() {
+  const keepCard = corners.querySelector('#card')
+  corners.innerHTML = ''
+  const plate = `<div class="fr plate" data-go="hauler" title="Your ship"><i class="edge b"></i><i class="jewel b"></i>
+    <span class="med" style="--c:#8b5cf6"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.200" fill="#fff"/><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff"/></svg></span>
+    <span class="who"><b>Trader1</b><small>Hauler</small></span>
+    <span class="cell"><svg class="gem" viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99"/><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85"/><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9"/></svg><span><b class="lit" style="--c:#ccff00">545¢</b><span class="cap" style="--c:#bdb5d4">Credits</span></span></span>
+    <span class="cell"><span><b>5<small style="font-size:11px;color:var(--text2)"> / 7</small></b><span class="pips"><i style="background:#a9b3c1;box-shadow:none"></i><i style="background:#a9b3c1;box-shadow:none"></i><i style="background:#a9b3c1;box-shadow:none"></i><i style="background:#6f8cff;box-shadow:none"></i><i style="background:#6f8cff;box-shadow:none"></i><i class="e"></i><i class="e"></i></span></span></span></div>`
+  const says = S.trade ? ['Trading at the I.S.S.', 'Your turn at berth 1.'] : ['Docked at the I.S.S.', 'Port, yards and armory are open.']
+  const minerva = V === 'c'
+    ? `<div class="fr emit"><i class="lens"></i><img src="${MINERVA}" alt=""><span><b>${says[0]}</b> ${says[1]}</span></div>`
+    : `<div class="fr minerva2"><img src="${MINERVA}" alt=""><span><b>${says[0]}</b></span></div>`
+  const tools = [['help', 'Help', '#7fd4ff', 2], ['sieges', 'Sieges', '#ff8a5c'], ['ranks', 'Ranks', '#ffc94d'], ['chat', 'Chat', '#4fe0d0'], ['settings', 'Settings', '#a59fb3']]
+  const pos = V === 'b' ? 'bl' : 'tr'
+  const fold = `<div class="fold ${pos} ${S.tools ? 'open' : ''}"><a title="Everyone else, and the game">${gem('more')}<i class="more-dot"></i>More</a><div class="fan">${tools.map(([n, l, c, count], i) => `<a style="--i:${i}">${gem(n, c)}${count ? `<b class="count">${count}</b>` : ''}${l}</a>`).join('')}</div></div>`
+  const mpos = V === 'b' ? 'tr' : 'bl'
+  const held = V === 'a' && S.menu
+  const rail = V === 'c' ? '' : `<span class="rail ${held ? 'held' : ''}" title="${held ? 'Close the menu to zoom' : 'Zoom'}"><span>+</span><i></i><span>−</span></span>`
+  const map = `<div class="fr mm ${mpos} ${S.map ? 'open' : ''}"><div class="map">${MINIMAP}</div><span class="sys">Sol</span>${rail}
+    <div class="outs"><a style="--i:0" title="The galaxy map"><span class="med">${HEXES}</span>Galaxy</a><a style="--i:1" data-go="sol"><span class="med" style="--c:#fff1c4">${sp('sol', 15)}</span>Sol</a><a style="--i:2" data-go="hauler"><span class="med" style="--c:#ccff00"><img src="${SHIP}" alt="" style="object-fit:contain"></span>My ship</a></div></div>`
+  if (phone) {
+    const tabs = [['ship', 'My ship', '#ebff99'], ['list', 'Objects'], ['map', 'Map'], ['chat', 'Chat'], ['more', 'More']]
+    corners.innerHTML = plate + map + `<div class="dock2">${tabs.map(([n, l, c]) => `<a>${gem(n, c)}${l}</a>`).join('')}</div>`
+  } else corners.innerHTML = plate + minerva + fold + map
+  if (keepCard) corners.appendChild(keepCard)
+}
+
+// ── the hologram: the trade menu, projected ──
+const GOODS = [
+  ['ICE', 'Water ice', '#7fddf0', null], ['MET', 'Metals', '#a9b3c1', 'B', 119, 3, -3], ['RAR', 'Rare elements', '#d9e1ec', 'B', 259, 0, 0], ['HE3', 'Helium-3', '#6f8cff', 'B', 197, 2, 0],
+  ['ORG', 'Organics', '#74cf84', 'S', 56, 0, 0], ['SIL', 'Silicon', '#7a90a6', 'B', 88, 0, 0], ['EQP', 'Equipment', '#e08a4f', 'S', 190, 0, 2], ['ELC', 'Electronics', '#3cc7a8', 'S', 247, 0, 0]
+]
+function trade() {
+  const rows = GOODS.map(([code, name, g, side, price, have, move]) => {
+    if (!side) return `<div class="hrow off" style="--g:${g}"><i class="gm"></i><span class="code">${code}</span><span class="nm2">${name}</span><span class="deal">Not traded</span><span class="sl"><i></i></span><span class="ab"></span><span class="cr"></span></div>`
+    const wants = side === 'B' && have > 0
+    const fill = move < 0 ? `<u style="left:${50 + move * 12}%;width:${-move * 12}%"></u><i style="left:${50 + move * 12}%"></i>` : move > 0 ? `<u style="left:50%;width:${move * 12}%"></u><i style="left:${50 + move * 12}%"></i>` : '<i></i>'
+    const credit = move ? (move < 0 ? `+${-move * price}¢` : `−${move * price}¢`) : ''
+    return `<div class="hrow ${move ? 'on' : ''}" style="--g:${g}"><i class="gm"></i><span class="code">${code}</span><span class="nm2">${name}</span><span class="deal ${wants ? 'wants' : ''}">${side === 'B' ? 'Buys' : 'Sells'} · <b>${price}¢</b></span><span class="sl">${fill}</span><span class="ab">${have}${move ? ' → ' + (have + move) : ''} aboard</span><span class="cr ${move < 0 ? 'gain' : ''}">${credit}</span></div>`
+  }).join('')
+  const lock = V === 'c' ? '' : `<span class="lock">${ic('lock')}<span>View held while you trade</span></span>`
+  const html = `<div class="holo" id="holo">
+    <div class="head"><span class="med" style="width:46px;height:46px">${STATION_SVG('#2a2060')}</span><span><span class="nm">I.S.S.</span><small>Port of Trade · <span class="codes" style="color:var(--text);font-weight:700">-BBBSBSS</span></small></span>${lock}<a class="med x" data-close="1" title="Close">${ic('close')}</a></div>
+    <div class="pair"><div class="fr tile" style="--c:#ccff00"><span class="words"><span class="cap">Your credits</span><b>545¢ <small style="color:var(--text2);font-size:12px;font-weight:400">→ 522¢</small></b></span></div><div class="fr tile"><span class="words"><span class="cap">Holds</span><b>5 of 7 <small style="color:var(--text2);font-size:12px;font-weight:400">→ 4 of 7</small></b></span></div></div>
+    <div class="hrows"><div class="hrow ends"><i></i><i></i><i></i><i></i><span class="sl2"><span>◂ port</span><span>ship ▸</span></span><i></i><i></i></div>${rows}</div>
+    <div class="foot2"><a class="main">${ic('trade', 'style="width:22px;height:22px"')}<span>Make Trade</span><i class="sheen"></i></a><p>Sell <b>3 Metals</b>, buy <b>2 Equipment</b>. <b>−23¢</b> in all.</p></div>
+  </div>`
+  const e = el(html)
+  let box, from
+  if (phone) box = { l: 8, t: 196, w: W - 16 }
+  else if (V === 'a') { const l = F.x + R + 84; box = { l, t: 0, w: Math.min(660, W - 16 - 252 - 26 - l) } }
+  else if (V === 'b') { const c = document.getElementById('clu').getBoundingClientRect(); box = { l: c.right + 44, t: 0, w: Math.min(680, W - 20 - c.right - 44) } }
+  else { const w = Math.min(720, W - 40); box = { l: (W - w) / 2, t: 0, w } }
+  e.style.left = box.l + 'px'; e.style.width = box.w + 'px'
+  mEl.appendChild(e)
+  const h = e.offsetHeight
+  const t = phone ? box.t : V === 'c' ? Math.max(76, (H - 70 - h) / 2 + 20) : Math.max(84, (H - h) / 2)
+  e.style.top = t + 'px'
+  if (phone) return // as the title prototype does on a small screen: no beams
+  // where the light comes from: the station itself (A), the card it was opened from (B), Minerva's projector (C)
+  if (V === 'a') from = { x: F.x + R * 0.5, y: F.y }
+  if (V === 'b') { const c = document.getElementById('clu').getBoundingClientRect(); from = { x: c.right - 6, y: c.top + c.height / 2 } }
+  if (V === 'c') from = { x: W / 2, y: H - 62 }
+  const cs = [[box.l, t], [box.l + box.w, t], [box.l, t + h], [box.l + box.w, t + h]]
+  e.style.setProperty('--ox', ((from.x - box.l) / box.w) * 100 + '%')
+  e.style.setProperty('--oy', ((from.y - t) / h) * 100 + '%')
+  const far = cs.reduce((a, c) => (Math.hypot(c[0] - from.x, c[1] - from.y) > Math.hypot(a[0] - from.x, a[1] - from.y) ? c : a))
+  const g = ov.querySelector('#bm')
+  g.setAttribute('x1', from.x); g.setAttribute('y1', from.y); g.setAttribute('x2', far[0]); g.setAttribute('y2', far[1])
+  const cone = V === 'c' ? [cs[2], cs[3]] : [cs[0], cs[2]]
+  ov.insertAdjacentHTML('beforeend', `<path class="cone" d="M${from.x} ${from.y}L${cone[0][0]} ${cone[0][1]}L${cone[1][0]} ${cone[1][1]}Z" fill="#cdbfff"/><path class="beam" stroke="url(#bm)" d="${cs.map(([x, y]) => `M${from.x} ${from.y}L${x} ${y}`).join('')}"/><circle cx="${from.x}" cy="${from.y}" r="3.500" fill="#fff"/><circle cx="${from.x}" cy="${from.y}" r="9" fill="#cdbfff" opacity="0.35"/>`)
+}
+
+// ── clicking about ──
+function go(id) { S.sel = id; S.trade = false; if (V !== 'b') S.menu = true; S.zmul = 1; render() }
+document.addEventListener('click', (ev) => {
+  const t = ev.target.closest('[data-go],[data-act],[data-toggle],[data-close]')
+  if (!t) return
+  if (t.dataset.go) go(t.dataset.go)
+  else if (t.dataset.close) { S.trade = false; render() }
+  else if (t.dataset.toggle) { if (V !== 'c') { S.menu = !S.menu; S.trade = false; render() } }
+  else if (t.dataset.act === 'trade') { S.trade = true; S.menu = true; render() }
+})
+addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (S.trade) S.trade = false; else if (sel.parent) S.sel = sel.parent; render() } })
+addEventListener('wheel', (ev) => {
+  if (S.trade) return
+  if (V === 'c') { if (ev.deltaY > 0 && sel.parent) go(sel.parent); return } // out is a step up; in needs a choice
+  if (V === 'a' && S.menu) { const t = document.querySelector('.crumb .tog'); if (t) { t.classList.remove('nudge'); void t.offsetWidth; t.classList.add('nudge') } return }
+  S.zmul = Math.min(3, Math.max(0.3, S.zmul * (ev.deltaY < 0 ? 1.12 : 0.89)))
+  document.getElementById('w').style.transition = 'none'
+  render()
+}, { passive: true })
+addEventListener('resize', render)
+buildWorld()
+render()
+
+</script>
+</body>
+</html>
