@@ -159,7 +159,7 @@ describe('HUD', () => {
     expect(root.querySelectorAll('.ring-menu .kid').length).toBeGreaterThan(0)
     // (the card is gone from the corner: the chips and the bar are the way between them)
     expect(root.querySelector('.card3')).toBe(null)
-    ;[...root.querySelectorAll('.ring-menu .kid')].at(-1).click()
+    ;[...root.querySelectorAll('.ring-menu .kid')].filter((kid) => /moon/.test(kid.textContent)).at(-1).click()
     await settle()
     expect(ui.selected).toBe('moon:2:0')
     // the bar's way back up: the star, then the planet

@@ -203,6 +203,7 @@ export default {
       const o = this.object
       const objects = this.systemObjects
       const player = usePlayerStore()
+      const starMap = useStarMapStore()
       const chip = (c, note, count = 0) => ({
         key: c.key,
         name: c.name,
@@ -220,14 +221,22 @@ export default {
         const docked = dockedAt(station.key, objects).length
         return [chip(station, docked ? 'port · ' + docked + ' docked' : 'port', docked)]
       }
+      // My ship follows what I look at (stores/starmap.js followSelection): select a planet and it comes
+      // to that planet's orbit, a station and it takes a pad there. So it's always one of the things
+      // here, wherever the chain has it (Koda, 2026-12-21).
+      const company = (list) => {
+        const mine = objects[starMap.myShipId]
+        if (!mine || list.some((c) => c.key === mine.key)) return list
+        return [...list, chip(mine, o.type === 'station' ? 'yours' : 'yours · in orbit')]
+      }
       if (o.type === 'star') {
         // the planets, and the belt (one chip for it: its places are beside each other once you're there)
         const belt = beltKeys(objects)[0]
         return [...(this.spriteIds.planets ?? []), ...(belt != null ? [belt] : [])].filter((key) => objects[key]).map((key) => chip(objects[key], objects[key].type === 'planet' ? '' : 'belt'))
       }
-      if (o.type === 'planet') return [...port(o), ...(o.moons ?? []).filter((m) => objects[m.moonId]).map((m) => chip(objects[m.moonId], 'moon'))]
+      if (o.type === 'planet') return company([...port(o), ...(o.moons ?? []).filter((m) => objects[m.moonId]).map((m) => chip(objects[m.moonId], 'moon'))])
       if (o.type === 'asteroid') return port(o)
-      if (o.type === 'station') return dockedAt(o.key, objects).map((ship) => chip(ship, ship.isMine ? 'yours' : ship.ownerName || 'ship'))
+      if (o.type === 'station') return company(dockedAt(o.key, objects).map((ship) => chip(ship, ship.isMine ? 'yours' : ship.ownerName || 'ship')))
       return []
     },
     /** The card's actions (card-actions.js), in the order of their number keys. */
