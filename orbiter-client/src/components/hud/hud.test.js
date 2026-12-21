@@ -154,7 +154,9 @@ describe('HUD', () => {
     ui.selectSprite('planet:2')
     await settle()
     // going to the moon is a tab, not an action as well
-    expect([...root.querySelectorAll('.action-row button')].some((button) => /Visit/.test(button.title))).toBe(false)
+    expect([...root.querySelectorAll('.ring-menu .act')].some((button) => /Visit/.test(button.title))).toBe(false)
+    // (it's a chip under the ring too)
+    expect(root.querySelectorAll('.ring-menu .kid').length).toBeGreaterThan(0)
     const tabs = () => [...root.querySelectorAll('.spine .tab')]
     // the planet's own tab is first and lit
     expect(tabs()[0].classList.contains('on')).toBe(true)
@@ -170,14 +172,22 @@ describe('HUD', () => {
     expect(problems).toEqual([])
   })
 
-  it('gives a card one main action, and the rest as wells', async () => {
+  it("gives a selection one main action and the rest as wells, round its ring (the card's row is gone)", async () => {
     ui.selectSprite('station:1')
     await settle()
-    expect(root.querySelector('.action-row .pill').textContent).toMatch(/Trade/)
-    expect(root.querySelectorAll('.action-row .pill').length).toBe(1)
+    expect(root.querySelector('.ring-menu .act.main').textContent).toMatch(/Trade/)
+    expect(root.querySelectorAll('.ring-menu .act.main').length).toBe(1)
+    expect(root.querySelector('.card3 .action-row')).toBe(null)
     ui.selectSprite('planet:1')
     await settle()
-    expect(root.querySelector('.action-row .pill').textContent).toMatch(/Colony/)
+    expect(root.querySelector('.ring-menu .act.main').textContent).toMatch(/Colony/)
+    // folded (pressing the selection again): only the bar is left, and the wheel zooms again
+    expect(ui.zoomHeld).toBe(true)
+    ui.toggleScope()
+    await settle()
+    expect(root.querySelector('.ring-menu .act')).toBe(null)
+    expect(root.querySelector('.ring-menu .bar')).not.toBe(null)
+    expect(ui.zoomHeld).toBe(false)
     expect(problems).toEqual([])
   })
 

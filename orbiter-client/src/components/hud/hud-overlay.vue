@@ -2,8 +2,11 @@
   <!-- The HUD: everything over the game while you play, in four corners by purpose, the middle left to
        the game (ANALYSIS.md). Top left, you; top right, where you are; bottom left, what you selected;
        bottom right, everyone else and the game itself. A portrait phone gets a strip, a sheet and a
-       tab bar instead. It's HTML over the map's layers, so neither repaints the other. -->
-  <div class="hud" :class="{ phone, map: neighborView }" :style="{ zoom: hudScale }" @click="releaseFocus">
+       tab bar instead. It's HTML over the map's layers, so neither repaints the other.
+       On wide screens the selection's actions are on its ring (ring-menu.vue; docs/mockups/in-world-ui, A):
+       the card is a whole playing card in the bottom right corner, and the dock is at the bottom left
+       for now. `?hud=classic` keeps the card and its action row at the bottom left (stores/ui.js ringHud). -->
+  <div class="hud" :class="{ phone, ring: ringHud, map: neighborView }" :style="{ zoom: hudScale }" @click="releaseFocus">
     <!-- you -->
     <div class="you">
       <pilot-plate :strip="phone" @my-ship="myShip" @me="me" />
@@ -16,8 +19,9 @@
       <!-- where you are -->
       <system-block class="where" :compact="phone" @star="star" @jump="jump" @menu="toggleMenu" />
 
-      <!-- what you selected -->
-      <selection-panel v-if="!(phone && (menuOpen || moreOpen))" class="selected" :sheet="phone" :menu-open="menuOpen" />
+      <!-- what you selected: its menu round its ring, and its card -->
+      <ring-menu v-if="ringHud && !menuOpen" />
+      <selection-panel v-if="!(phone && (menuOpen || moreOpen))" class="selected" :sheet="phone" :in-corner="ringHud" :menu-open="menuOpen" />
 
       <!-- everyone else, and the game: the dock (a phone's tab bar, with the rest under More) -->
       <nav v-if="!phone" class="dock" aria-label="Menus">
@@ -66,6 +70,7 @@ import MinervaPlate from './minerva-plate.vue'
 import PilotPlate from './pilot-plate.vue'
 import SystemBlock, { starTint } from './system-block.vue'
 import SelectionPanel from './selection-panel.vue'
+import RingMenu from './ring-menu.vue'
 import MenuSheet from './menu-sheet.vue'
 import RimButton from './rim-button.vue'
 
@@ -90,6 +95,7 @@ export default {
     PilotPlate,
     SystemBlock,
     SelectionPanel,
+    RingMenu,
     MenuSheet,
     RimButton
   },
@@ -97,7 +103,7 @@ export default {
     return { now: Date.now(), moreOpen: false, chat, HUD_TINT, HUD_REST }
   },
   computed: {
-    ...mapState(useUIStore, ['selected', 'menuState', 'viewRatio', 'neighborView', 'hudScale']),
+    ...mapState(useUIStore, ['selected', 'menuState', 'viewRatio', 'neighborView', 'hudScale', 'ringHud']),
     ...mapState(useStarMapStore, ['myShipId', 'spriteIds', 'systemObjects']),
     ...mapState(useGameStateStore, ['events']),
     player() {
@@ -275,6 +281,15 @@ export default {
   border: 1px solid #3f3566;
   border-radius: 16px;
   background: #12052ab8;
+}
+/* the ring's HUD: the card in the bottom right corner, the dock at the bottom left for now */
+.ring .selected {
+  left: auto;
+  right: calc(var(--edge) + env(safe-area-inset-right));
+}
+.ring .dock {
+  right: auto;
+  left: calc(var(--edge) + env(safe-area-inset-left));
 }
 
 /* over the galaxy map (z-index 50), where only the pilot's plate stays */

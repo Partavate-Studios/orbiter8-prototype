@@ -85,6 +85,7 @@ import { useUIStore } from '@/stores/ui'
 import { mapActions, mapState } from 'pinia'
 import HudOverlay from '@/components/hud/hud-overlay.vue'
 import SelectionRing from '@/components/hud/selection-ring.svg.vue'
+import { insideRing } from '@/components/hud/ring-geometry'
 import JumpAnimation from './hud/jump-animation.svg'
 import BackgroundCanvas from './background-canvas.vue'
 import GuidesCanvas from './guides-canvas.vue'
@@ -289,7 +290,10 @@ export default {
       if (event.pointerType === 'mouse' && event.button !== 0) return
       // A press inside the belt's band picks its section (selected on release, if it wasn't a drag)
       const section = this.isMenuOn ? null : this.beltSectionAt(event.clientX, event.clientY)
-      if (!section) this.selectNone()
+      // Inside the selection's ring (the ring's HUD), a press is the selected thing: it opens or folds
+      // the ring's menu on release, and only a drag lets the selection go.
+      const inRing = !this.isMenuOn && insideRing(event.clientX, event.clientY)
+      if (!section && !inRing) this.selectNone()
       if (this.isMenuOn) {
         this.closeMenu()
         return
@@ -298,7 +302,10 @@ export default {
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
       this.mouseHold = true
       this.startGesture()
-      if (this.gesture?.type === 'drag') this.gesture.section = section
+      if (this.gesture?.type === 'drag') {
+        this.gesture.section = inRing ? null : section
+        this.gesture.inRing = inRing
+      }
     },
     /**
      * Which belt section is under a screen point: the whole of each section's slice of the band is a
@@ -350,6 +357,7 @@ export default {
         if (!this.gesture.dragging) {
           if (Math.max(Math.abs(point.x - start.x), Math.abs(point.y - start.y)) <= CAMERA.DRAG_THRESHOLD_PX) return
           this.gesture.dragging = true
+          if (this.gesture.inRing) this.selectNone()
           this.closeMenu()
           // Catch up on the move below the threshold, so the map stays exactly under the pointer.
           this.panBy(point.x - start.x, point.y - start.y)
@@ -374,7 +382,8 @@ export default {
     },
     pointerUp(event) {
       if (!this.pointers.delete(event.pointerId)) return
-      const { section, dragging } = this.gesture ?? {}
+      const { section, dragging, inRing } = this.gesture ?? {}
+      if (this.pointers.size === 0 && inRing && !dragging) this.toggleScope()
       if (this.pointers.size === 0 && section && !dragging) {
         if (this.selected === section) this.toggleScope()
         else this.selectSprite(section)

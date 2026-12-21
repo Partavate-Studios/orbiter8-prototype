@@ -33,7 +33,7 @@
           <g transform="rotate(180)"><ship v-if="type === 'ship' && !in3d" :should-show-engines="!sprite.object.dock" :fitted="sprite.object.fitted" /></g>
           <star v-if="type === 'star'" :black-hole="Boolean(sprite.object.blackHole)" :spectral="sprite.object.spectral" />
         </template>
-        <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseleave="pointerOn(false)" @click.prevent="spriteAction()">
+        <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseleave="pointerOn(false)" @click.prevent="spriteAction($event)">
           <circle v-if="hitRadius > sprite.selectorSize" cx="0" cy="0" :r="hitRadius" fill="#ffffff00" />
           <circle
             cx="0"
@@ -91,6 +91,7 @@ import { WARP_IN_MS } from '../warp-effects.svg.vue'
 import { YELLOW, YELLOW_LIGHT, PLANET_COLORS, STAR_CLASSES, BELT } from '@/libs/palette'
 import { THREE_MODE, drawnIn3d } from '@/libs/three-mode'
 import { usePlayerStore } from '@/stores/player'
+import { insideRing } from '@/components/hud/ring-geometry'
 import Asteroid from './asteroid.svg'
 import MiningSlots from './mining-slots.svg'
 import Star from './star.svg'
@@ -385,7 +386,18 @@ export default {
       this.hover = over
       this.hoverSprite(over ? this.objectIndex : null, this.objectIndex)
     },
-    spriteAction: function () {
+    /**
+     * A click on the sprite. On the ring's HUD (docs/mockups/in-world-ui): inside the selection's ring
+     * a click is always the selected thing, whatever small sprite it lands on (its children are picked
+     * from the ring's chips); and a docked ship belongs to its station, so with three Orbiter 8s docked
+     * the click lands on the station, and the ships are one step down, on its chips.
+     */
+    spriteAction: function (event) {
+      if (useUIStore().ringHud && !this.isSelected) {
+        if (event && insideRing(event.clientX, event.clientY)) return this.toggleScope()
+        const station = this.type === 'ship' ? this.sprite.object.dock?.station : null
+        if (station && this.sprites[station]) return station === this.selected ? this.toggleScope() : this.selectSprite(station)
+      }
       if (this.isSelected) {
         this.toggleScope()
       } else {

@@ -9,8 +9,10 @@
        - One action row: the main action as a pill, the rest as wells (action-row.vue). Keys 1–9.
        - Several moons open as a list beside the face; picking one makes it the face.
        Over the card, the system's star, planets and belt (system-strip.vue). On a phone the same,
-       smaller, above the tab bar, the actions beside the face; tap the face to hold the card up. -->
-  <div class="selection" :class="{ sheet }" :style="themeVars">
+       smaller, above the tab bar, the actions beside the face; tap the face to hold the card up.
+       On the ring's HUD (`inCorner`) the card stands in the bottom right corner without its action row:
+       the actions are round the selection's ring (ring-menu.vue). The number keys still press them. -->
+  <div class="selection" :class="{ sheet, corner: inCorner }" :style="themeVars">
     <system-strip v-if="!sheet || selected != null" class="strip" :compact="sheet" />
 
     <div v-if="object" class="card3" :class="{ ship: isShip, besieged, listed: listOpen }">
@@ -80,7 +82,8 @@
         <action-row v-else-if="sheet" class="side" compact :main="buttons.main" :wells="buttons.wells" @run="run" />
       </div>
 
-      <footer v-if="!sheet" class="actions">
+      <!-- (in the corner, only while nothing is selected: your ship has no ring then to carry them) -->
+      <footer v-if="!sheet && (!inCorner || selected == null)" class="actions">
         <action-row :main="buttons.main" :wells="buttons.wells" @run="run" />
       </footer>
 
@@ -129,6 +132,8 @@ export default {
   props: {
     /** A phone: the sheet above the tab bar. */
     sheet: { type: Boolean, default: false },
+    /** The ring's HUD: the card in the bottom right corner, its actions on the ring instead. */
+    inCorner: { type: Boolean, default: false },
     /** A menu is open: the number keys are the menu's, not the card's. */
     menuOpen: { type: Boolean, default: false }
   },
@@ -319,6 +324,13 @@ export default {
   align-items: flex-start;
   gap: 8px;
   text-align: left;
+}
+/* in the bottom right corner: everything against the right edge, and no action row under the face */
+.corner {
+  align-items: flex-end;
+}
+.corner .body {
+  padding-bottom: 8px;
 }
 .strip {
   width: 440px;

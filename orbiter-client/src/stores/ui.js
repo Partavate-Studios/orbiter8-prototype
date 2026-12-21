@@ -12,6 +12,12 @@ import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, slidesWanted } from '@/libs/jump-slide'
 // Camera zooms this long or longer are flights (arrivals, selections), not wheel steps (ms).
 const CAMERA_FLIGHT_MS = 500
 
+/**
+ * `?hud=classic` in the address keeps the HUD as it was before the ring's menu (the card and its action
+ * row at the bottom left, a ring of fixed size), for comparison.
+ */
+export const CLASSIC_HUD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('hud') === 'classic'
+
 // Sprites this far past the screen edge still count as on screen (labels, glows).
 const OFFSCREEN_MARGIN_PX = 100
 
@@ -117,6 +123,15 @@ export const useUIStore = defineStore('UI', {
     // Whether the selected sprite's info card (or, with nothing selected, the scope) is shown.
     // Clicking the selected sprite toggles it.
     showScope: true,
+    /**
+     * The menu round the selection's ring (hud/ring-menu.vue) is open: its children under it, its
+     * actions beside it. It opens when something is selected; pressing the selection again, the button
+     * on its bar or Esc folds it down to the ring and the bar. While it's open the wheel doesn't zoom
+     * (Koda, 2026-12-20), so nothing moves under the pointer.
+     */
+    ringMenuOpen: true,
+    /** Counts the wheel steps the open ring menu turned away, so its "Zoom held" button can nudge. */
+    zoomNudges: 0,
     /** The list of what's here (hud/objects/objects-panel.vue): which kind it shows, and for stations which of them. */
     listKind: readHudPrefs().listKind ?? 'all',
     listWant: readHudPrefs().listWant ?? null,
@@ -203,12 +218,15 @@ export const useUIStore = defineStore('UI', {
     },
     /**
      * How far right of the screen's center the selection sits (CSS pixels): in the middle of the free
-     * space right of an open menu, when there's room for it to be seen there; else 0 (centered).
+     * space beside an open menu, when there's room for it to be seen there; else 0 (centered). The
+     * in-world HUD keeps its card in the bottom right corner, so there the selection goes left of the
+     * menu (docs/mockups/in-world-ui, mockup A), and the trade hologram is projected toward the right.
      */
     selectionShiftPx() {
       const box = this.menuBox
       const width = this.screenSize.width
       if (!box || !width || box.left <= 0) return 0
+      if (this.ringHud && box.left >= MIN_ROOM_BESIDE_MENU_PX) return box.left / 2 - width / 2
       const room = width - box.right
       if (room < MIN_ROOM_BESIDE_MENU_PX) return 0
       return box.right + room / 2 - width / 2
@@ -261,6 +279,19 @@ export const useUIStore = defineStore('UI', {
     viewRatio: (state) => {
       return state.viewport.width / state.viewport.height
     },
+    /**
+     * The interface on the selection's ring (docs/mockups/in-world-ui, A): the default on wide screens.
+     * Phones keep the card's sheet, and `?hud=classic` keeps the old HUD everywhere.
+     */
+    ringHud() {
+      return !CLASSIC_HUD && this.viewRatio > 1
+    },
+    /** The ring's menu is open and showing: the wheel doesn't zoom (playgame.vue onWheel). */
+    zoomHeld() {
+      if (!this.ringHud || !this.ringMenuOpen || this.selectedSprite == null || this.hudHidden || this.neighborView) return false
+      if (this.hud.jumpAnimationState || openMenuName(this) !== null) return false
+      return Boolean(useStarMapStore().sprites[this.selectedSprite])
+    },
     /** The HUD's size setting (stores/config.js): its corner controls are drawn this much bigger. */
     hudScale: () => useConfigStore().uiScale,
     leftMostX: (state) => {
@@ -311,6 +342,12 @@ export const useUIStore = defineStore('UI', {
      */
     toggleScope() {
       this.showScope = true
+      // On the ring's HUD, pressing the selection again opens and folds its menu.
+      if (this.ringHud && this.selectedSprite != null) this.ringMenuOpen = !this.ringMenuOpen
+    },
+    /** A wheel step the open ring menu turned away. */
+    nudgeZoomHeld() {
+      this.zoomNudges++
     },
     toggleMinerva() {
       this.showMinerva = !this.showMinerva
@@ -334,6 +371,8 @@ export const useUIStore = defineStore('UI', {
       if (this.selectedSprite != spriteId) {
         // close old menu
         this.selectedSprite = spriteId
+        // (its ring's menu opens with it)
+        this.ringMenuOpen = true
 
         this.viewport.xTween = new Tween(this.viewport.x, this.viewport.x, CAMERA.SELECT_TWEEN_MS)
         this.viewport.yTween = new Tween(this.viewport.y, this.viewport.y, CAMERA.SELECT_TWEEN_MS)
@@ -636,6 +675,8 @@ export const useUIStore = defineStore('UI', {
       const menus = this.hud.menuState
       if (this.neighborView) return this.exitNeighborView()
       if (this.isMenuOn || menus.chatMenu || menus.leaderboardMenu) return this.closeMenu()
+      // the ring's menu folds first (and the zoom is free again); the next press lets the selection go
+      if (this.zoomHeld) return void (this.ringMenuOpen = false)
       if (this.selectedSprite != null) return this.selectNone()
     },
     /** Selects the next (`step` 1) or previous (-1) of `planets` (keys), from the selected one or from an end. */
