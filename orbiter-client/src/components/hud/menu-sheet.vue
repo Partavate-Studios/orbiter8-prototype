@@ -2,9 +2,13 @@
   <!-- The sheet every menu slides up in (trade, shipyard, armory, colony, siege, loadout, the list of
        what's here, chat, leaderboard, feed, help, settings). The menus are the game's own, drawn in the
        map's units; the sheet is only as tall as what the open one draws, and scrolls when that's
-       taller than the screen. Its frame takes the menu's colors (libs/card-theme.js menuTheme). -->
-  <Transition :name="holoShown ? 'holo' : 'sheet'" @after-enter="reportPlace" @after-leave="holoShown = holo">
-    <div v-if="menu" ref="sheet" :key="menu" class="menu-sheet" :class="{ phone, holo, beside }" :style="[frame, origin, besidePlace]" role="dialog" :aria-label="menu + ' menu'">
+       taller than the screen. It is the title's display (title/title-deck.vue; Koda, 2026-12-21): one
+       pane of lit glass, switched on and off like an old television. Its frame keeps a tint of the
+       menu's colors (libs/card-theme.js menuTheme). -->
+  <Transition name="tv" @after-enter="reportPlace">
+    <div v-if="menu" ref="sheet" :key="menu" class="menu-sheet" :class="{ phone, holo, beside }" :style="[frame, besidePlace]" role="dialog" :aria-label="menu + ' menu'">
+      <!-- the white of the tube as it warms up, and its scan lines -->
+      <i class="tube" aria-hidden="true"></i>
       <!-- a menu built in HTML (the trade menu): as wide and tall as it lays itself out -->
       <div v-if="htmlMenu" ref="scroller" class="inside html" data-own-scroll>
         <component :is="htmlMenu" :object-id="selected" :narrow="phone" />
@@ -123,7 +127,7 @@ export default {
     phone: { type: Boolean, default: false }
   },
   data() {
-    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, origin: null, holoShown: false, sheetWidth: 0 }
+    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, sheetWidth: 0 }
   },
   computed: {
     ...mapState(useUIStore, ['selected', 'viewport', 'groupPixels', 'screenSize']),
@@ -202,9 +206,6 @@ export default {
         this.stopBeams?.()
         this.stopBeams = null
         this.beams = null
-        this.origin = null
-        // (it goes as it came: the closing hologram folds away, it doesn't slide)
-        if (on) this.holoShown = true
         if (on) this.stopBeams = onFrame(this.trackBeams)
       }
     },
@@ -271,7 +272,6 @@ export default {
         lines: corners.map(([x, y]) => `M${f(from.x)} ${f(from.y)}L${f(x)} ${f(y)}`).join(''),
         cone: `M${f(from.x)} ${f(from.y)}L${f(side[0][0])} ${f(side[0][1])}L${f(side[1][0])} ${f(side[1][1])}Z`
       }
-      if (!this.origin) this.placeOrigin()
     },
     /** The line from a window about the selection to the selection's ring (null when they overlap). */
     tie(box) {
@@ -288,13 +288,6 @@ export default {
       const f = (n) => n.toFixed(1)
       return { x1, y1, x2, y2, d: `M${f(x2)} ${f(y2)}L${f(x1)} ${f(y1)}` }
     },
-    /** The panel unfolds from where the light comes from. */
-    placeOrigin() {
-      const box = this.$refs.sheet?.getBoundingClientRect?.()
-      if (!this.holo || !this.beams || !box?.width) return
-      const pct = (n) => Math.round(n * 100) + '%'
-      this.origin = { transformOrigin: pct((this.beams.from.x - box.left) / box.width) + ' ' + pct((this.beams.from.y - box.top) / box.height) }
-    },
     /**
      * Tells the camera where the sheet covers the screen (stores/ui.js setMenuBox), so the selection
      * can sit in the free space beside it instead of under it (Koda: the station "disappears" under the
@@ -309,7 +302,7 @@ export default {
       this.placeObserver.observe(sheet)
     },
     /**
-     * (Again once it has opened: the hologram unfolds from a point, and its box while it does is no
+     * (Again once it has opened: the display switches on from a point, and its box while it does is no
      * guide to where it will stand.)
      */
     reportPlace() {
@@ -354,7 +347,13 @@ export default {
 </script>
 
 <style scoped>
+/* The title's display (title/title-deck.vue `.you` and its `.fr` frame): a solid pane of lit glass with a
+   double border and brighter corners, faint scan lines over it, a soft glow round it. `--c` is the
+   frame's light: lavender, with a tint of the menu's own color. */
 .menu-sheet {
+  --c: color-mix(in srgb, var(--mid) 30%, #b9a0ff);
+  --r: 20px;
+  --k: 24px;
   position: absolute;
   left: 50%;
   /* (room under it for its tab) */
@@ -366,34 +365,72 @@ export default {
   /* (clear of Minerva's plate at the top: hud/minerva-plate.vue) */
   max-height: calc(100% - 92px);
   box-sizing: border-box;
-  transform: translateX(-50%);
+  /* (`translate`, not `transform`: the switch-on scales it about its own middle) */
+  translate: -50% 0;
   padding: 8px;
-  /* lit glass in the menu's color (glass.css; the striped frame it had is the sheen now) */
-  border: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
-  border-radius: 20px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
+  border-radius: var(--r);
   background:
-    linear-gradient(112deg, transparent 0 30%, #ffffff0a 30% 40%, transparent 40% 46%, #ffffff06 46% 49%, transparent 49%),
-    linear-gradient(180deg, color-mix(in srgb, var(--mid) 42%, #150f2b), color-mix(in srgb, var(--deep) 60%, #0d0920));
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2b), #130d27 55%, #0d0920);
   box-shadow:
     0 0 0 1px #08061499,
-    0 0 22px color-mix(in srgb, var(--mid) 60%, transparent),
-    inset 0 0 0 4px #0a071850,
-    inset 0 0 0 5px color-mix(in srgb, var(--mid) 45%, transparent);
+    0 0 14px color-mix(in srgb, var(--c) 42%, transparent),
+    0 0 26px #8b5cf655,
+    inset 0 0 0 1px #0a071880,
+    inset 0 0 20px color-mix(in srgb, var(--c) 16%, transparent);
+  opacity: 0.96;
   pointer-events: auto;
+}
+/* the corners, lit */
+.menu-sheet::after {
+  content: '';
+  position: absolute;
+  inset: -2.5px;
+  border: 2px solid color-mix(in srgb, var(--c) 55%, #ffffff);
+  border-radius: calc(var(--r) + 1.5px);
+  filter: drop-shadow(0 0 3px var(--c));
+  pointer-events: none;
+  --corner: linear-gradient(#000 0 0);
+  -webkit-mask:
+    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 0 100% / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 100% / var(--k) var(--k) no-repeat;
+  mask:
+    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 0 100% / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 100% / var(--k) var(--k) no-repeat;
+}
+/* faint scan lines over everything (taking no clicks)… */
+.tube {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: calc(var(--r) - 2px);
+  background: repeating-linear-gradient(#ffffff0a 0 1px, transparent 1px 3px);
+  pointer-events: none;
+}
+/* …and the white of the tube as it warms up */
+.tube::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
 }
 .inside {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  border: 1px solid #ffffff2e;
+  /* (the frame's inner hairline) */
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
   border-radius: 14px;
   background: var(--inside);
   scrollbar-width: thin;
   scrollbar-color: var(--mid) transparent;
-}
-.inside.html {
-  /* the trade menu's own text and buttons: the menu's quiet inside, a step darker */
-  background: var(--inside);
 }
 .inside svg {
   display: block;
@@ -411,15 +448,15 @@ export default {
   height: 28px;
   padding: 0;
   translate: -50% 0;
-  border: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
+  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
   border-top: 0;
   border-radius: 0 0 16px 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--deep) 60%, #0d0920), color-mix(in srgb, var(--mid) 55%, #150f2b));
-  box-shadow: 0 6px 14px color-mix(in srgb, var(--mid) 50%, transparent);
+  background: linear-gradient(180deg, #0d0920, color-mix(in srgb, var(--c) 30%, #150f2b));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--c) 36%, transparent);
   cursor: pointer;
 }
 .close:hover {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--mid) 50%, #0d0920), var(--mid));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 24%, #0d0920), color-mix(in srgb, var(--c) 62%, #150f2b));
 }
 .close svg {
   display: block;
@@ -444,8 +481,23 @@ export default {
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
   border-radius: 18px 18px 0 0;
 }
+.phone::after {
+  /* (only the top corners are lit: the sheet runs off the bottom edge) */
+  inset: -2.5px 0 0;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  -webkit-mask:
+    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 0 / var(--k) var(--k) no-repeat;
+  mask:
+    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
+    var(--corner) 100% 0 / var(--k) var(--k) no-repeat;
+}
+.phone .tube {
+  border-radius: 16px 16px 0 0;
+}
 .phone .close {
-  border-top: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
+  border-top: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
   border-radius: 12px;
   translate: none;
   position: static;
@@ -455,106 +507,90 @@ export default {
   height: 40px;
   margin-top: 6px;
 }
-.sheet-enter-active,
-.sheet-leave-active {
-  transition:
-    transform 0.2s ease-out,
-    opacity 0.2s;
+
+/* It switches on like the title's display, an old television: a dot, a white line, then the picture
+   opens out from it; and off the other way round. (`scale`, not `transform`, about the pane's middle.) */
+.tv-enter-active {
+  animation: tv-on 0.55s both;
 }
-.sheet-enter-from,
-.sheet-leave-to {
-  transform: translate(-50%, 60%);
-  opacity: 0;
+.tv-enter-active .tube::after {
+  animation: tv-flash 0.55s both;
 }
-@media (prefers-reduced-motion: reduce) {
-  .sheet-enter-active,
-  .sheet-leave-active {
-    transition: none;
+.tv-leave-active {
+  animation: tv-off 0.42s both;
+  pointer-events: none;
+}
+.tv-leave-active .tube::after {
+  animation: tv-flash 0.42s reverse both;
+}
+@keyframes tv-on {
+  0% {
+    opacity: 1;
+    scale: 0.012 0.012;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  38% {
+    opacity: 1;
+    scale: 1 0.008;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  100% {
+    opacity: 0.96;
+    scale: 1 1;
+  }
+}
+@keyframes tv-off {
+  0% {
+    opacity: 0.96;
+    scale: 1 1;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  55% {
+    opacity: 1;
+    scale: 1 0.008;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  96% {
+    opacity: 1;
+    scale: 0.012 0.012;
+  }
+  100% {
+    opacity: 0;
+    scale: 0.012 0.012;
+  }
+}
+@keyframes tv-flash {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tv-fade {
+  from {
+    opacity: 0;
   }
 }
 
-/* The hologram (the trade menu on a wide screen): glass over the window, scan lines, a slow flicker. It
-   unfolds from where its light comes from (a flat line first, then up to its height), as the title
-   prototype's display does. The world shows through it a little. */
+/* On a wide screen (the in-world interface) the display stands in the middle of the screen, projected by
+   Minerva: her beams run to its corners (below). The same pane of glass, in plain lavender. */
 /* about the selection: to the right, the thing it's about on its left */
 .menu-sheet.holo.beside {
   left: auto;
   /* (its distance from the right edge is worked out: besidePlace) */
   right: 76px;
-  transform: none;
+  translate: 0 -50%;
   max-width: calc(100% - 100px);
 }
 .menu-sheet.holo {
+  --c: #b9a0ff;
   /* in the middle of the screen, over Minerva and its own tab */
   top: calc(50% - 44px);
   bottom: auto;
-  translate: 0 -50%;
+  translate: -50% -50%;
   max-height: calc(100% - 132px);
-  padding: 8px;
-  border: 1.5px solid #cdbfffcc;
-  border-radius: 20px;
-  background:
-    linear-gradient(112deg, transparent 0 30%, #ffffff0a 30% 40%, transparent 40% 46%, #ffffff06 46% 49%, transparent 49%),
-    linear-gradient(180deg, #2a2060d9, #171038dd 50%, #0f0a26e6);
-  box-shadow:
-    0 0 0 1px #08061499,
-    0 0 26px #b9a0ff66,
-    inset 0 0 0 4px #0a071850,
-    inset 0 0 0 5px #cdbfff40,
-    inset 0 0 34px #b9a0ff30;
-  animation: holo-flicker 3.4s ease-in-out 0.8s infinite alternate;
-}
-.menu-sheet.holo::after {
-  /* scan lines, over everything and taking no clicks */
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: repeating-linear-gradient(0deg, #cdbfff0c 0 1px, transparent 1px 4px);
-  pointer-events: none;
-}
-.holo .inside {
-  border: 1px solid #cdbfff33;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--inside) 72%, transparent);
-}
-.holo .close {
-  border-color: #cdbfffcc;
-  background: linear-gradient(180deg, #171038, #2a2060);
-  box-shadow: 0 6px 14px #b9a0ff55;
-}
-.holo .close:hover {
-  background: linear-gradient(180deg, #2a2060, #4a3a9a);
-}
-@keyframes holo-flicker {
-  to {
-    box-shadow:
-      0 0 0 1px #08061499,
-      0 0 18px #b9a0ff44,
-      inset 0 0 0 4px #0a071850,
-      inset 0 0 0 5px #cdbfff30,
-      inset 0 0 28px #b9a0ff22;
-  }
-}
-/* (`scale`, not `transform`: the sheet's transform centers it) */
-.menu-sheet.holo.holo-enter-active {
-  animation: holo-project 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-.menu-sheet.holo.holo-leave-active {
-  animation: holo-project 0.28s ease-in reverse both;
-}
-@keyframes holo-project {
-  0% {
-    opacity: 0;
-    scale: 0.05 0.02;
-  }
-  45% {
-    opacity: 1;
-    scale: 1 0.04;
-  }
-  100% {
-    scale: 1 1;
-  }
 }
 .beams {
   position: absolute;
@@ -563,7 +599,10 @@ export default {
   height: 100%;
   z-index: 19;
   pointer-events: none !important;
-  animation: holo-beams 3.4s ease-in-out 0.8s infinite alternate;
+  /* (they come up once the picture has opened) */
+  animation:
+    tv-fade 0.3s 0.3s both,
+    holo-beams 3.4s ease-in-out 0.8s infinite alternate;
 }
 .beams .lines {
   fill: none;
@@ -624,11 +663,17 @@ export default {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-sheet.holo,
+  /* a plain fade */
+  .tv-enter-active {
+    animation: tv-fade 0.2s both;
+  }
+  .tv-leave-active {
+    animation: tv-fade 0.2s reverse both;
+  }
+  .tv-enter-active .tube::after,
+  .tv-leave-active .tube::after,
   .beams,
-  .beams .run,
-  .menu-sheet.holo.holo-enter-active,
-  .menu-sheet.holo.holo-leave-active {
+  .beams .run {
     animation: none;
   }
 }
