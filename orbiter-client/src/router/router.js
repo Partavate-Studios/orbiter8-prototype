@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import Game from '@/components/playgame'
-import TitleScreen from '@/components/title/title-screen.vue'
+import TitleDeck from '@/components/title/title-deck.vue'
 import { useGameStateStore } from '@/stores/gamestate'
 import IntroScreen from '@/components/intro/intro-screen.vue'
 
@@ -10,7 +10,7 @@ export default createRouter({
     {
       path: '/',
       name: 'Title Screen',
-      component: TitleScreen
+      component: TitleDeck
     },
     {
       path: '/play',
@@ -39,7 +39,8 @@ export default createRouter({
       ? [
           { path: '/minerva-lab', name: 'Minerva Lab', component: () => import('@/components/minerva/minerva-lab.vue') },
           { path: '/title-lab', name: 'Title Lab', component: () => import('@/components/title/title-lab.vue') },
-          { path: '/title-deck', name: 'Title Deck', component: () => import('@/components/title/title-deck.vue') }
+          // (the title before the observation deck: flat, the SVG scene behind its buttons)
+          { path: '/title-flat', name: 'Flat Title', component: () => import('@/components/title/title-screen.vue') }
         ]
       : [])
   ]

@@ -66,7 +66,8 @@ asking him); and it gives where things stand, how to run and see the game, and w
   building or changing UI. Open design questions are tracked there.
 - `docs/style-guide.md`: the lit glass look: principles, the frame, controls, the card, motion. Koda approved
   the look for everything on 2026-12-20; the HUD has it (`orbiter-client/src/components/hud/glass.css`), laid out
-  as mockup A of `docs/mockups/in-world-ui/` (which replaces the guide's layout section). The title screen is next.
+  as mockup A of `docs/mockups/in-world-ui/` (which replaces the guide's layout section). The title is the observation
+  deck (`docs/mockups/title-deck/`, since 2026-12-21), its view outside in 3D (`orbiter-client/src/three/title-view.js`).
   `docs/mockups/hud-direction-review.md` reviews every direction tried and lists what still waits on Koda.
 - `docs/demo4-tuning.md` (economy and battle numbers), `docs/cost-estimates.md` (gas and money per
   move, and per release), `docs/design.md`, `docs/backstory.md` (the story; Koda's: change it only when he asks).

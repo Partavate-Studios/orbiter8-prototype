@@ -1346,16 +1346,21 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   the display switches on and off on the title deck (`#/title-deck`, `components/title/title-deck.vue`:
   a white line, then the picture, like an old television) is how the menus that pop up in the game
   should open and close, and their styling should borrow from that display's. Not done yet: the HUD's
-  holograms (`components/hud/menu-sheet.vue`) unfold from Minerva's light with their own frame. The
-  title deck itself is to be used and merged once it has had a few updates, with the scene outside its
-  window rebuilt from the 3D assets.
+  holograms (`components/hud/menu-sheet.vue`) unfold from Minerva's light with their own frame.
+- **The title is the observation deck, its view in 3D** (2026-12-21, at Koda's word). Calls made
+  building it, for his eye: the camera looks down on the port from about 30°, the sun to the left and
+  Earth low on the right; the ships round the sun are drawn nearly three times life size so they read; the
+  corporations' ships lie flat at their pads (only the Orbiter 8 rolls belly in); a soft fill light from
+  the window's side keeps the port from being a silhouette; a Polygon passes the window every 46 s.
+  The flat title is kept at `#/title-flat` in dev builds. The harness's `click:Continue` presses the
+  console's key and then the display's button.
 - **The other ships in 3D** (Koda, 2026-12-21). All three are built in code from their outlines
   (`orbiter-client/src/three/ships/`; look at them on `/dev/stamps/fleet.html?ship=polygon`, `boba`,
   `moonbeam` with the dev server up; stills are `docs/mockups/ship-3d/fleet-*.png`). Koda liked the
-  Polygon. They are not in the game or the title yet: no plumes, fittings or docking. What the outlines
+  Polygon. They are in the title's view (with simple plumes) but not in the game: no fittings or docking. What the outlines
   don't show is invented: the Polygon in facets, the Boba rounded and armored with hanging mantles, the
   Moonbeam's crescent as a dished collector with ribs.
 - **The three ships belong to the corporations and need names** (Koda, 2026-12-21). The old design
   names (polygon, boba, moonbeam) were sponsors' names and mean nothing now: polygon is X's ship, boba
-  Y's, moonbeam Z's. `libs/corp-database.js` has draft names (Meridian, Heirloom, Longshot) that he
-  hasn't reviewed. The design keys in `sdk/src/ship-designs.js` are unchanged.
+  Y's, moonbeam Z's. `libs/corp-database.js` has draft names (Meridian, Heirloom, Longshot): "we can use those
+  ship names for now" (Koda, 2026-12-21). The design keys in `sdk/src/ship-designs.js` are unchanged.

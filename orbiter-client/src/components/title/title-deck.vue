@@ -1,10 +1,11 @@
 <template>
-  <!-- A dev-only try-out of the title screen set on the station's observation deck (docs/mockups/
-       title-deck/): the deck is Fable's art (docs/mockups/observation-deck.py --frame), and through its
-       window is the real title scene. The title's parts are the title lab's (title-lab.vue, the lit glass
+  <!-- The title screen, set on the station's observation deck (docs/mockups/title-deck/; the title
+       since 2026-12-21): the deck is Fable's art (docs/mockups/observation-deck.py --frame), and through
+       its window is the title's scene in 3D (title-view.vue, three/title-view.js): the sun and its
+       ships, the space port by Earth. The title's parts are the title lab's (title-lab.vue, the lit glass
        look), set into the deck and wired to the real title (this extends title-screen.vue: the same
        connecting, the same main button, the same Settings, Network and connect panels):
-       - the logo glows on the glass; it steps up out of the way when a display comes on;
+       - the logo has a panel of its own, hung top middle between the deck's four;
        - Minerva's console stands in front of you, on the lit strip in the floor: her line on its screen,
          and one power key, which switches the pilot's display on;
        - every display (the pilot's, Settings, Network, the connect panel) is projected on the glass by
@@ -13,7 +14,7 @@
        - the pilot's display is the ship's card and the pilot's panel, with the one big button;
        - the network's pill (left) and the Settings and Network gems (right) are set in the strip, where
          its lamps would be; on a phone they sit on the window's top edge.
-       Reached at #/title-deck in dev builds. The frames' styles are the lab's; they aren't the game's yet. -->
+       The frames' styles are the lab's; they aren't the game's yet. -->
   <div
     class="title-screen title-deck"
     :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone, out: toolsOut }]"
@@ -22,7 +23,11 @@
     @keydown.capture="unlockAudio"
   >
     <!-- The window: the part of the deck's glass that is on screen, the scene fitted to it. -->
-    <div class="view"><title-scene /></div>
+    <div class="view">
+      <!-- (in 3D; where there is no WebGL, the flat scene the title had before) -->
+      <title-view v-if="!flat" @unavailable="flat = true" />
+      <title-scene v-else />
+    </div>
 
     <div class="stage">
       <img class="deck" :src="deckFrame" alt="" />
@@ -181,7 +186,7 @@
     <p v-if="isDev" class="ctl">
       <router-link to="/title-lab">Title lab</router-link>
       <router-link to="/minerva-lab">Minerva lab</router-link>
-      <router-link to="/">Today's title</router-link>
+      <router-link to="/title-flat">The flat title</router-link>
     </p>
   </div>
 </template>
@@ -191,6 +196,7 @@ import { mapActions, mapState } from 'pinia'
 import { useGameStateStore } from '@/stores/gamestate'
 import { useOnboardingStore } from '@/stores/onboarding'
 import TitleScreen from './title-screen.vue'
+import TitleView from './title-view.vue'
 import deckFrame from '@/assets/art/observation-deck-frame.svg'
 import minerva from '@/assets/art/minerva-face.svg'
 import ship from '@/assets/Base_Ship.svg'
@@ -206,9 +212,11 @@ const OFF_MS = 420
 
 export default {
   name: 'TitleDeck',
+  components: { TitleView },
   extends: TitleScreen,
   data() {
     return {
+      flat: false,
       deckFrame,
       minerva,
       ship,
@@ -455,32 +463,49 @@ export default {
   opacity: 1;
 }
 
-/* The logo, lit on the glass of the middle pane. With the pilot's display on it steps up, small, to
-   the top of the glass; a taller panel takes its place. */
+/* The logo has a panel of its own, hung top middle between the deck's four (Koda, 2026-12-21: loose on
+   the glass it looked out of place). A little smaller than they are; it stays put whatever is showing. */
 .logo {
   position: absolute;
   left: 50%;
-  top: 34%;
-  width: 21cqw;
+  top: 17.9%;
+  width: 13.4cqw;
+  height: 7.7cqh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
   transform: translate(-50%, -50%);
+  border: 0.12cqh solid #9d8cf0;
+  border-radius: 0.7cqh;
+  background: linear-gradient(180deg, #2a1c63f2, #1a1140f2 60%, #130c30f2);
+  box-shadow:
+    0 0 1.6cqh #7b5cf088,
+    inset 0 0 1.4cqh #8f7fe040,
+    inset 0 0.1cqh 0 #ffffff40;
   line-height: 0;
-  filter: drop-shadow(0 0 0.6cqh #8f9bffcc) drop-shadow(0 0 0.15cqh #ffffff80);
-  transition:
-    transform 0.55s cubic-bezier(0.3, 0, 0.2, 1),
-    opacity 0.3s;
+}
+/* (its hangers, as the others have) */
+.logo::before,
+.logo::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 0.08cqh;
+  height: 3.4cqh;
+  background: #6a5ab0;
+}
+.logo::before {
+  left: 14%;
+}
+.logo::after {
+  right: 14%;
 }
 .logo :deep(svg) {
-  width: 100%;
+  width: 9.6cqw;
   height: auto;
+  margin-top: 0.5cqh;
   overflow: visible;
-}
-.on .logo,
-.shut .logo {
-  transform: translate(-50%, -50%) translateY(-11.6cqh) scale(0.3);
-}
-.on:not(.k-pilot) .logo,
-.shut:not(.k-pilot) .logo {
-  opacity: 0;
+  filter: drop-shadow(0 0 0.5cqh #8f9bffcc);
 }
 
 /* ── the lab's frame: soft corners, a lit double border, brighter corners, a light along an edge, a
@@ -1625,15 +1650,6 @@ button:focus-visible {
 }
 .phone .tools button {
   width: 52px;
-}
-.phone .logo,
-.phone.on .logo,
-.phone.shut .logo {
-  top: 31%;
-}
-.phone.on .logo,
-.phone.shut .logo {
-  transform: translate(-50%, -50%) translateY(-6.4cqh) scale(0.3);
 }
 .phone .display-spot {
   top: calc(var(--deck-top) + var(--sh) * 0.288);

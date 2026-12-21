@@ -1,8 +1,20 @@
 # The title on the observation deck
 
-A mockup in progress; nothing in it is approved, and the game's title is unchanged. Koda's brief of
-2026-12-10 is at the end. **Waiting on Koda:** the second pass below, and its calls (`docs/review.md`
-section 21, K1–K14).
+**This is the game's title since 2026-12-21** (Koda: "I like the new title screen… rebuild the title
+screen based on the approved mockup but using all updated 3D assets"). It is at `/`; the title before it
+is kept for dev builds at `#/title-flat`. Koda's brief of 2026-12-10 is at the end.
+
+**The view through the window is 3D** (`orbiter-client/src/three/title-view.js`, shown by
+`components/title/title-view.vue`): the same scene the flat title has, made of the game's own bodies.
+The sun with its rays and three ships circling it; the space port by Earth with an Orbiter 8, a Boba and
+a Moonbeam at its pads; a Polygon that passes the window every 46 seconds. One camera that sways a
+little. Where everything stands in the picture is at the top of `title-view.js`. Without WebGL the deck
+shows the flat scene (`title-scene.vue`) instead. `?titleAt=12` holds the scene at that second, for
+pictures. The stills below are from the second pass, before the 3D view and with the beams that were
+later taken out.
+
+Still open: the calls in `docs/review.md` section 21 (K1–K14); the display's styling and switch-on are
+to be borrowed by the HUD's menus (`docs/review.md`, near the end).
 
 ## What Koda wants
 

@@ -54,7 +54,17 @@ const clickText = async (text) => {
     const r = hits[0].getBoundingClientRect()
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 }
   }, text)
-  if (!box) return logs.push(`[harness] no element with text "${text}"`)
+  if (!box) {
+    // The title is the observation deck: its main button is on the pilot's display, which Minerva's
+    // console switches on. "click:Continue" (how every script starts a game) presses the console's
+    // key, then the display's button, whatever it says.
+    if (text === 'Continue' && (await page.$('.title-deck .console'))) {
+      await page.click('.title-deck .console')
+      await new Promise((r) => setTimeout(r, 2500))
+      for (const word of ['Launch', 'Continue your story', 'Begin']) if (await page.evaluate((t) => [...document.querySelectorAll('button')].some((b) => b.textContent.trim().startsWith(t)), word)) return clickText(word)
+    }
+    return logs.push(`[harness] no element with text "${text}"`)
+  }
   await page.mouse.click(box.x, box.y)
 }
 

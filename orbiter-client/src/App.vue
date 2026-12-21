@@ -22,8 +22,8 @@ export default {
     // resolves the URL asynchronously, so wait for it; checking right away always saw '/'.
     router.isReady().then(() => {
       const path = router.currentRoute.value.path
-      // Except the dev builds' labs, which need no game loaded (the title deck loads it, as the title does).
-      if (path != '/' && !(import.meta.env.DEV && ['/minerva-lab', '/title-lab', '/title-deck'].includes(path))) {
+      // Except the dev builds' labs, which need no game loaded (the flat title loads it, as the title does).
+      if (path != '/' && !(import.meta.env.DEV && ['/minerva-lab', '/title-lab', '/title-flat'].includes(path))) {
         router.push('/')
       }
     })
