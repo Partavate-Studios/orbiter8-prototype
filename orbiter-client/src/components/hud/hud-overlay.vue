@@ -4,8 +4,10 @@
        bottom right, everyone else and the game itself. A portrait phone gets a strip, a sheet and a
        tab bar instead. It's HTML over the map's layers, so neither repaints the other.
        On wide screens the selection's actions are on its ring (ring-menu.vue; docs/mockups/in-world-ui, A):
-       the card is a whole playing card in the bottom right corner, and the dock is at the bottom left
-       for now. `?hud=classic` keeps the card and its action row at the bottom left (stores/ui.js ringHud). -->
+       the card is a whole playing card in the bottom right corner, the minimap in the bottom left (it
+       grows on hover, with the galaxy, the center and your ship), and everything else under a More gem
+       at the top right. `?hud=classic` keeps the card and its action row at the bottom left, the system
+       block at the top right and the dock (stores/ui.js ringHud). -->
   <div class="hud" :class="{ phone, ring: ringHud, map: neighborView }" :style="{ zoom: hudScale }" @click="releaseFocus">
     <!-- you -->
     <div class="you">
@@ -17,14 +19,16 @@
 
     <template v-if="!neighborView">
       <!-- where you are -->
-      <system-block class="where" :compact="phone" @star="star" @jump="jump" @menu="toggleMenu" />
+      <corner-map v-if="ringHud" class="corner-map-place" @star="star" @jump="jump" @my-ship="myShip" />
+      <system-block v-else class="where" :compact="phone" @star="star" @jump="jump" @menu="toggleMenu" />
 
       <!-- what you selected: its menu round its ring, and its card -->
       <ring-menu v-if="ringHud && !menuOpen" />
       <selection-panel v-if="!(phone && (menuOpen || moreOpen))" class="selected" :sheet="phone" :in-corner="ringHud" :menu-open="menuOpen" />
 
       <!-- everyone else, and the game: the dock (a phone's tab bar, with the rest under More) -->
-      <nav v-if="!phone" class="dock" aria-label="Menus">
+      <more-gem v-if="ringHud" class="gem-place" :buttons="dockButtons" :alert="besieged" @menu="toggleMenu" />
+      <nav v-else-if="!phone" class="dock" aria-label="Menus">
         <rim-button v-for="b in dockButtons" :key="b.menu" v-bind="b.bind" @press="toggleMenu(b.menu)"><component :is="b.icon" /></rim-button>
       </nav>
       <template v-else>
@@ -71,6 +75,8 @@ import PilotPlate from './pilot-plate.vue'
 import SystemBlock, { starTint } from './system-block.vue'
 import SelectionPanel from './selection-panel.vue'
 import RingMenu from './ring-menu.vue'
+import CornerMap from './corner-map.vue'
+import MoreGem from './more-gem.vue'
 import MenuSheet from './menu-sheet.vue'
 import RimButton from './rim-button.vue'
 
@@ -96,6 +102,8 @@ export default {
     SystemBlock,
     SelectionPanel,
     RingMenu,
+    CornerMap,
+    MoreGem,
     MenuSheet,
     RimButton
   },
@@ -282,14 +290,18 @@ export default {
   border-radius: 16px;
   background: #12052ab8;
 }
-/* the ring's HUD: the card in the bottom right corner, the dock at the bottom left for now */
+/* the ring's HUD: the card in the bottom right corner, the minimap in the bottom left, More at the top right */
 .ring .selected {
   left: auto;
   right: calc(var(--edge) + env(safe-area-inset-right));
 }
-.ring .dock {
-  right: auto;
+.corner-map-place {
   left: calc(var(--edge) + env(safe-area-inset-left));
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+}
+.gem-place {
+  top: calc(var(--edge) + env(safe-area-inset-top));
+  right: calc(var(--edge) + env(safe-area-inset-right));
 }
 
 /* over the galaxy map (z-index 50), where only the pilot's plate stays */
