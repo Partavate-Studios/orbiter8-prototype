@@ -43,7 +43,7 @@ const CLOSE_UPS = ['ship', 'station', 'shell', 'moon']
 const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid', 'info']
 
 /** The old list menus' names still open the list, on that kind (the P key, older callers). */
-const LIST_KINDS = { planets: 'planet', ports: 'station', ships: 'ship' }
+const LIST_KINDS = { planets: 'planet', ports: 'station', buyers: 'station', ships: 'ship' }
 /** Small things the HUD remembers between visits: the list's filter, and whether the map is folded away. */
 const HUD_PREFS_KEY = 'o8.hud.prefs'
 function readHudPrefs() {
@@ -732,8 +732,12 @@ export const useUIStore = defineStore('UI', {
       if (menu === 'info' && this.selectedSprite == null) return
       this.closeMenu()
       if (LIST_KINDS[menu]) {
-        this.setList(LIST_KINDS[menu])
+        this.setList(LIST_KINDS[menu], menu === 'buyers' ? 'buying' : null)
         menu = 'objects'
+      } else if (menu === 'objects') {
+        // the list opens on everything each time (Koda, 2026-12-21: it used to keep the last filter);
+        // the ports have their own ways in
+        this.setList('all')
       }
       if (MENUS.includes(menu)) this.hud.menuState[menu + 'Menu'] = true
     },

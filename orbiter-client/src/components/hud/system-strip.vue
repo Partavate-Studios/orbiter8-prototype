@@ -34,7 +34,7 @@
       <svg viewBox="-6 -8 12 16" aria-hidden="true"><path d="M-3 -6L3 0L-3 6" /></svg>
     </button>
     <!-- the strip is the list's short form: this opens the whole of it (objects/objects-panel.vue) -->
-    <button type="button" class="list" title="Everything in this system (O)" aria-label="Everything in this system" @click="openList">
+    <button v-if="!ringHud" type="button" class="list" title="Everything in this system (O)" aria-label="Everything in this system" @click="openList">
       <small-icon name="all" />
     </button>
   </nav>
@@ -59,6 +59,10 @@ export default {
     compact: { type: Boolean, default: false }
   },
   computed: {
+    /** On the ring's HUD the list has its own gem in the corner (hud-overlay.vue). */
+    ringHud() {
+      return useUIStore().ringHud
+    },
     ...mapState(useStarMapStore, ['systemObjects', 'spriteIds']),
     ...mapState(useUIStore, ['selected']),
     /** The planet the selection belongs to (itself, or a station's or moon's planet), or the belt. */

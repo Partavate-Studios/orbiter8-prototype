@@ -1,8 +1,9 @@
 <template>
-  <!-- The list of what's in the system, as a round HUD button's icon (a phone's Objects tab). -->
+  <!-- One of the small icons (libs/small-icons.js) as a round HUD button's icon: the list of what's in the
+       system by default (a phone's Objects tab), or the one named. -->
   <g>
     <icon>
-      <path :d="SMALL_ICONS.all" transform="scale(1.6)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <path :d="SMALL_ICONS[name]" transform="scale(1.6)" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
     </icon>
   </g>
 </template>
@@ -14,6 +15,9 @@ import { SMALL_ICONS } from '@/libs/small-icons'
 export default {
   name: 'ListIcon',
   components: { Icon },
+  props: {
+    name: { type: String, default: 'all' }
+  },
   data() {
     return { SMALL_ICONS }
   }

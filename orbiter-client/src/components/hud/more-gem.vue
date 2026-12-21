@@ -3,15 +3,20 @@
        about other people and the game (help, sieges, ranks, chat, settings) folded into one More gem. On
        hover, or a press, they fan out to its left, and tuck away again when the pointer leaves. The gem
        carries a dot when something inside wants a look, and a pink ring while one of your planets is
-       besieged. -->
-  <nav class="more-gem" :class="{ open }" aria-label="Menus" @pointerenter="enter" @pointerleave="hideSoon" @focusin="show" @focusout="hideSoon">
+       besieged.
+       The same gem holds the lists in the bottom right corner (Koda, 2026-12-21): there it is the list of
+       everything (`menu`: a press opens it), and the short ways into it (the ports, the ports buying what
+       you carry) rise above it (`up`). -->
+  <nav class="more-gem" :class="{ open, up }" :aria-label="label" @pointerenter="enter" @pointerleave="hideSoon" @focusin="show" @focusout="hideSoon">
     <div class="fan">
       <rim-button v-for="b in buttons" :key="b.menu" v-bind="b.bind" :tabindex="open ? 0 : -1" @press="$emit('menu', b.menu)">
-        <component :is="b.icon" />
+        <list-icon v-if="b.small" :name="b.small" />
+        <component :is="b.icon" v-else />
       </rim-button>
     </div>
-    <rim-button class="gem" label="More" tint="#c3b3da" rest="#a59fb3" :badge="waiting" :alert="alert" :on="open" @press="press">
-      <more-icon />
+    <!-- (no word under it: the picture says it; Koda, 2026-12-21) -->
+    <rim-button class="gem" :label="label" :title="title || label" bare :tint="tint" :rest="rest" :badge="badge || waiting" :alert="alert" :on="on || (open && !menu)" @press="press">
+      <slot><more-icon /></slot>
     </rim-button>
   </nav>
 </template>
@@ -24,16 +29,29 @@ import TrophyIcon from '@/components/star-map/hud/icons/trophy-icon.svg'
 import BroadcastIcon from '@/components/star-map/hud/icons/broadcast-icon.svg'
 import GearIcon from '@/components/star-map/hud/icons/gear-icon.svg'
 import MoreIcon from './more-icon.svg.vue'
+import ListIcon from './list-icon.svg.vue'
 import RimButton from './rim-button.vue'
 
 const TUCK_MS = 450
 
 export default {
   name: 'MoreGem',
-  components: { AvatarIcon, HelpIcon, SiegesIcon, TrophyIcon, BroadcastIcon, GearIcon, MoreIcon, RimButton },
+  components: { AvatarIcon, HelpIcon, SiegesIcon, TrophyIcon, BroadcastIcon, GearIcon, MoreIcon, ListIcon, RimButton },
   props: {
-    /** The dock's buttons (hud-overlay.vue dockButtons): { menu, icon, bind }. */
+    /** The dock's buttons (hud-overlay.vue dockButtons): { menu, icon, bind }; `small` in place of `icon` names a small icon. */
     buttons: { type: Array, required: true },
+    label: { type: String, default: 'More' },
+    title: { type: String, default: '' },
+    tint: { type: String, default: '#c3b3da' },
+    rest: { type: String, default: '#a59fb3' },
+    /** The gem's own menu: a press opens it (the fan comes out for the pointer, or the keyboard's focus). */
+    menu: { type: String, default: null },
+    /** The gem's own count (else what's waiting inside). */
+    badge: { type: [Number, String], default: 0 },
+    /** Its own menu is open. */
+    on: { type: Boolean, default: false },
+    /** The fan rises above the gem (the bottom corner) instead of going out to its left. */
+    up: { type: Boolean, default: false },
     /** One of your planets is besieged: a pink ring on the gem. */
     alert: { type: Boolean, default: false }
   },
@@ -65,6 +83,10 @@ export default {
     },
     /** A press opens it; a second press shuts what a press opened (never what the pointer is holding open). */
     press() {
+      if (this.menu) {
+        this.$emit('menu', this.menu)
+        return
+      }
       if (!this.open) {
         this.byPress = true
         this.show()
@@ -110,6 +132,18 @@ export default {
 .open .fan > * {
   opacity: 1;
   transform: none;
+}
+/* rising above the gem */
+.up {
+  flex-direction: column;
+  align-items: flex-end;
+}
+.up .fan {
+  flex-direction: column;
+  align-items: center;
+}
+.up:not(.open) .fan > * {
+  transform: translateY(60px) scale(0.6);
 }
 /* (the nearest first, out to the farthest) */
 .open .fan > :nth-last-child(2) {

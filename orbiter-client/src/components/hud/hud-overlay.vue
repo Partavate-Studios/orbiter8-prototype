@@ -28,6 +28,23 @@
 
       <!-- everyone else, and the game: the dock (a phone's tab bar, with the rest under More) -->
       <more-gem v-if="ringHud" class="gem-place" :buttons="dockButtons" :alert="besieged" @menu="toggleMenu" />
+      <!-- the lists, in the bottom right corner: everything, and the short ways to the ports above it -->
+      <more-gem
+        v-if="ringHud"
+        class="lists-place"
+        up
+        label="Everything in this system"
+        title="Everything in this system (O)"
+        menu="objects"
+        :tint="HUD_TINT.planets"
+        :rest="HUD_REST.planets"
+        :badge="thingCount"
+        :on="menuState.objectsMenu"
+        :buttons="listButtons"
+        @menu="toggleList"
+      >
+        <list-icon />
+      </more-gem>
       <nav v-else-if="!phone" class="dock" aria-label="Menus">
         <rim-button v-for="b in dockButtons" :key="b.menu" v-bind="b.bind" @press="toggleMenu(b.menu)"><component :is="b.icon" /></rim-button>
       </nav>
@@ -153,6 +170,15 @@ export default {
         bind: { label: 'Chat', title: 'Broadcasts (C)', tint: HUD_TINT.chat, rest: HUD_REST.chat, badge: this.chatUnread, on: this.menuState.chatMenu }
       }
     },
+    /** The short ways into the list: most of what you do happens at ports (Koda, 2026-12-21). */
+    listButtons() {
+      const ui = useUIStore()
+      const at = (want) => this.menuState.objectsMenu && ui.listKind === 'station' && ui.listWant === want
+      return [
+        { menu: 'buyers', small: 'trade', bind: { label: 'Buyers', title: 'Ports buying what you carry, best first', tint: HUD_TINT.ports, rest: HUD_REST.ports, on: at('buying') } },
+        { menu: 'ports', small: 'station', bind: { label: 'Ports', title: 'Every port in this system', tint: HUD_TINT.ports, rest: HUD_REST.ports, on: at(null) } }
+      ]
+    },
     /** Help, sieges, ranks, chat, settings: tinted by what they open (libs/palette.js). */
     dockButtons() {
       const on = this.menuState
@@ -198,6 +224,12 @@ export default {
     /** A dock button opens its menu, swaps it for the open one, or closes it when it's the open one. */
     toggleMenu(menu) {
       if (this.menuState[menu + 'Menu']) this.closeMenu()
+      else this.openMenu(menu)
+    },
+    /** A list button: opens the list at its filter, or closes the list when that's what is showing. */
+    toggleList(menu) {
+      const button = this.listButtons.find((b) => b.menu === menu)
+      if (button ? button.bind.on : this.menuState.objectsMenu && useUIStore().listKind === 'all') this.closeMenu()
       else this.openMenu(menu)
     },
     /** Your own info card (hud/profile/profile-panel.vue). */
@@ -308,6 +340,14 @@ export default {
 .corner-map-place {
   left: calc(var(--edge) + env(safe-area-inset-left));
   bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+}
+.lists-place {
+  right: calc(var(--edge) - 4px + env(safe-area-inset-right));
+  bottom: calc(var(--edge) - 4px + env(safe-area-inset-bottom));
+}
+/* (the planets' strip stands beside the lists' gem) */
+.ring .selected {
+  right: calc(var(--edge) + 62px + env(safe-area-inset-right));
 }
 .gem-place {
   top: calc(var(--edge) - 2px + env(safe-area-inset-top));
