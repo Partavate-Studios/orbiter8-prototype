@@ -420,6 +420,13 @@ The jump screen, the audio and the BRB say things like "jumping to star system" 
 through a black hole. They should say something of their own ("traveling through wormhole, oh my", or
 the like). Not to build now. It will come with new words for Koda to record as voice.
 
+## A camera locked on your ship (Koda, 2026-12-20; pinned, to prototype later)
+
+Try keeping the camera on your own ship as it flies. You can't trade at the next planet until your
+ship has flown there anyway, and the flight isn't long, so following the ship may feel natural rather
+than limiting. Koda wants to prototype it and see how it feels. Pinned until the in-world selection UI
+has been tried (the object-centred menus and holographic pop-ups mocked up on 2026-12-20).
+
 ## Platform: chains, gas and decentralization
 
 The platform is undecided between Ethereum (L2s) and Polkadot. Gas is the Achilles heel, and everything must work with no servers.
