@@ -59,6 +59,9 @@ export function openMenuName(ui) {
   return Object.entries(ui.hud.menuState).find(([key, on]) => on === true && key !== 'menuShowing')?.[0]?.replace(/Menu$/, '') ?? null
 }
 
+/** How far the zoom may sit from the selection's own (as a log ratio: about 10%) with its ring menu still up. */
+const RING_MENU_ZOOM_SLACK = 0.1
+
 export const useUIStore = defineStore('UI', {
   state: () => ({
     // The map's HUD and world sit in a group scaled by this much (inside 1200 units per screen height).
@@ -126,12 +129,14 @@ export const useUIStore = defineStore('UI', {
     /**
      * The menu round the selection's ring (hud/ring-menu.vue) is open: its children under it, its
      * actions beside it. It opens when something is selected; pressing the selection again, the button
-     * on its bar or Esc folds it down to the ring and the bar. While it's open the wheel doesn't zoom
-     * (Koda, 2026-12-20), so nothing moves under the pointer.
+     * on its bar or Esc folds it down to the ring and the bar. It's only up at the selection's own
+     * zoom (Koda, 2026-12-20: "the context menu should only show up when you're at the default zoom
+     * level for the selected item and zooming out should close the menu"): any zoom away folds it
+     * (setSelectedTelemetry), and opening it again flies the camera back (toggleScope).
      */
     ringMenuOpen: true,
-    /** Counts the wheel steps the open ring menu turned away, so its "Zoom held" button can nudge. */
-    zoomNudges: 0,
+    /** The camera owes the selection a flight to its own zoom (set on selecting, and on opening its ring menu). */
+    zoomHomePending: false,
     /** The list of what's here (hud/objects/objects-panel.vue): which kind it shows, and for stations which of them. */
     listKind: readHudPrefs().listKind ?? 'all',
     listWant: readHudPrefs().listWant ?? null,
@@ -286,8 +291,8 @@ export const useUIStore = defineStore('UI', {
     ringHud() {
       return !CLASSIC_HUD && this.viewRatio > 1
     },
-    /** The ring's menu is open and showing: the wheel doesn't zoom (playgame.vue onWheel). */
-    zoomHeld() {
+    /** The ring's menu is open and showing (Esc folds it before it lets the selection go). */
+    ringMenuShown() {
       if (!this.ringHud || !this.ringMenuOpen || this.selectedSprite == null || this.hudHidden || this.neighborView) return false
       if (this.hud.jumpAnimationState || openMenuName(this) !== null) return false
       return Boolean(useStarMapStore().sprites[this.selectedSprite])
@@ -343,11 +348,22 @@ export const useUIStore = defineStore('UI', {
     toggleScope() {
       this.showScope = true
       // On the ring's HUD, pressing the selection again opens and folds its menu.
-      if (this.ringHud && this.selectedSprite != null) this.ringMenuOpen = !this.ringMenuOpen
+      if (this.ringHud && this.selectedSprite != null) {
+        this.ringMenuOpen = !this.ringMenuOpen
+        // Opening it brings the camera back to the selection's own zoom: a tween that goes nowhere
+        // takes that zoom on (setSelectedTelemetry).
+        if (this.ringMenuOpen) {
+          this.zoomAnchor = null
+          this.zoomHomePending = true
+        }
+      }
     },
-    /** A wheel step the open ring menu turned away. */
-    nudgeZoomHeld() {
-      this.zoomNudges++
+    /** Opens the selection's ring menu, bringing the camera to the selection's own zoom. */
+    openRingMenu() {
+      if (!this.ringHud || this.selectedSprite == null) return
+      this.ringMenuOpen = true
+      this.zoomAnchor = null
+      this.zoomHomePending = true
     },
     toggleMinerva() {
       this.showMinerva = !this.showMinerva
@@ -371,8 +387,9 @@ export const useUIStore = defineStore('UI', {
       if (this.selectedSprite != spriteId) {
         // close old menu
         this.selectedSprite = spriteId
-        // (its ring's menu opens with it)
+        // (its ring's menu opens with it, at its own zoom)
         this.ringMenuOpen = true
+        this.zoomHomePending = this.ringHud
 
         this.viewport.xTween = new Tween(this.viewport.x, this.viewport.x, CAMERA.SELECT_TWEEN_MS)
         this.viewport.yTween = new Tween(this.viewport.y, this.viewport.y, CAMERA.SELECT_TWEEN_MS)
@@ -411,6 +428,20 @@ export const useUIStore = defineStore('UI', {
       // a zoom tween that has nothing left to do takes on the selected sprite's zoom
       if (this.viewport.scaleTween != null && this.viewport.scaleTween.delta == 0) {
         this.viewport.scaleTween.updateTarget(telemetry.scale)
+      }
+      // (the flight to its own zoom that selecting it, or opening its ring menu, asked for: started here,
+      // where its zoom is known, so a slow frame can't let it lapse)
+      if (this.zoomHomePending) {
+        this.zoomHomePending = false
+        if (telemetry.scale > 0 && telemetry.scale !== this.viewport.scale) {
+          this.viewport.scaleTween = new Tween(this.viewport.scale, telemetry.scale, CAMERA.SELECT_TWEEN_MS)
+        }
+      }
+      // The ring's menu is only up at the selection's own zoom: a zoom away from it (the wheel, the
+      // keys, the rail, a pad) folds it.
+      if (this.ringMenuOpen && this.ringHud && telemetry.scale > 0) {
+        const heading = this.viewport.scaleTween != null ? this.viewport.scaleTween.target : this.viewport.scale
+        if (Math.abs(Math.log(heading / telemetry.scale)) > RING_MENU_ZOOM_SLACK) this.ringMenuOpen = false
       }
     },
     viewportToTime(time) {
@@ -676,7 +707,7 @@ export const useUIStore = defineStore('UI', {
       if (this.neighborView) return this.exitNeighborView()
       if (this.isMenuOn || menus.chatMenu || menus.leaderboardMenu) return this.closeMenu()
       // the ring's menu folds first (and the zoom is free again); the next press lets the selection go
-      if (this.zoomHeld) return void (this.ringMenuOpen = false)
+      if (this.ringMenuShown) return void (this.ringMenuOpen = false)
       if (this.selectedSprite != null) return this.selectNone()
     },
     /** Selects the next (`step` 1) or previous (-1) of `planets` (keys), from the selected one or from an end. */

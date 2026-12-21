@@ -64,8 +64,10 @@ asking him); and it gives where things stand, how to run and see the game, and w
   while building, for Koda's review).
 - `docs/ui-guide.md` and `docs/color-guide.md`: how screens are built and colored, and why; read them before
   building or changing UI. Open design questions are tracked there.
-- `docs/style-guide.md`: the lit glass look (a proposal, 2026-12-06, not built or approved yet): principles,
-  layout, the frame, controls, the card, motion. Its mockups are in `docs/mockups/shine/`.
+- `docs/style-guide.md`: the lit glass look: principles, the frame, controls, the card, motion. Koda approved
+  the look for everything on 2026-12-20; the HUD has it (`orbiter-client/src/components/hud/glass.css`), laid out
+  as mockup A of `docs/mockups/in-world-ui/` (which replaces the guide's layout section). The title screen is next.
+  `docs/mockups/hud-direction-review.md` reviews every direction tried and lists what still waits on Koda.
 - `docs/demo4-tuning.md` (economy and battle numbers), `docs/cost-estimates.md` (gas and money per
   move, and per release), `docs/design.md`, `docs/backstory.md` (the story; Koda's: change it only when he asks).
 - `docs/review.md`: every call made while working without Koda; its end lists what still waits on him.

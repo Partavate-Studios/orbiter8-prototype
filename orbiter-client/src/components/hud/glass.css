@@ -1,0 +1,268 @@
+/* The lit glass (docs/style-guide.md; the kit of docs/mockups/shine and docs/mockups/in-world-ui, built
+   for the game on Koda's word, 2026-12-20: "the glassy shiny effect on everything"). Written once, used
+   by every part of the HUD. Every glow is a gradient or a box-shadow on an HTML box, never an SVG
+   filter over the map; the only things that move are a few transforms and opacities.
+   A part sets --c (its color: lavender unless it says otherwise), --r (its corner radius) and --k (how
+   far its lit corners reach). */
+
+/* the frame: soft corners, a lit double border, brighter corners, a sheen across the glass */
+.g-fr {
+  --c: #b9a0ff;
+  --r: 18px;
+  --k: 22px;
+  position: relative;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
+  border-radius: var(--r);
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2b), #130d27 55%, #0d0920);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 14px color-mix(in srgb, var(--c) 42%, transparent),
+    inset 0 0 0 1px #0a071880,
+    inset 0 0 20px color-mix(in srgb, var(--c) 16%, transparent);
+}
+/* (glass the world shows through a little: what stands over the map's middle) */
+.g-fr.g-thin {
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2bee), #130d27ee 55%, #0d0920f2);
+}
+/* the inner hairline */
+.g-fr::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+  border-radius: calc(var(--r) - 3px);
+  pointer-events: none;
+}
+/* the corners, lit */
+.g-fr::after {
+  content: '';
+  position: absolute;
+  inset: -2.5px;
+  border: 2px solid color-mix(in srgb, var(--c) 55%, #ffffff);
+  border-radius: calc(var(--r) + 1.5px);
+  filter: drop-shadow(0 0 3px var(--c));
+  pointer-events: none;
+  -webkit-mask:
+    linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+  mask:
+    linear-gradient(#000 0 0) 0 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 100% 0 / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 0 100% / var(--k) var(--k) no-repeat,
+    linear-gradient(#000 0 0) 100% 100% / var(--k) var(--k) no-repeat;
+}
+/* needs you: the whole frame goes pink (pink needs you) */
+.g-fr.g-needs {
+  --c: var(--o8-pink-light, #ff6fb0);
+}
+
+/* a light along an edge, and the jewel on it */
+.g-edge {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: -2px;
+  z-index: 2;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 40%, #ffffff) 50%, transparent);
+  pointer-events: none;
+}
+.g-edge.b {
+  top: auto;
+  bottom: -2px;
+}
+.g-jewel {
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  border-radius: 1.5px;
+  background: linear-gradient(135deg, #ffffff, color-mix(in srgb, var(--c) 60%, #ffffff));
+  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 80%, transparent);
+  transform: translateX(-50%) rotate(45deg);
+  pointer-events: none;
+}
+.g-jewel.b {
+  top: auto;
+  bottom: -5px;
+}
+
+/* a round gem that holds an icon or a picture */
+.g-med {
+  --c: #b9a0ff;
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--c) 80%, #ffffff);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 62%, #1b1531), #140e2a 78%);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--c) 55%, transparent),
+    inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+  transition: border-color 0.15s;
+}
+/* (its halo: a hairline a little way out) */
+.g-med.g-halo::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+:hover > .g-med,
+.g-med:hover {
+  border-color: #ffffff;
+}
+
+/* a small glass pill: a second thing to press */
+.g-pill {
+  border: 1px solid #b9a0ff88;
+  background: linear-gradient(180deg, #2a2150, #171033);
+  box-shadow: 0 0 10px #7b4fe655;
+  color: #f1eefa;
+}
+.g-pill:hover {
+  border-color: #ffffff;
+}
+/* a dark step: a way to somewhere */
+.g-step {
+  border: 1px solid #5a4c8c;
+  background: #0d0920;
+  color: #bdb5d4;
+}
+.g-step:hover {
+  border-color: #ffffff;
+  color: #ffffff;
+}
+/* a well: where readouts sit */
+.g-well {
+  border: 1px solid #3f3566;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #100b22, #0b0819);
+  box-shadow: inset 0 0 10px #00000088;
+}
+
+/* the one main action: our purple pill, lit, with a sheen that crosses it now and then */
+.g-main {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #e2d8ff;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 18px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+}
+.g-sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 46px;
+  background: linear-gradient(90deg, transparent, #ffffff55, transparent);
+  transform: translateX(-80px) skewX(-22deg);
+  animation: g-sheen 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes g-sheen {
+  0%,
+  62% {
+    transform: translateX(-80px) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(430px) skewX(-22deg);
+  }
+}
+
+/* a wash of light that crosses a thing when the pointer comes to it */
+.g-wash {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.g-wash::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, #ffffff3d, transparent);
+  transform: translateX(-170%) skewX(-22deg);
+}
+:hover > .g-wash::after {
+  transform: translateX(360%) skewX(-22deg);
+  transition: transform 0.7s ease-out;
+}
+
+/* small capitals, and lit words */
+.g-cap {
+  color: var(--c, #b9a0ff);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+.g-lit {
+  text-shadow: 0 0 10px color-mix(in srgb, var(--c, #b9a0ff) 70%, transparent);
+}
+/* a count on a gem */
+.g-count {
+  position: absolute;
+  right: -6px;
+  top: -6px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid #b9a0ff;
+  border-radius: 9px;
+  background: #251d40;
+  box-shadow: 0 0 6px #b9a0ff88;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: normal;
+  line-height: 1;
+}
+/* a thing arriving */
+.g-pop {
+  animation: g-pop 0.28s ease-out both;
+}
+@keyframes g-pop {
+  from {
+    opacity: 0;
+    scale: 0.86;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-sheen,
+  .g-pop {
+    animation: none;
+  }
+  :hover > .g-wash::after {
+    transition: none;
+  }
+}

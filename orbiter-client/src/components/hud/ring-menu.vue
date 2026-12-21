@@ -7,7 +7,8 @@
          and moons, a station's docked ships, yours in yellow);
        - right is do: its actions down the ring's right side (the left, where the right has no room),
          every one a round well with its word, the main one picked out by a brighter rim.
-       Folded, only the bar is left, and the wheel zooms again (stores/ui.js zoomHeld). The ring itself
+       It's only up at the selection's own zoom: zooming away folds it to the bar, and the bar's Menu
+       button (or pressing the thing) opens it again and brings the camera back (stores/ui.js). The ring itself
        is drawn in the map's HUD layer (selection-ring.svg.vue); both take their place from
        ring-geometry.js. Positions are in the HUD's own pixels (the HUD is zoomed by its size setting). -->
   <div v-if="object && ring" class="ring-menu" :class="{ left: layout.left }" :style="rootStyle">
@@ -19,10 +20,11 @@
     </svg>
 
     <!-- up is out -->
-    <nav class="bar" :style="{ top: layout.barY + 'px' }" aria-label="Where this is">
+    <nav class="bar g-fr g-thin" :style="{ top: layout.barY + 'px' }" aria-label="Where this is">
+      <i class="g-edge" aria-hidden="true" /><i class="g-jewel" aria-hidden="true" />
       <button v-if="beside" type="button" class="sib" :title="beside.prev.name" :aria-label="'Previous: ' + beside.prev.name" @click="go(beside.prev.key)">‹</button>
       <template v-for="step in crumbs" :key="step.key">
-        <button type="button" class="step" :title="'Up to ' + step.name" @click="go(step.key)">
+        <button type="button" class="step g-step" :title="'Up to ' + step.name" @click="go(step.key)">
           <ring-art :art="step.art" :size="18" />
           <span class="n">{{ step.name }}</span>
         </button>
@@ -36,10 +38,10 @@
         </span>
       </span>
       <button v-if="beside" type="button" class="sib" :title="beside.next.name" :aria-label="'Next: ' + beside.next.name" @click="go(beside.next.key)">›</button>
-      <button type="button" class="tog" :class="{ held: ringMenuOpen }" :title="ringMenuOpen ? 'Close the menu to zoom (Esc)' : 'Open the menu'" :aria-pressed="ringMenuOpen ? 'true' : 'false'" @click="toggle">
-        <span :key="zoomNudges" class="tog-in" :class="{ nudge: zoomNudges > 0 && ringMenuOpen }">
-          <svg viewBox="-12 -12 24 24" aria-hidden="true"><path :d="ringMenuOpen ? LOCK : LINES" /></svg>
-          <span>{{ ringMenuOpen ? 'Zoom held' : 'Menu' }}</span>
+      <button type="button" class="tog g-pill" :class="{ held: ringMenuOpen }" :title="ringMenuOpen ? 'Fold the menu (Esc)' : 'Open the menu, at its own zoom'" :aria-pressed="ringMenuOpen ? 'true' : 'false'" @click="toggle">
+        <span class="tog-in">
+          <svg viewBox="-12 -12 24 24" aria-hidden="true"><path :d="ringMenuOpen ? FOLD : LINES" /></svg>
+          <span>Menu</span>
         </span>
       </button>
     </nav>
@@ -55,9 +57,9 @@
       :title="'Down to ' + kid.name"
       @click="go(kid.key)"
     >
-      <span class="gem">
+      <span class="gem g-med g-halo">
         <ring-art :art="kid.art" :size="28" />
-        <b v-if="kid.count" class="count">{{ kid.count }}</b>
+        <b v-if="kid.count" class="g-count">{{ kid.count }}</b>
       </span>
       <span class="kid-name">{{ kid.name }}</span>
       <small v-if="kid.note">{{ kid.note }}</small>
@@ -74,7 +76,7 @@
       :title="act.key <= 9 ? `${act.option.text} (${act.key})` : act.option.text"
       @click="run(act.option)"
     >
-      <span class="gem"><small-icon :name="act.icon" /></span>
+      <span class="gem g-med g-halo"><small-icon :name="act.icon" /><i v-if="act.isMain" class="g-wash" /></span>
       <span class="words">
         <span class="word">{{ act.word }}</span>
         <small v-if="act.note" class="note" :class="{ pink: act.needsYou }">{{ act.note }}</small>
@@ -98,7 +100,7 @@ import { actionsFor, cardButtons, runAction } from './card-actions'
 import { ringOnScreen, dockedAt, RING_MIN_PX } from './ring-geometry'
 import { EDGE, CARD_WIDTH } from './layout'
 
-const LOCK = 'M-5 -1H5V7H-5ZM-3 -1V-4A3 3 0 0 1 3 -4V-1'
+const FOLD = 'M-6 3L0 -3L6 3'
 const LINES = 'M-6 -5H6M-6 0H6M-6 5H6'
 const TYPE_WORDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Space station', ship: 'Ship', asteroid: 'Asteroid', section: 'Belt' }
 /** A gem is this far across; an action's label needs about this much room beside it. */
@@ -123,10 +125,10 @@ export default {
   name: 'RingMenu',
   components: { SmallIcon, RingArt },
   data() {
-    return { LOCK, LINES }
+    return { FOLD, LINES }
   },
   computed: {
-    ...mapState(useUIStore, ['selected', 'screenSize', 'hudScale', 'ringMenuOpen', 'zoomNudges']),
+    ...mapState(useUIStore, ['selected', 'screenSize', 'hudScale', 'ringMenuOpen']),
     ...mapState(useStarMapStore, ['gameTime', 'systemObjects', 'sprites', 'spriteIds']),
     object() {
       return this.selected != null && this.sprites[this.selected] ? (this.systemObjects[this.selected] ?? null) : null
@@ -211,7 +213,11 @@ export default {
         const docked = dockedAt(station.key, objects).length
         return [chip(station, docked ? docked + ' docked' : 'station', docked)]
       }
-      if (o.type === 'star') return (this.spriteIds.planets ?? []).filter((key) => objects[key]).map((key) => chip(objects[key], ''))
+      if (o.type === 'star') {
+        // the planets, and the belt (one chip for it: its places are beside each other once you're there)
+        const belt = beltKeys(objects)[0]
+        return [...(this.spriteIds.planets ?? []), ...(belt != null ? [belt] : [])].filter((key) => objects[key]).map((key) => chip(objects[key], objects[key].type === 'planet' ? '' : 'belt'))
+      }
       if (o.type === 'planet') return [...port(o), ...(o.moons ?? []).filter((m) => objects[m.moonId]).map((m) => chip(objects[m.moonId], 'moon'))]
       if (o.type === 'asteroid') return port(o)
       if (o.type === 'station') return dockedAt(o.key, objects).map((ship) => chip(ship, ship.isMine ? 'yours' : ship.ownerName || 'ship'))
@@ -381,14 +387,10 @@ button:focus-visible {
   height: 40px;
   box-sizing: border-box;
   padding: 0 6px;
-  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
-  border-radius: 20px;
-  background:
-    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
-    linear-gradient(180deg, #1b1531ee, #0d0920ee);
-  box-shadow:
-    0 0 12px color-mix(in srgb, var(--c) 28%, transparent),
-    inset 0 1px 0 #ffffff26;
+  /* lit glass in the selection's color (glass.css) */
+  --r: 20px;
+  --k: 16px;
+  position: absolute;
   white-space: nowrap;
   transform: translate(-50%, -50%);
 }
@@ -398,15 +400,8 @@ button:focus-visible {
   gap: 6px;
   height: 28px;
   padding: 0 9px 0 5px;
-  border: 1px solid #5a4c8c;
   border-radius: 14px;
-  background: #0d0920;
-  color: #bdb5d4;
   font-size: 12.5px;
-}
-.step:hover {
-  border-color: #ffffff;
-  color: #ffffff;
 }
 .step .n {
   max-width: 110px;
@@ -459,18 +454,16 @@ button:focus-visible {
   height: 28px;
   margin-left: 4px;
   padding: 0 10px 0 8px;
-  border: 1px solid #b9a0ff88;
   border-radius: 14px;
-  background: linear-gradient(180deg, #2a2150, #171033);
   color: #bdb5d4;
   font-size: 11px;
 }
 .tog:hover {
-  border-color: #ffffff;
   color: #ffffff;
 }
 .tog.held {
-  color: #efe7ff;
+  border-color: #e2d8ff;
+  color: #ffffff;
 }
 .tog-in {
   display: flex;
@@ -488,41 +481,10 @@ button:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* the wheel was turned while the zoom is held: the button that frees it says so */
-.nudge {
-  animation: nudge 0.45s;
-}
-@keyframes nudge {
-  25% {
-    transform: translateX(-3px);
-  }
-  50% {
-    transform: translateX(3px);
-    color: #ffffff;
-  }
-  75% {
-    transform: translateX(-2px);
-  }
-}
-
 /* a round gem that holds a picture or an icon (docs/style-guide.md, the lit glass) */
 .gem {
-  --g: #b9a0ff;
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
   width: 46px;
   height: 46px;
-  box-sizing: border-box;
-  border: 1.5px solid color-mix(in srgb, var(--g) 80%, #ffffff);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
-    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--g) 62%, #1b1531), #140e2a 78%);
-  box-shadow:
-    0 0 10px color-mix(in srgb, var(--g) 55%, transparent),
-    inset 0 0 9px color-mix(in srgb, var(--g) 45%, transparent);
 }
 
 /* down is in */
@@ -540,22 +502,19 @@ button:focus-visible {
     0 0 3px #0b0916;
 }
 .kid .gem {
-  --g: var(--c);
+  --c: inherit;
 }
 .kid:hover .gem,
 .act:hover .gem {
   border-color: #ffffff;
 }
 .kid.mine .gem {
-  --g: var(--o8-yellow);
+  --c: var(--o8-yellow);
 }
 /* under siege: pink dashes round it (pink needs you) */
 .kid.besieged .gem::after {
-  content: '';
-  position: absolute;
   inset: -6px;
   border: 1.6px dashed var(--o8-pink-light);
-  border-radius: 50%;
 }
 .kid-name {
   max-width: 100%;
@@ -569,22 +528,6 @@ button:focus-visible {
 }
 .kid.mine small {
   color: var(--o8-yellow-light);
-}
-.count {
-  position: absolute;
-  right: -7px;
-  top: -7px;
-  min-width: 18px;
-  height: 18px;
-  box-sizing: border-box;
-  padding: 0 4px;
-  border: 1px solid #ffffff88;
-  border-radius: 9px;
-  background: #230b41;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: normal;
-  line-height: 16px;
 }
 
 /* right is do: every action a round well and its word */
@@ -605,33 +548,41 @@ button:focus-visible {
   transform: translate(calc(-100% + 23px), -50%);
 }
 .act .gem {
-  --g: #6f5cb0;
-  border-color: #7d6bc0;
-  color: #efe7ff;
+  --c: #b9a0ff;
+  color: #ffffff;
 }
 .act .word {
   display: block;
   color: #efe7ff;
 }
 /* the main action: the same well, lit (a brighter rim and a glow), never another shape */
+/* (a bigger gem: it stands as clear of the ring as the others) */
+.act.main {
+  transform: translate(-19px, -50%);
+}
+.left .act.main {
+  transform: translate(calc(-100% + 19px), -50%);
+}
 .act.main .gem {
-  --g: #8b5cf6;
+  --c: #8b5cf6;
+  width: 54px;
+  height: 54px;
   border: 2px solid #efe7ff;
-  color: #ffffff;
   background:
-    radial-gradient(circle at 34% 26%, #ffffff88 0 8%, #ffffff00 36%),
-    radial-gradient(circle at 50% 60%, #8f6cf0, #5c1aae 82%);
+    radial-gradient(circle at 34% 26%, #ffffffaa 0 8%, #ffffff00 36%),
+    linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
   box-shadow:
-    0 0 16px #8b5cf6cc,
+    0 0 20px #8b5cf6dd,
     0 0 4px #efe7ff99,
-    inset 0 0 9px #b9a0ff88;
+    inset 0 -8px 12px #3a1f9088;
 }
 .act.main .gem::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border: 1px solid #b9a0ff88;
-  border-radius: 50%;
+  inset: -7px;
+  border-color: #b9a0ffaa;
+}
+.act.main .gem .small-icon {
+  width: 26px;
+  height: 26px;
 }
 .act.main .word {
   color: #ffffff;
@@ -651,10 +602,5 @@ button:focus-visible {
 .dim .gem,
 .dim .word {
   opacity: 0.45;
-}
-@media (prefers-reduced-motion: reduce) {
-  .nudge {
-    animation: none;
-  }
 }
 </style>

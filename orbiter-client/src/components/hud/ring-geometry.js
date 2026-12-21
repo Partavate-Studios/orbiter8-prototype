@@ -7,8 +7,8 @@ import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore } from '@/stores/ui'
 
 /** The ring stands this far outside the thing (screen pixels), and is never smaller than RING_MIN_PX. */
-export const RING_MARGIN_PX = 14
-export const RING_MIN_PX = 44
+export const RING_MARGIN_PX = 18
+export const RING_MIN_PX = 60
 
 /** The ships docked at a station (their objects), by the chain's account of it. */
 export function dockedAt(stationKey, objects) {

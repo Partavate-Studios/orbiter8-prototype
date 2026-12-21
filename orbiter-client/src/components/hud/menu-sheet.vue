@@ -317,19 +317,26 @@ export default {
   max-height: calc(100% - 92px);
   box-sizing: border-box;
   transform: translateX(-50%);
-  padding: 10px;
-  border-radius: 12px;
-  /* the menu's striped frame (menuGradient) around its quiet inside */
-  background: linear-gradient(135deg, var(--mid) 0%, var(--deep) 10%, var(--mid) 50%, var(--deep) 90%, var(--mid) 100%);
-  box-shadow: 0 0 0 3px #00000033;
+  padding: 8px;
+  /* lit glass in the menu's color (glass.css; the striped frame it had is the sheen now) */
+  border: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
+  border-radius: 20px;
+  background:
+    linear-gradient(112deg, transparent 0 30%, #ffffff0a 30% 40%, transparent 40% 46%, #ffffff06 46% 49%, transparent 49%),
+    linear-gradient(180deg, color-mix(in srgb, var(--mid) 42%, #150f2b), color-mix(in srgb, var(--deep) 60%, #0d0920));
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 22px color-mix(in srgb, var(--mid) 60%, transparent),
+    inset 0 0 0 4px #0a071850,
+    inset 0 0 0 5px color-mix(in srgb, var(--mid) 45%, transparent);
   pointer-events: auto;
 }
 .inside {
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  border: 3px solid #ffffff22;
-  border-radius: 6px;
+  border: 1px solid #ffffff2e;
+  border-radius: 14px;
   background: var(--inside);
   scrollbar-width: thin;
   scrollbar-color: var(--mid) transparent;
@@ -352,13 +359,14 @@ export default {
   width: 38px;
   height: 38px;
   padding: 0;
-  border: 2px solid var(--mid);
-  border-radius: 8px;
-  background: var(--deep);
+  border: 1.5px solid color-mix(in srgb, var(--mid) 50%, #ffffff);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #ffffff55 0 7%, #ffffff00 34%), radial-gradient(circle at 50% 60%, var(--mid), var(--deep) 80%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mid) 70%, transparent);
   cursor: pointer;
 }
 .close:hover {
-  background: var(--mid);
+  border-color: #ffffff;
 }
 .close svg {
   display: block;
@@ -380,9 +388,10 @@ export default {
   /* (under the pilot strip and Minerva's plate) */
   max-height: calc(100% - 114px - env(safe-area-inset-top));
   padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-  border-radius: 12px 12px 0 0;
+  border-radius: 18px 18px 0 0;
 }
 .phone .close {
+  border-radius: 12px;
   position: static;
   flex: none;
   align-self: center;

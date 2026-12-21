@@ -67,16 +67,22 @@ button:focus-visible {
   min-width: 112px;
   box-sizing: border-box;
   padding: 0 16px 0 5px;
-  border: 1.8px solid #b9a0ff;
+  /* lit (glass.css, the main pill) */
+  border: 1.5px solid #e2d8ff;
   border-radius: 22px;
-  background: linear-gradient(180deg, #8f6cf0 0%, #7b4fe6 100%);
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 16px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
   color: #ffffff;
   font-size: 15.5px;
   font-weight: bold;
   white-space: nowrap;
 }
 .pill:hover {
-  background: linear-gradient(180deg, #9d7df5 0%, #8b5cf6 100%);
+  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
 }
 .pill-well {
   flex: none;
@@ -112,13 +118,18 @@ button:focus-visible {
   width: 44px;
   height: 44px;
   box-sizing: border-box;
-  border: 1.5px solid #5a4c8c;
+  /* a gem (glass.css) */
+  border: 1.5px solid #d6c8ff;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #3d2a6e 0%, #1a1331 80%);
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, #7d68c4, #140e2a 78%);
+  box-shadow:
+    0 0 10px #b9a0ff8c,
+    inset 0 0 9px #b9a0ff73;
 }
 .well-button:hover .well {
-  border-color: #b9a0ff;
-  background: radial-gradient(circle at 50% 40%, #5a4596 0%, #2a1f4c 80%);
+  border-color: #ffffff;
 }
 .caption {
   font-size: 11px;

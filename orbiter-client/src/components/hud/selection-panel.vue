@@ -13,14 +13,16 @@
        On the ring's HUD (`inCorner`) the card stands in the bottom right corner without its action row:
        the actions are round the selection's ring (ring-menu.vue). The number keys still press them. -->
   <div class="selection" :class="{ sheet, corner: inCorner }" :style="themeVars">
-    <system-strip v-if="!sheet || selected != null" class="strip" :compact="sheet" />
+    <!-- (in the corner, a menu covers it: away while one is up) -->
+    <system-strip v-if="(!sheet || selected != null) && !(inCorner && menuOpen)" class="strip" :compact="sheet" />
 
-    <div v-if="object" class="card3" :class="{ ship: isShip, besieged, listed: listOpen }">
+    <div v-if="object" class="card3 g-fr" :class="{ ship: isShip, besieged, listed: listOpen }">
       <!-- the corner brackets, in the home's color (not on the ship's card: Koda's purple frame) -->
       <template v-if="!isShip">
         <i v-for="corner in ['tl', 'tr', 'bl', 'br']" :key="corner" class="bracket" :class="corner" aria-hidden="true" />
       </template>
 
+      <i class="g-jewel" aria-hidden="true" />
       <header class="heading" :class="{ joined: front }">
         <button v-if="front" type="button" class="half home" :title="'Back to ' + home.name" @click="select(home.key)">
           <span class="name">{{ home.name }}</span>
@@ -68,6 +70,7 @@
           @click="sheet && (heldUp = true)"
         >
           <themed-card :object-id="objectId" bare />
+          <i class="foil" aria-hidden="true" />
         </component>
 
         <!-- several moons: a list of them, by name (one of the few places with words) -->
@@ -86,6 +89,9 @@
       <footer v-if="!sheet && (!inCorner || selected == null)" class="actions">
         <action-row :main="buttons.main" :wells="buttons.wells" @run="run" />
       </footer>
+
+      <!-- the collector's line along the foot -->
+      <div v-if="!sheet" class="foot" aria-hidden="true"><span>{{ footLeft }}</span><span>Orbiter 8</span></div>
 
       <!-- yours: a yellow badge on the card's corner, never the frame, so it can be yours and besieged at once -->
       <span v-if="object.isMine" class="yours" title="Yours" aria-label="Yours">
@@ -187,6 +193,13 @@ export default {
     besieged() {
       const o = this.home
       return Boolean(o && (o.type === 'planet' || o.type === 'asteroid') && usePlayerStore().siegeAt?.(o.objectId ?? o.id))
+    },
+    /** The foot's left: the system, and a planet's place in it ("Sol · 3 / 9"). */
+    footLeft() {
+      const starMap = useStarMapStore()
+      const planets = starMap.spriteIds.planets ?? []
+      const at = planets.indexOf(this.home?.key ?? this.object?.key)
+      return [starMap.currentStarSystemName, at >= 0 ? `${at + 1} / ${planets.length}` : null].filter(Boolean).join(' · ')
     },
     themeVars() {
       return {
@@ -338,38 +351,78 @@ export default {
 }
 
 /* the card: a quiet frame, the inside the same purple-gray on every card */
+/* the card: lit glass in its home's color (glass.css), with thick lit corners where the brackets were;
+   the inside is the same dark glass on every card */
 .card3 {
-  position: relative;
-  box-sizing: border-box;
-  padding: 3px;
-  border-radius: 38px / 9px;
-  background: #5a4c8c;
+  --c: var(--frame);
+  --r: 16px;
+  --k: 36px;
+  padding: 3px 3px 0;
 }
-.card3::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 35px / 7px;
-  background: #1b1531;
+.card3::after {
+  inset: -3.5px;
+  border-width: 3.5px;
+  border-radius: calc(var(--r) + 2.5px);
 }
 .card3 > * {
   position: relative;
 }
-/* the Orbiter 8's card keeps Koda's purple frame */
+.card3 > .g-jewel {
+  position: absolute;
+}
+/* the Orbiter 8's card keeps Koda's purple */
 .card3.ship {
-  background: linear-gradient(135deg, #5c1aae 0%, #280b4b 10%, #5c1aae 50%, #280b4b 90%, #5c1aae 100%);
+  --c: #8b5cf6;
 }
 /* under siege: pink dashes round the whole card (pink needs you) */
-.card3.besieged::after {
-  content: '';
+.card3.besieged {
+  outline: 2px dashed var(--o8-pink-light);
+  outline-offset: 7px;
+}
+/* the collector's line */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 14px 6px;
+  color: #9088aa;
+  font-size: 8.5px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+}
+/* a band of foil that crosses the picture now and then */
+.face {
+  position: relative;
+  overflow: hidden;
+}
+.foil {
   position: absolute;
-  inset: -8px;
-  border: 2px dashed var(--o8-pink-light);
-  border-radius: 44px / 14px;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 70%;
+  background: linear-gradient(90deg, transparent, #7fd0ff1f 30%, #d6a0ff26 50%, #ffffff30 58%, transparent);
+  transform: translateX(-110%) skewX(-18deg);
+  animation: foil 9s ease-in-out infinite;
   pointer-events: none;
+}
+@keyframes foil {
+  0%,
+  35% {
+    transform: translateX(-110%) skewX(-18deg);
+  }
+  85%,
+  100% {
+    transform: translateX(210%) skewX(-18deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foil {
+    animation: none;
+  }
 }
 /* thick brackets in the home's color round each corner */
 .bracket {
+  display: none;
   position: absolute !important;
   width: 54px;
   height: 46px;
@@ -417,21 +470,27 @@ export default {
   min-width: 0;
   height: 26px;
   padding: 0 10px;
-  border: 0;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--face) 30%, #ffffff);
   border-radius: 13px;
-  background: var(--face);
-  color: #1b1531;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--face) 40%, #ffffff), color-mix(in srgb, var(--face) 85%, #ffffff) 45%, var(--face));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--face) 55%, transparent);
+  color: #0b1026;
   font: inherit;
   font-weight: bold;
 }
 .half.purple {
-  background: linear-gradient(135deg, #7c39cd, #5c1aae);
+  border-color: #e2d8ff;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow: 0 0 10px #8b5cf6aa;
   color: #ffffff;
 }
 .joined .home {
   flex: 0 0 40%;
   border-radius: 13px 0 0 13px;
-  background: var(--frame);
+  border-color: color-mix(in srgb, var(--frame) 30%, #ffffff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--frame) 40%, #ffffff), color-mix(in srgb, var(--frame) 85%, #ffffff) 45%, var(--frame));
+  box-shadow: none;
   font-size: 12.5px;
   cursor: pointer;
 }
@@ -500,8 +559,10 @@ export default {
   box-sizing: border-box;
   margin: 2px 0 4px;
   padding: 8px 0;
+  border: 1px solid #3f3566;
   border-radius: 12px;
-  background: #150f28;
+  background: linear-gradient(180deg, #100b22, #0b0819);
+  box-shadow: inset 0 0 10px #00000088;
   overflow-y: auto;
   scrollbar-width: none;
   max-height: calc(var(--face-w) * 188 / 140);
@@ -517,19 +578,22 @@ export default {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1.2px solid #4a3d7a;
+  border: 1px solid #4a3f75;
   border-radius: 12px;
-  background: #1a1331;
+  background: #120c26;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .tab:hover {
-  border-color: #b9a0ff;
+  border-color: #ffffff;
 }
 /* the one that's showing: lit in its own color, a bar toward the face */
 .tab.on {
-  border: 2.2px solid var(--tab);
-  background: #302651;
+  border: 1.5px solid color-mix(in srgb, var(--tab) 45%, #ffffff);
+  background: color-mix(in srgb, var(--tab) 22%, #120c26);
+  box-shadow:
+    0 0 9px var(--tab),
+    inset 0 0 8px color-mix(in srgb, var(--tab) 40%, transparent);
 }
 .tab.on::after {
   content: '';
@@ -619,8 +683,9 @@ export default {
   box-sizing: border-box;
   margin: 2px 0 4px 4px;
   padding: 10px;
+  border: 1px solid #3f3566;
   border-radius: 12px;
-  background: #221a3d;
+  background: linear-gradient(180deg, #100b22, #0b0819);
 }
 .moons h3 {
   margin: 2px 4px 0;

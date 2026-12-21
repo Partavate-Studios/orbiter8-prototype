@@ -4,7 +4,7 @@
        call sign) open your info card; your ship's name selects your ship (Space). Under the names,
        every cargo hold, one cell each, filled in its good's color; it opens the full list. -->
   <div class="pilot-plate" :class="{ strip }">
-    <div class="frame">
+    <div class="frame g-fr">
       <rim-button
         v-if="!strip"
         class="me"
@@ -21,7 +21,10 @@
         <button type="button" class="name" title="You: your info card" :style="{ fontSize: callsign.size + 'px' }" @click="$emit('me')">{{ callsign.text }}</button>
         <button type="button" class="ship" title="Your ship (Space)" :style="{ fontSize: shipName.size + 'px' }" @click="$emit('my-ship')">{{ shipName.text }}</button>
       </div>
-      <b class="credits">{{ avatar.credits.toLocaleString('en-US') }}&cent;</b>
+      <span class="credits">
+        <svg class="coin" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -8L7 -1L0 8L-7 -1Z" /><path d="M-7 -1H7M-3 -1L0 -8L3 -1L0 8Z" /></svg>
+        <span><b>{{ avatar.credits.toLocaleString('en-US') }}&cent;</b><small class="g-cap">Credits</small></span>
+      </span>
       <!-- every hold, one cell each, in its good's color (round 2, item 6) -->
       <button
         type="button"
@@ -35,6 +38,7 @@
         </svg>
         <span class="count">Cargo {{ used }}/{{ holds }}</span>
       </button>
+      <i class="g-edge b" aria-hidden="true" /><i class="g-jewel b" aria-hidden="true" />
     </div>
     <!-- every good aboard and the empty holds -->
     <ul v-if="open" class="cargo-list">
@@ -144,17 +148,15 @@ export default {
     'me cargo cargo';
   align-items: center;
   gap: 2px 10px;
-  padding: 7px 12px 7px 9px;
-  border: 4px solid transparent;
-  border-radius: 12px;
-  /* the pilot card's frame (profileGradient), over its dark inside */
-  background:
-    linear-gradient(#0d0719e0, #0d0719e0) padding-box,
-    linear-gradient(135deg, #7c39cd 0%, #280b4b 20%, #5c1aae 50%, #280b4b 80%, #7c39cd 100%) border-box;
+  padding: 8px 14px 9px 10px;
+  /* lit glass in the pilot's purple (glass.css) */
+  --c: #8b5cf6;
+  --r: 18px;
 }
 .strip .frame {
-  padding: 4px 10px;
-  border-width: 3px;
+  padding: 5px 12px 7px;
+  --r: 14px;
+  --k: 16px;
 }
 .me {
   grid-area: me;
@@ -202,12 +204,55 @@ export default {
 .who .ship {
   color: #c3b3da;
 }
+/* a readout: a lit divider, the gem, the number over its name */
 .credits {
   grid-area: credits;
   justify-self: end;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-left: 12px;
+  --c: #ebff99;
+}
+.credits::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -2px;
+  bottom: -2px;
+  width: 1.5px;
+  background: linear-gradient(180deg, transparent, #cdbfff, transparent);
+}
+.credits b {
+  display: block;
   color: #ffffff;
   font-size: 17px;
-  font-weight: normal;
+  font-weight: 500;
+  line-height: 1.05;
+  text-shadow: 0 0 10px #ccff0044;
+}
+.credits small {
+  display: block;
+  font-size: 8.5px;
+}
+.coin {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  filter: drop-shadow(0 0 4px #ccff00aa);
+}
+.coin path:first-child {
+  fill: #ccff00;
+}
+.coin path + path {
+  fill: none;
+  stroke: #1b153188;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.strip .credits small {
+  display: none;
 }
 .cargo {
   grid-area: cargo;
@@ -245,9 +290,12 @@ export default {
   margin: 4px 0 0;
   padding: 8px 12px;
   list-style: none;
-  border: 1px solid #5a4c8c;
-  border-radius: 10px;
-  background: #1b1531f5;
+  border: 1.5px solid #8b5cf6b8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #1f173cf7, #0d0920f7);
+  box-shadow:
+    0 0 14px #8b5cf655,
+    inset 0 0 16px #8b5cf622;
   color: #e6dcf5;
   font-size: 13px;
 }

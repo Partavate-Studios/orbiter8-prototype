@@ -4,13 +4,13 @@
        hover, or a press, they fan out to its left, and tuck away again when the pointer leaves. The gem
        carries a dot when something inside wants a look, and a pink ring while one of your planets is
        besieged. -->
-  <nav class="more-gem" :class="{ open }" aria-label="Menus" @pointerenter="show" @pointerleave="hideSoon" @focusin="show" @focusout="hideSoon">
+  <nav class="more-gem" :class="{ open }" aria-label="Menus" @pointerenter="enter" @pointerleave="hideSoon" @focusin="show" @focusout="hideSoon">
     <div class="fan">
       <rim-button v-for="b in buttons" :key="b.menu" v-bind="b.bind" :tabindex="open ? 0 : -1" @press="$emit('menu', b.menu)">
         <component :is="b.icon" />
       </rim-button>
     </div>
-    <rim-button class="gem" label="More" tint="#c3b3da" rest="#a59fb3" :badge="waiting" :alert="alert" :on="open" @press="open ? hide() : show()">
+    <rim-button class="gem" label="More" tint="#c3b3da" rest="#a59fb3" :badge="waiting" :alert="alert" :on="open" @press="press">
       <more-icon />
     </rim-button>
   </nav>
@@ -56,12 +56,27 @@ export default {
       clearTimeout(this.tuck)
       this.open = true
     },
+    /** A mouse opens it by coming to it (and it stays open while the pointer is on it); a finger by a press. */
+    enter(event) {
+      if (event.pointerType !== 'mouse') return
+      this.inside = true
+      this.byPress = false
+      this.show()
+    },
+    /** A press opens it; a second press shuts what a press opened (never what the pointer is holding open). */
+    press() {
+      if (!this.open) {
+        this.byPress = true
+        this.show()
+      } else if (this.byPress) this.hide()
+    },
     hide() {
       clearTimeout(this.tuck)
       this.open = false
     },
     hideSoon(event) {
-      if (event?.type === 'focusout' && this.$el.contains(event.relatedTarget)) return
+      if (event?.type === 'focusout' && (this.inside || this.$el.contains(event.relatedTarget))) return
+      if (event?.type === 'pointerleave') this.inside = false
       clearTimeout(this.tuck)
       this.tuck = setTimeout(() => (this.open = false), TUCK_MS)
     }
@@ -73,20 +88,21 @@ export default {
 .more-gem {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: 6px;
+  padding: 6px;
 }
 /* the fan: to the gem's left, sliding out of it one after another */
 .fan {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   pointer-events: none;
 }
 .fan > * {
   opacity: 0;
-  transform: translateX(30px) scale(0.7);
+  transform: translateX(60px) scale(0.6);
   transition:
-    opacity 0.16s,
-    transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 0.2s,
+    transform 0.28s cubic-bezier(0.3, 0, 0.2, 1);
 }
 .open .fan {
   pointer-events: auto;

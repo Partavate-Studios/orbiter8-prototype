@@ -198,8 +198,6 @@ export default {
       const zoomingOut = event.deltaY > 0
       // The galaxy map handles its own wheel (zooming in past your star brings you back here).
       if (this.neighborView) return
-      // The ring's menu is open: the zoom is held, so its buttons don't move under the pointer.
-      if (useUIStore().zoomHeld) return useUIStore().nudgeZoomHeld()
       // Zoomed out until the heliopause nearly fills the screen: the next step out hands over to the
       // galaxy map, which carries the zoom on (the heliopause shrinks into the star).
       if (zoomingOut && this.viewport.scale >= this.neighborSwitchScale * 0.97) {

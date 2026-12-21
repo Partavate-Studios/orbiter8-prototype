@@ -5,7 +5,7 @@
        place among the orbits; a planet's port and moons, and the belt's eight places, are the tabs
        down the card's spine (selection-panel.vue), so nothing is listed twice. Each body is a small flat sphere in
        its class's colors: cheap, no per-frame art. -->
-  <nav class="system-strip" :class="{ compact }" aria-label="This system's star and planets">
+  <nav class="system-strip g-fr" :class="{ compact }" aria-label="This system's star and planets">
     <button type="button" class="step" title="Previous ([ or Shift+Tab)" aria-label="Previous" @click="step(-1)">
       <svg viewBox="-6 -8 12 16" aria-hidden="true"><path d="M3 -6L-3 0L3 6" /></svg>
     </button>
@@ -195,14 +195,14 @@ export default {
   height: 30px;
   margin: 0 4px 0 6px;
   padding: 0;
-  border: 1.2px solid #4a3d7a;
+  border: 1px solid #5a4c8c;
   border-radius: 9px;
-  background: #1a1331;
+  background: #0d0920;
   color: #ffffff;
   cursor: pointer;
 }
 .list:hover {
-  border-color: #b9a0ff;
+  border-color: #ffffff;
 }
 .list:focus-visible {
   outline: 2.5px solid var(--o8-brand-300);
@@ -218,9 +218,8 @@ export default {
   height: 40px;
   box-sizing: border-box;
   padding: 0 4px;
-  border: 1px solid #3f3566;
-  border-radius: 20px;
-  background: #12052ae6;
+  --r: 20px;
+  --k: 15px;
 }
 .row {
   flex: 1;
@@ -316,7 +315,10 @@ export default {
 }
 /* the selection: ringed in the focus lavender; its planet (when a station or moon is selected) dashed */
 .body.on {
-  box-shadow: inset 0 0 0 2px #b9a0ff;
+  box-shadow:
+    inset 0 0 0 1.5px #ffffff,
+    inset 0 0 7px #b9a0ff,
+    0 0 8px #b9a0ff;
 }
 .body.family {
   box-shadow: inset 0 0 0 1.5px #b9a0ff88;

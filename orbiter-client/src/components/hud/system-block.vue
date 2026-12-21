@@ -3,7 +3,7 @@
        name leads: what's at the center (its button selects it), the system's number and name (press:
        the list of everything here, with how many), and Map (the galaxy map). Under it the minimap and
        its zoom fold out, and fold away. On a phone the name and the map: the rest are tabs. -->
-  <div class="system-block" :class="{ compact, folded: mapFolded }">
+  <div class="system-block g-fr" :class="{ compact, folded: mapFolded }">
     <div class="plate">
       <rim-button v-if="!compact" class="center" label="The center" :title="starTitle" bare :tint="starTint" @press="$emit('star')">
         <star-icon />
@@ -85,10 +85,9 @@ export default {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  box-sizing: border-box;
-  border: 1.5px solid #5a4c8c;
-  border-radius: 28px;
-  background: #12052aee;
+  /* lit glass (glass.css) */
+  --r: 28px;
+  --k: 24px;
 }
 .plate {
   display: flex;

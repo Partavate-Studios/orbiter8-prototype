@@ -4,10 +4,11 @@
        Her face, then an icon for each thing under way with a ring for how far along: filled for what
        keeps you busy, outlined for what's only waiting, pink for what needs you. Pointing at one (or
        focusing it) shows its line. The session sits at the end, in lavender. Pressing her opens her menu. -->
-  <div class="minerva-plate" :class="{ compact, needs: needsYou }">
+  <div class="minerva-plate g-fr" :class="{ compact, needs: needsYou, 'g-needs': needsYou }">
     <button type="button" class="her" title="Minerva: your link to the network (N)" aria-label="Minerva: your link to the network" @click="$emit('open')">
       <minerva-face :state="mood" :size="compact ? 46 : 58" />
     </button>
+    <span v-if="doing && !compact" class="doing">{{ doing.words }} <b>{{ doing.name }}</b></span>
     <button v-for="item in shown" :key="item.id" type="button" class="activity" :class="[item.kind, { full: item.full }]" :aria-label="line(item)" @click="press(item)">
       <svg class="ring" viewBox="-20 -20 40 40" aria-hidden="true">
         <circle r="18" class="track" />
@@ -69,6 +70,15 @@ export default {
     session() {
       return sessionLeft(this.player)
     },
+    /** Where you are, in a line (docs/mockups/in-world-ui: "Docked at the I.S.S."). */
+    doing() {
+      const ship = this.systemObjects[this.myShipId]
+      if (!ship) return null
+      const station = ship.dock?.station != null ? this.systemObjects[ship.dock.station] : null
+      if (station) return { words: useUIStore().menuState.tradeMenu ? 'Trading at' : 'Docked at', name: station.name }
+      const around = this.systemObjects[ship.orbiting]
+      return around ? { words: 'Orbiting', name: around.name } : null
+    },
     /** Her face says the most pressing thing (docs/archive/briefs/minerva-face.md). */
     mood() {
       if (this.connectionLost) return 'offline'
@@ -107,13 +117,23 @@ export default {
   gap: 6px;
   height: 52px;
   padding: 0 14px 0 4px;
-  border: 1.5px solid #5a4c8c;
-  border-radius: 26px;
-  background: #12052aee;
+  /* lit glass (glass.css); something needs you: the whole frame goes pink (g-needs) */
+  --r: 26px;
+  --k: 18px;
 }
-/* something needs you: the plate's edge says so (pink needs you) */
-.minerva-plate.needs {
-  border-color: var(--o8-pink-light);
+.doing {
+  padding: 0 6px 0 2px;
+  color: #bdb5d4;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.doing b {
+  color: #f1eefa;
+  font-weight: 500;
+}
+.her :deep(svg),
+.her :deep(img) {
+  filter: drop-shadow(0 0 5px #b9a0ffcc);
 }
 button {
   font: inherit;
@@ -219,9 +239,10 @@ button:focus-visible {
   display: none;
   transform: translateX(-50%);
   padding: 7px 12px;
-  border: 1.2px solid #5a4c8c;
+  border: 1.5px solid #b9a0ffb8;
   border-radius: 10px;
-  background: #1b1531;
+  background: linear-gradient(180deg, #1f173c, #0d0920);
+  box-shadow: 0 0 12px #7b4fe655;
   color: #e6dcf5;
   font-size: 12.5px;
   white-space: nowrap;
@@ -249,7 +270,8 @@ button:focus-visible {
   margin-left: 2px;
   padding: 0 4px 0 10px;
   border: 0;
-  border-left: 1px solid #5a4c8c;
+  border-left: 1.5px solid transparent;
+  border-image: linear-gradient(180deg, transparent, #b9a0ff, transparent) 1;
   background: none;
   color: #c3b3da;
   font-size: 12.5px;

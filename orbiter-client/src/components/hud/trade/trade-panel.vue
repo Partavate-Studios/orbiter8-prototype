@@ -81,7 +81,7 @@
     </div>
     <div class="go">
       <button type="button" class="make" :disabled="!isValidTrade || pending" @click="doTrade">
-        {{ pending ? 'Trading…' : 'Make Trade' }}
+        {{ pending ? 'Trading…' : 'Make Trade' }}<i v-if="isValidTrade && !pending" class="g-sheen" aria-hidden="true" />
       </button>
       <button v-if="!nothingToTrade && !pending" type="button" class="clear" @click="amounts = {}">Clear</button>
     </div>
@@ -540,5 +540,56 @@ h2 {
 .narrow .go {
   justify-content: flex-start;
   padding-left: 8px;
+}
+
+/* ── the lit glass (glass.css; docs/mockups/in-world-ui, the hologram's rows): every good a glass row,
+      lit when it's being traded; Make Trade the one lit purple pill ── */
+h2 {
+  text-shadow: 0 0 12px #b9a0ff88;
+}
+.row {
+  min-height: 42px;
+  border: 1px solid #cdbfff2e;
+  border-radius: 11px;
+  background: #0d092066;
+}
+.row.head {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  letter-spacing: 0.4px;
+}
+.row.active {
+  border-color: #e2d8ff;
+  background: #2a206099;
+  box-shadow:
+    0 0 10px #b9a0ff66,
+    inset 0 0 12px #b9a0ff24;
+}
+.row.idle {
+  opacity: 0.45;
+}
+.make {
+  position: relative;
+  overflow: hidden;
+  height: 50px;
+  border: 1.5px solid #e2d8ff;
+  border-radius: 25px;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 18px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+}
+.make:hover:not(:disabled) {
+  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
+}
+.make:disabled {
+  border-color: #b9a0ff55;
+  background: linear-gradient(180deg, #3a2f6a, #241c48);
+  box-shadow: none;
+  color: #ffffff77;
 }
 </style>

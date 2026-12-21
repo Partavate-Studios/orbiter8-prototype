@@ -181,13 +181,13 @@ describe('HUD', () => {
     ui.selectSprite('planet:1')
     await settle()
     expect(root.querySelector('.ring-menu .act.main').textContent).toMatch(/Colony/)
-    // folded (pressing the selection again): only the bar is left, and the wheel zooms again
-    expect(ui.zoomHeld).toBe(true)
+    // folded (pressing the selection again): only the bar is left
+    expect(ui.ringMenuShown).toBe(true)
     ui.toggleScope()
     await settle()
     expect(root.querySelector('.ring-menu .act')).toBe(null)
     expect(root.querySelector('.ring-menu .bar')).not.toBe(null)
-    expect(ui.zoomHeld).toBe(false)
+    expect(ui.ringMenuShown).toBe(false)
     expect(problems).toEqual([])
   })
 

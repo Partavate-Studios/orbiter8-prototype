@@ -10,7 +10,7 @@
     :aria-pressed="on ? 'true' : undefined"
     @click="press"
   >
-    <span class="disc">
+    <span class="disc" :style="{ '--c': tint }">
       <svg viewBox="-32 -32 64 64" aria-hidden="true">
         <circle v-if="alert" r="30.5" fill="none" :stroke="PINK_LIGHT" stroke-width="2.5" />
         <tinted :tint="tint" :rest="on ? null : rest"><slot /></tinted>
@@ -73,11 +73,37 @@ export default {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
+/* a gem (glass.css): the icon draws its own rim and tint; the glow, the halo and the light on it are here */
 .disc {
   position: relative;
   display: block;
   width: 46px;
   height: 46px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent);
+  transition: box-shadow 0.15s;
+}
+.disc::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.disc::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff5c 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 64%, color-mix(in srgb, var(--c) 30%, transparent), transparent 72%);
+  box-shadow: inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+  pointer-events: none;
+}
+.rim-button:hover .disc {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 80%, transparent);
 }
 .small .disc {
   width: 38px;
@@ -97,8 +123,9 @@ svg {
   color: #ffffff;
 }
 .rim-button.on .disc {
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px var(--o8-brand-300);
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 16px var(--c);
 }
 .rim-button:focus-visible {
   outline: none;
@@ -120,10 +147,12 @@ svg {
   height: 17px;
   box-sizing: border-box;
   padding: 0 4px;
-  border: 1px solid #ffffff88;
+  z-index: 1;
+  border: 1px solid #b9a0ff;
   border-radius: 9px;
-  background: #230b41;
-  color: #ffffffdd;
+  background: #251d40;
+  box-shadow: 0 0 6px #b9a0ff88;
+  color: #ffffff;
   font-size: 10px;
   line-height: 15px;
   text-align: center;

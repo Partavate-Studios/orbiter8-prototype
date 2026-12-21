@@ -19,7 +19,7 @@
 
     <template v-if="!neighborView">
       <!-- where you are -->
-      <corner-map v-if="ringHud" class="corner-map-place" @star="star" @jump="jump" @my-ship="myShip" />
+      <corner-map v-if="ringHud" class="corner-map-place" :count="thingCount" @star="star" @jump="jump" @my-ship="myShip" @menu="toggleMenu" />
       <system-block v-else class="where" :compact="phone" @star="star" @jump="jump" @menu="toggleMenu" />
 
       <!-- what you selected: its menu round its ring, and its card -->
@@ -207,7 +207,9 @@ export default {
     myShip() {
       this.closeMenu()
       this.selectSprite(this.myShipId)
-      this.scaleAnimateTo({ scale: '0.05', time: 1000 })
+      // (the ring's HUD: to your ship's own zoom, where its menu is up)
+      if (this.ringHud) useUIStore().openRingMenu()
+      else this.scaleAnimateTo({ scale: 0.05, time: 1000 })
     },
     /** The star; pressed again, out to the galaxy map. */
     star() {
@@ -285,10 +287,19 @@ export default {
   bottom: calc(var(--edge) + 8px + env(safe-area-inset-bottom));
   display: flex;
   gap: 4px;
-  padding: 9px 8px 7px;
-  border: 1px solid #3f3566;
-  border-radius: 16px;
-  background: #12052ab8;
+  padding: 11px 10px 7px;
+  border: 1.5px solid #b9a0ff66;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #1a1236d9, #0d0920d9);
+  box-shadow:
+    0 0 14px #7b4fe644,
+    inset 0 0 18px #b9a0ff1c;
+}
+/* the ring's HUD: Minerva's line beside your plate */
+.ring .minerva {
+  top: calc(var(--edge) + 9px + env(safe-area-inset-top));
+  left: calc(var(--edge) + 330px + env(safe-area-inset-left));
+  transform: none;
 }
 /* the ring's HUD: the card in the bottom right corner, the minimap in the bottom left, More at the top right */
 .ring .selected {
@@ -300,8 +311,8 @@ export default {
   bottom: calc(var(--edge) + env(safe-area-inset-bottom));
 }
 .gem-place {
-  top: calc(var(--edge) + env(safe-area-inset-top));
-  right: calc(var(--edge) + env(safe-area-inset-right));
+  top: calc(var(--edge) - 2px + env(safe-area-inset-top));
+  right: calc(var(--edge) - 4px + env(safe-area-inset-right));
 }
 
 /* over the galaxy map (z-index 50), where only the pilot's plate stays */
@@ -334,9 +345,10 @@ export default {
   bottom: 0;
   display: flex;
   justify-content: space-around;
-  padding: 7px 4px calc(5px + env(safe-area-inset-bottom));
-  border-top: 1px solid #3f3566;
-  background: #12052af2;
+  padding: 9px 4px calc(5px + env(safe-area-inset-bottom));
+  border-top: 1.5px solid #8b5cf6aa;
+  background: linear-gradient(180deg, #1a1236f2, #0d0920);
+  box-shadow: 0 -6px 18px #7b4fe633;
 }
 .tabs > * {
   flex: 1;
@@ -354,3 +366,4 @@ export default {
   background: #1b1531f5;
 }
 </style>
+<style src="./glass.css"></style>
