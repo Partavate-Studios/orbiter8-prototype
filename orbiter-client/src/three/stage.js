@@ -79,6 +79,7 @@ export function createStage(canvas) {
    * @param {string | null} frame.selected
    * @param {string | null} frame.hovered
    * @param {boolean} frame.plain  the HUD is put away: no whole rings (three/rings.js)
+   * @param {string} [frame.myLook]  the hull my own ship is drawn with (stores/config.js SHIP_LOOKS)
    */
   function draw(frame) {
     const { view, groupPixels, width, height, sprites, objects } = frame
@@ -110,9 +111,11 @@ export function createStage(canvas) {
     for (const [key, sprite] of Object.entries(sprites)) {
       if (!THREE_TYPES.includes(sprite.type) || !factories[sprite.type]) continue
       let entry = bodies.get(key)
-      if (entry && entry.type !== sprite.type) { remove(key); entry = null }
+      // (my own ship may wear another hull: stores/config.js SHIP_LOOKS; a new look is a new body)
+      const look = sprite.type === 'ship' ? (sprite.object?.isMine && frame.myLook) || 'orbiter8' : undefined
+      if (entry && (entry.type !== sprite.type || (look && entry.body.look !== look))) { remove(key); entry = null }
       if (!entry) {
-        entry = { type: sprite.type, object: sprite.object, body: factories[sprite.type](sprite.object, { objects, stage }) }
+        entry = { type: sprite.type, object: sprite.object, body: factories[sprite.type](sprite.object, { objects, stage, look }) }
         bodies.set(key, entry)
         world.add(entry.body.group)
       } else if (entry.object !== sprite.object) {

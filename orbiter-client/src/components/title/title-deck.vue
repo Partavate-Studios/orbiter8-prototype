@@ -52,9 +52,13 @@
         </button>
       </div>
 
-      <!-- Set in the strip, right: Settings and Network, as gems. -->
+      <!-- Set in the strip, right: Ranks (in its gold, as in the HUD), Settings and Network, as gems. -->
       <div class="spot tools-spot" :inert="toolsOut ? null : ''">
         <div class="tools">
+          <button type="button" class="gold" :class="{ lit: shown === 'ranks' }" @click="toggleTool('ranks')">
+            <span class="med"><i class="wash"></i><svg viewBox="-18 -18 36 36" aria-hidden="true"><path fill="#fff" :d="TROPHY" /></svg></span>
+            Ranks
+          </button>
           <button type="button" :class="{ lit: shown === 'settings' }" @click="toggleTool('settings')">
             <span class="med"><i class="wash"></i><svg viewBox="0 0 896 1024" aria-hidden="true"><path fill="#fff" :d="GEAR" /></svg></span>
             Settings
@@ -90,9 +94,11 @@
                 <rect width="202" height="118" fill="url(#deck-sky)" />
                 <g fill="#fff"><circle cx="18" cy="16" r="0.8" /><circle cx="52" cy="96" r="0.7" opacity="0.7" /><circle cx="176" cy="22" r="0.9" /><circle cx="188" cy="88" r="0.6" opacity="0.7" /><circle cx="120" cy="10" r="0.6" /><circle cx="30" cy="60" r="0.5" opacity="0.6" /><circle cx="150" cy="104" r="0.7" /></g>
                 <g transform="translate(108 58) rotate(-28)">
-                  <rect x="-92" y="-10" width="70" height="4" rx="2" fill="url(#deck-burn)" /><rect x="-92" y="6" width="70" height="4" rx="2" fill="url(#deck-burn)" /><rect x="-104" y="-2" width="82" height="4" rx="2" fill="url(#deck-burn)" />
+                  <g v-if="!portrait"><rect x="-92" y="-10" width="70" height="4" rx="2" fill="url(#deck-burn)" /><rect x="-92" y="6" width="70" height="4" rx="2" fill="url(#deck-burn)" /><rect x="-104" y="-2" width="82" height="4" rx="2" fill="url(#deck-burn)" /></g>
                   <circle r="42" fill="#ccff00" opacity="0.07" /><circle r="42" fill="none" stroke="#ccff00" stroke-width="0.8" stroke-dasharray="2 4" opacity="0.8" />
-                  <g transform="rotate(90)"><image :href="ship" x="-34" y="-26" width="68" height="52" /></g>
+                  <!-- the pilot's own ship, as fitted and in the hull they chose (three/ship-portrait.js); the flat ship where there's no WebGL -->
+                  <image v-if="portrait" :href="portrait" transform="rotate(28)" x="-60" y="-40" width="120" height="80" />
+                  <g v-else-if="portrait === false" transform="rotate(90)"><image :href="ship" x="-34" y="-26" width="68" height="52" /></g>
                 </g>
               </svg>
               <i class="foil"></i>
@@ -161,6 +167,7 @@
         <div v-else-if="shown" class="scroll">
           <onboarding-wizard v-if="shown === 'wizard'" />
           <network-panel v-else-if="shown === 'network'" @close="panel = null" />
+          <title-ranks v-else-if="shown === 'ranks'" :narrow="phone" />
           <settings-panel v-else @close="panel = null" />
         </div>
       </div>
@@ -197,13 +204,19 @@ import { useGameStateStore } from '@/stores/gamestate'
 import { useOnboardingStore } from '@/stores/onboarding'
 import TitleScreen from './title-screen.vue'
 import TitleView from './title-view.vue'
+import TitleRanks from './title-ranks.vue'
 import deckFrame from '@/assets/art/observation-deck-frame.svg'
 import minerva from '@/assets/art/minerva-face.svg'
 import ship from '@/assets/Base_Ship.svg'
+import { useConfigStore } from '@/stores/config'
+import { shipPortrait } from '@/three/ship-portrait.js'
 
 // The game's gear (star-map/hud/icons/gear-icon.svg.vue).
 const GEAR =
   'M447.938 350C358.531 350 286 422.531 286 512c0 89.375 72.531 162.062 161.938 162.062 89.438 0 161.438-72.688 161.438-162.062C609.375 422.531 537.375 350 447.938 350zM772.625 605.062l-29.188 70.312 52.062 102.25 6.875 13.5-72.188 72.188L611.75 807.375l-70.312 28.875L505.75 945.5l-4.562 14.5H399.156L355 836.688l-70.312-29-102.404 51.938-13.5 6.75-72.156-72.125 55.875-118.5-28.969-70.25L14.469 569.875 0 565.188V463.219L123.406 419l28.969-70.188-51.906-102.469-6.844-13.438 72.062-72.062 118.594 55.844 70.219-29.031 35.656-109.188L394.75 64h102l44.188 123.469 70.125 29.031L713.5 164.531l13.625-6.844 72.125 72.062-55.875 118.406L772.25 418.5l109.375 35.656L896 458.75v101.938L772.625 605.062z'
+// The game's trophy (star-map/hud/icons/trophy-icon.svg.vue), as one filled path.
+const TROPHY =
+  'M-10-13H10V-5A10 10 0 0 1-10-5ZM-10-11.25H-15.25V-6A6.25 6.25 0 0 0-7.4 1.2L-8.6-1.2A3.75 3.75 0 0 1-12.75-6V-8.75H-10ZM10-11.25H15.25V-6A6.25 6.25 0 0 1 7.4 1.2L8.6-1.2A3.75 3.75 0 0 0 12.75-6V-8.75H10ZM-2 4H2V10H8V14H-8V10H-2Z'
 // A four-point star.
 const GLINT = 'M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z'
 
@@ -212,7 +225,7 @@ const OFF_MS = 420
 
 export default {
   name: 'TitleDeck',
-  components: { TitleView },
+  components: { TitleView, TitleRanks },
   extends: TitleScreen,
   data() {
     return {
@@ -221,10 +234,11 @@ export default {
       minerva,
       ship,
       GEAR,
+      TROPHY,
       GLINT,
       // The pilot's display, switched on by the console's key.
       pilotOn: false,
-      // What the display holds ('pilot' | 'settings' | 'network' | 'wizard' | null), whether it is lit,
+      // What the display holds ('pilot' | 'settings' | 'network' | 'ranks' | 'wizard' | null), whether it is lit,
       // and whether it is switching off.
       shown: null,
       lit: false,
@@ -252,6 +266,18 @@ export default {
     },
     shipName() {
       return this.avatar.ship?.name || 'Orbiter 8'
+    },
+    /**
+     * The card's picture of the pilot's ship (three/ship-portrait.js): its address, null while it's
+     * drawn, false for the flat ship (no WebGL). What's fitted is in the pilot's record (sdk/client.js).
+     */
+    portrait() {
+      const s = this.avatar.ship
+      if (this.flat || this.has !== 'ship' || !s) return false
+      const l = s.loadout
+      const loadout = l && { railguns: Number(l.railguns), missiles: Number(l.missiles), pointDefense: Number(l.pointDefense), armor: Number(l.armor), shields: Number(l.shields) }
+      const fitted = s.baseRange == null ? null : { range: Number(s.baseRange), rangeLost: Number(s.rangeLost), baysLost: Number(s.baysLost), loadout }
+      return shipPortrait(fitted, useConfigStore().shipLook)
     },
     /** The main button's words. What it does is the title's own main button (start). */
     mainWords() {
@@ -812,6 +838,21 @@ button:hover .wash::after {
 }
 .tools button.lit {
   color: var(--text);
+}
+/* Ranks keeps its gold, as in the HUD (libs/palette.js HUD_REST and HUD_TINT: soft at rest, full lit) */
+.tools .gold .med {
+  --c: #e6cf8f;
+  box-shadow:
+    0 6px 14px #000a,
+    0 0 14px #ffc94d44;
+}
+.tools .gold:hover .med,
+.tools .gold.lit .med {
+  --c: #ffc94d;
+  box-shadow:
+    0 6px 14px #000a,
+    0 0 16px #ffc94dcc,
+    inset 0 0 9px #ffc94d73;
 }
 .tools button:active .med {
   transform: translateY(1px);
@@ -1642,14 +1683,16 @@ button:focus-visible {
   transform: translate(0, calc(-19px * var(--s)));
 }
 .phone .tools {
-  gap: 8px;
+  gap: 6px;
 }
 .phone .tools .med {
   width: 38px;
   height: 38px;
 }
+/* (three gems: the labels a little smaller, so "Network" clears the screen's edge) */
 .phone .tools button {
-  width: 52px;
+  width: 48px;
+  font-size: 10px;
 }
 .phone .display-spot {
   top: calc(var(--deck-top) + var(--sh) * 0.288);

@@ -14,6 +14,7 @@ import skinUrl from '@/assets/models/ship-texture.svg?url'
 import bumpUrl from '@/assets/models/ship-bump.svg?url'
 import { loadModel, loadSheet } from '../assets.js'
 import { SHAPE, createFittings, showsDamage } from '../ship-fittings.js'
+import { FLEET_HULLS } from '../ships/index.js'
 
 const rad = (degrees) => (degrees * Math.PI) / 180
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
@@ -103,7 +104,12 @@ function loadHull() {
   return loading
 }
 
-export function createShip(object) {
+/**
+ * @param {object} object  the ship (sdk/system.js): what's fitted shows on the Orbiter 8's hull
+ * @param {{ look?: string }} [options]  look: another hull to draw it with (stores/config.js
+ *   SHIP_LOOKS, a look only for now): one of three/ships/'s, which wear no fittings
+ */
+export function createShip(object, { look } = {}) {
   const group = new THREE.Group()
   // `rolled` turns about the nose's axis and slides along it; `hull` is the model's own axes, one unit long.
   const rolled = new THREE.Group()
@@ -113,12 +119,21 @@ export function createShip(object) {
   rolled.add(hull)
   group.add(rolled)
 
+  const other = FLEET_HULLS[look] ? FLEET_HULLS[look].create() : null
   const plume = plumeMaterial.clone()
   const glow = new THREE.MeshBasicMaterial({ color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
-  const engines = NOZZLES.map((nozzle) => {
+  // (another hull's engines are where its own nozzles are, and stay put: it has no pods to lengthen)
+  const nozzles = other ? other.nozzles.map(({ y, z, radius }) => ({ y, z, radius, pod: false })) : NOZZLES
+  const engines = nozzles.map((nozzle) => {
     const cone = new THREE.Mesh(plumeShape, plume)
     const disc = new THREE.Mesh(glowShape, glow)
     disc.scale.setScalar(nozzle.radius * 0.8)
+    if (other) {
+      cone.position.set(0, nozzle.y + 0.012, nozzle.z)
+      disc.position.set(0, nozzle.y + 0.03, nozzle.z)
+    }
+    // (a still picture frames the ship without them: three/ship-portrait.js)
+    cone.userData.engineLight = disc.userData.engineLight = true
     hull.add(cone, disc)
     return { ...nozzle, cone, disc }
   })
@@ -126,12 +141,20 @@ export function createShip(object) {
   let fittings = null
   let fitted = object.fitted
   let disposed = false
-  loadHull().then((parts) => {
-    if (disposed) return
-    fittings = createFittings(parts)
-    hull.add(fittings.group)
-    fit()
-  })
+  // (settles once its hull is on it: a still picture waits for it, three/ship-portrait.js)
+  let ready = Promise.resolve()
+  if (other) {
+    // another corporation's hull: nothing fitted shows on it
+    hull.add(other.group)
+    other.group.traverse((child) => { if (child.isMesh && !child.material.transparent) child.castShadow = child.receiveShadow = true })
+  } else {
+    ready = loadHull().then((parts) => {
+      if (disposed) return
+      fittings = createFittings(parts)
+      hull.add(fittings.group)
+      fit()
+    })
+  }
   function fit() {
     if (!fittings) return
     fittings.set(fitted)
@@ -178,6 +201,8 @@ export function createShip(object) {
     plume.uniforms.level.value = state.burn
     plume.uniforms.time.value = now / 1000
     glow.opacity = Math.min(1, state.burn * 1.4)
+    // (another hull's own engine light, as the title's ships': three/title-view.js)
+    if (other) other.glow.opacity = 0.15 + 0.75 * Math.min(1, state.burn * 1.4)
     for (const engine of engines) {
       const rest = engine.pod ? PLUME.rest.pod : PLUME.rest.main
       const flight = engine.pod ? PLUME.flight.pod : PLUME.flight.main
@@ -311,6 +336,7 @@ export function createShip(object) {
   return {
     group,
     update,
+    ready,
     refresh(next) {
       fitted = next.fitted
       fit()
@@ -320,10 +346,13 @@ export function createShip(object) {
       plume.dispose()
       glow.dispose()
       fittings?.dispose()
+      other?.group.traverse((child) => child.geometry?.dispose())
     },
+    /** The hull it was made with (stores/config.js SHIP_LOOKS): a different look takes a new body. */
+    look: other ? look : 'orbiter8',
     /** What it shows, for the console and the harness. */
     get state() {
-      return { ...state, fitted, damaged: showsDamage(fitted) }
+      return { ...state, fitted, look: other ? look : 'orbiter8', damaged: showsDamage(fitted) }
     }
   }
 }

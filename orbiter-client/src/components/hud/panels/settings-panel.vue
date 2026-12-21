@@ -1,7 +1,7 @@
 <template>
   <!-- Settings: how much the graphics draw, how big the HUD is, how loud the music, effects and
        Minerva's voice are; and the way back to the title. Each setting is a row of steps, the current
-       one lit (a choice, so squares). In dev builds, the cheat. -->
+       one lit (a choice, so squares). Which hull my ship wears, a look only for now. In dev builds, the cheat. -->
   <div class="k-panel settings-panel" :class="{ narrow }">
     <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="settings" /><span><b>Settings</b><small>Kept in this browser</small></span></span>
@@ -28,7 +28,8 @@
 <script>
 import { mapActions, mapState } from 'pinia'
 import { game } from '@orbiter8/sdk/client'
-import { useConfigStore, UI_SCALES } from '@/stores/config'
+import { useConfigStore, UI_SCALES, SHIP_LOOKS } from '@/stores/config'
+import { THREE_MODE } from '@/libs/three-mode'
 import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { useChainStore } from '@/stores/chain'
@@ -48,7 +49,7 @@ export default {
     return { cheating: false, cheatNote: '' }
   },
   computed: {
-    ...mapState(useConfigStore, ['graphicsQuality', 'uiScale']),
+    ...mapState(useConfigStore, ['graphicsQuality', 'uiScale', 'shipLook']),
     ...mapState(usePlayerStore, ['account']),
     ...mapState(useChainStore, ['chainId']),
     /** The cheat button: only in dev builds (the dev server answers it) and with a pilot. */
@@ -91,6 +92,18 @@ export default {
           set: (value) => {
             click()
             config.setUiScale(value)
+          }
+        },
+        // a look only, for now (Koda, 2026-12-21): the corporations' hulls on my own ship, drawn in 3D
+        {
+          key: 'ship',
+          title: 'Your ship (a preview)',
+          value: this.shipLook,
+          now: THREE_MODE ? SHIP_LOOKS.find((l) => l.key === this.shipLook)?.name : 'Shown at Normal and Luxurious',
+          steps: SHIP_LOOKS.map(({ key, name }) => ({ value: key, label: name })),
+          set: (value) => {
+            click()
+            config.setShipLook(value)
           }
         },
         volume('music', 'Music', (v) => audio.setMusicLevel(v)),

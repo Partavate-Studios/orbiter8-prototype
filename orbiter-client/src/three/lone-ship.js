@@ -9,7 +9,8 @@ import { createSpots } from './spots.js'
 
 const rad = (degrees) => (degrees * Math.PI) / 180
 
-export function createLoneShip(canvas, object = { fitted: null }) {
+/** @param {{ look?: string }} [options]  look: the hull it's drawn with (stores/config.js SHIP_LOOKS) */
+export function createLoneShip(canvas, object = { fitted: null }, { look } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
   renderer.setClearColor(0x000000, 0)
   const scene = new THREE.Scene()
@@ -17,7 +18,7 @@ export function createLoneShip(canvas, object = { fitted: null }) {
   const starLight = new THREE.PointLight(0xffffff, STRENGTH * Math.cos(rad(LIFT)), 0, 0)
   const lifted = new THREE.DirectionalLight(0xffffff, STRENGTH * Math.sin(rad(LIFT)))
   lifted.position.set(0, 0, 1)
-  const ship = createShip(object)
+  const ship = createShip(object, { look })
   scene.add(starLight, lifted, new THREE.AmbientLight(NIGHT.color, NIGHT.strength), ship.group)
   const spots = createSpots(scene, 1)
   // (the ship's body asks the stage for the station it docks at, here there is none; and for its lamp)

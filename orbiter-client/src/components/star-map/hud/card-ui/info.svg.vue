@@ -43,7 +43,10 @@
     />
 
     <card-text v-if="objectId != null" :object-id="objectId" :titled="!bare" />
-    <g :transform="'rotate(' + spriteRotation + ')'">
+    <!-- a ship, where the map is 3D: a still of its real body, as fitted (three/ship-portrait.js);
+         nothing while it's being drawn -->
+    <image v-if="portrait" :href="portrait" x="-66" y="-52" width="132" height="88" />
+    <g v-else-if="portrait === false" :transform="'rotate(' + spriteRotation + ')'">
       <sprite :object-id="objectId" />
     </g>
     <!-- what's built on it, arced under its picture -->
@@ -70,6 +73,9 @@ import { useStarMapStore } from '@/stores/starmap'
 import { usePlayerStore } from '@/stores/player'
 import { CARD_GRAY, PINK_LIGHT, YELLOW } from '@/libs/palette'
 import { CARD_THEMES } from '@/libs/card-theme'
+import { THREE_MODE } from '@/libs/three-mode'
+import { useConfigStore } from '@/stores/config'
+import { shipPortrait } from '@/three/ship-portrait.js'
 
 export default {
   name: 'CardInfo',
@@ -107,6 +113,15 @@ export default {
     besieged() {
       const object = this.systemObjects[this.objectId]
       return object?.type === 'planet' && Boolean(usePlayerStore().siegeAt(object.id))
+    },
+    /**
+     * A ship's picture where the map is 3D: its address, null while it's drawn, and false for the SVG
+     * sprite (another kind of body, the SVG map, or no picture to be had). My own ship in the hull I chose.
+     */
+    portrait() {
+      const object = this.systemObjects[this.objectId]
+      if (!THREE_MODE || object?.type !== 'ship') return false
+      return shipPortrait(object.fitted, object.isMine ? useConfigStore().shipLook : 'orbiter8')
     },
     ...mapState(useStarMapStore, ['gameTime', 'systemObjects', 'sprites']),
     spriteRotation() {

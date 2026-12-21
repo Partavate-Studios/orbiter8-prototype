@@ -177,6 +177,7 @@
 </template>
 
 <script>
+import { useConfigStore } from '@/stores/config'
 import { mapActions } from 'pinia'
 import { game } from '@orbiter8/sdk/client'
 import { STATE } from '@orbiter8/sdk/client'
@@ -569,7 +570,7 @@ export default {
     this.stopFrames = onFrame(this.onFrame, FRAME_ORDER.render)
     if (this.shipIn3d) {
       import('@/three/lone-ship.js').then(({ createLoneShip }) => {
-        if (this.$refs.shipCanvas) this.ship3d = createLoneShip(this.$refs.shipCanvas, { fitted: useStarMapStore().systemObjects?.['ship:' + this.player.ship?.id]?.fitted ?? null })
+        if (this.$refs.shipCanvas) this.ship3d = createLoneShip(this.$refs.shipCanvas, { fitted: useStarMapStore().systemObjects?.['ship:' + this.player.ship?.id]?.fitted ?? null }, { look: useConfigStore().shipLook })
       })
     }
   },

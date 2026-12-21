@@ -1,6 +1,8 @@
 <template>
   <!-- The leaderboard: every pilot by planets or by credits. The top rows, and your own if it's
-       further down. A row opens that pilot's info card. -->
+       further down. A row opens that pilot's info card. The title shows it too (title/title-ranks.vue),
+       before the game is connected: given a `network`, it reads that network's board without a wallet
+       and its rows are still (a pilot's card belongs to the game). -->
   <div class="k-panel ranks-panel" :class="{ narrow }">
     <!-- the heading and the tabs stay put while the list scrolls under them -->
     <div class="k-stick-top">
@@ -20,18 +22,18 @@
     <section>
       <p v-if="status === 'loading' && !players.length" class="k-none">Reading the galaxy…</p>
       <p v-else-if="status === 'error'" class="k-none">Couldn't read the leaderboard: {{ error }}</p>
-      <p v-else-if="!ranked.length" class="k-none">No other pilots yet.</p>
+      <p v-else-if="!ranked.length" class="k-none">{{ network ? 'No pilots here yet.' : 'No other pilots yet.' }}</p>
       <template v-else>
         <div class="columns" aria-hidden="true"><span>#</span><span class="name">Pilot</span><span>Planets</span><span>Ports</span><span>Credits</span></div>
         <template v-for="row in visibleRows" :key="row.player.address">
           <p v-if="row.gapBefore" class="gap" aria-hidden="true">⋯</p>
-          <button type="button" class="k-row rank" :class="{ on: row.isMe }" @click="open(row.player.address)">
+          <component :is="network ? 'div' : 'button'" :type="network ? null : 'button'" class="k-row rank" :class="{ on: row.isMe }" @click="open(row.player.address)">
             <span class="place">{{ row.rank }}</span>
             <span class="name" :class="{ 'k-you': row.isMe }">{{ row.isMe ? 'You' : row.player.name }}</span>
             <span>{{ row.player.planets }}</span>
             <span>{{ row.player.ports }}</span>
             <span>{{ row.player.credits.toLocaleString('en-US') }}¢</span>
-          </button>
+          </component>
         </template>
       </template>
     </section>
@@ -41,7 +43,7 @@
 <script>
 import { mapState } from 'pinia'
 import { game } from '@orbiter8/sdk/client'
-import { rankPlayers } from '@orbiter8/sdk/leaderboard'
+import { rankPlayers, loadLeaderboard } from '@orbiter8/sdk/leaderboard'
 import { useChainStore } from '@/stores/chain'
 import { useUIStore } from '@/stores/ui'
 import SmallIcon from '../small-icon.vue'
@@ -54,7 +56,9 @@ export default {
   components: { SmallIcon },
   props: {
     objectId: { type: String, default: null },
-    narrow: { type: Boolean, default: false }
+    narrow: { type: Boolean, default: false },
+    /** On the title: the network (sdk/chain/networks.js) whose board to read without a wallet. */
+    network: { type: Object, default: null }
   },
   data() {
     return { RANKINGS, rankedBy: 'planets', players: [], status: 'loading', error: '', loadedAt: 0, now: Date.now() }
@@ -77,6 +81,13 @@ export default {
       return seconds < 5 ? 'Updated just now' : `Updated ${seconds} s ago`
     }
   },
+  watch: {
+    network() {
+      this.players = []
+      this.loadedAt = 0
+      this.load()
+    }
+  },
   mounted() {
     this.load()
     // Keeps "updated … ago" current; the board itself is cached by the game client for a minute.
@@ -89,12 +100,15 @@ export default {
     async load(refresh = false) {
       if (refresh) this.o8audio?.playEffect('click')
       this.status = 'loading'
+      const network = this.network
       try {
-        const board = await game.getLeaderboard({ refresh })
+        const board = await (network ? loadLeaderboard(network, { refresh }) : game.getLeaderboard({ refresh }))
+        if (network !== this.network) return
         this.players = board.players
         this.loadedAt = board.loadedAt ?? Date.now()
         this.status = 'ready'
       } catch (error) {
+        if (network !== this.network) return
         console.error('Loading the leaderboard failed:', error)
         this.error = error?.shortMessage ?? error?.message ?? 'no answer'
         this.status = 'error'
@@ -105,6 +119,7 @@ export default {
       this.rankedBy = key
     },
     open(address) {
+      if (this.network) return
       this.o8audio?.playEffect('click')
       useUIStore().openProfile(address)
     }

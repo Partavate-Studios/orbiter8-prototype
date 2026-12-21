@@ -33,6 +33,7 @@
 </template>
 
 <script>
+import { useConfigStore } from '@/stores/config'
 import { mapState } from 'pinia'
 import { useUIStore } from '@/stores/ui'
 import { MAP } from '@/libs/palette'
@@ -107,7 +108,7 @@ export default {
   mounted() {
     if (this.shipIn3d) {
       import('@/three/lone-ship.js').then(({ createLoneShip }) => {
-        if (!this.gone) this.ship3d = createLoneShip(document.createElement('canvas'))
+        if (!this.gone) this.ship3d = createLoneShip(document.createElement('canvas'), undefined, { look: useConfigStore().shipLook })
       })
     }
   },

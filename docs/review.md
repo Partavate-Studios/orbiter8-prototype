@@ -1207,6 +1207,51 @@ My calls, for Koda:
   calls them "not part of this piece", so they are left uncommitted for Koda. The lab runs with or
   without them.
 
+## 22. Five from the later list (Koda, 2026-12-21)
+
+Koda picked five items from the queue: HUD menus that switch on like the title's display, a button to
+change his ship ("we'll make them real later, but for now I just want to see it"), the leaderboard on
+the title, the card drawing the real ship, and the crowded galaxy. Design work went to Fable (the menus,
+the title's leaderboard, the card's portrait); the ship switch and the crowded galaxy were plumbing.
+Checked on a local chain with the crowd bots, at 1440 × 900 and 390 × 844; `npm run lint`, `npm test`
+(357) and a scratch build pass.
+
+- **L1. Menus switch on like the title's display** (`hud/menu-sheet.vue`): a dot, a white line, then the
+  picture, with the tube's flash (0.55 s); off is the reverse (0.42 s); a plain fade with reduced
+  motion. The frame is the title's lit glass, and **solid**, where the hologram was see-through, and its
+  slow flicker is gone (the title's display is steady). Minerva's beams and the line to the selection
+  stay. Changing menus overlaps the old one going off with the new one coming on (waiting for off
+  first upsets the camera's placing of the window). For his eye: solid or see-through.
+- **L2. Your ship's hull, a look only** (Settings, "Your ship (a preview)": Orbiter 8, Meridian,
+  Heirloom, Longshot; `stores/config.js` `SHIP_LOOKS`, kept in a cookie). It changes my own ship in the
+  3D map, the jump and black-hole passages, the galaxy map's ship and its cards; other pilots still see
+  an Orbiter 8, and nothing is on chain. The other hulls wear no fittings. At Efficient (the SVG map) it
+  shows nothing; the row says so. Docked, a flat hull rolls belly-in and reads thin from above.
+- **L3. Ranks on the title:** a third gem, in Ranks' gold, before Settings and Network; it opens the
+  game's Ranks panel on the display. It reads the board without a wallet (`sdk/leaderboard.js`
+  `loadLeaderboard`, over the network's public RPC), so it works before connecting; where the client
+  knows several networks (the dev client) pills at its foot choose the galaxy. Rows open nothing on the
+  title. On phones the gem labels are a size smaller so all three fit. It adds a gem to an approved
+  screen without a mockup, on the design note in `mockups/shine/README.md`.
+- **L4. Cards draw the real ship** (`three/ship-portrait.js`): at Normal and Luxurious the ship's
+  picture on the selection card and the title's pilot card is a still of its 3D body (fittings, damage,
+  and for me the chosen hull), three-quarter view, lit warm from the upper left with a lavender rim, on
+  a clear ground. One shared renderer draws a still when the fittings or hull change, cached. It no
+  longer turns with the ship's heading as the SVG sprite did. Efficient keeps the SVG sprite. The type
+  line still says "Starship · Orbiter 8" whatever the hull.
+- **L5. A crowded galaxy** (`sdk/crowd.js`): up to 200 pilots a system still reads every pilot, as
+  before. Past that it reads only those the recent events place there (arrivals, then pilots active
+  with no arrival in the window, most recent first; always me, the star's keeper and anyone besieging
+  here), at most 60, and the list counts the rest ("3 + 340 other ships", "The most recently active
+  shown"). A pilot quiet since before the event window (20,000 blocks) is missed in a crowded galaxy:
+  the same as earlier demos. The call-sign list (the intro's "taken" hint) now comes from the
+  `Registered` and `CallsignChanged` events, not a call per pilot. The 200 and 60 are guesses.
+- **Running several local games at once** collided on forge's shared deploy record
+  (`contracts/broadcast/Deploy.s.sol/31337/run-latest.json` and its recovery file in `contracts/cache/`),
+  and then every `npm run local` refused to deploy. I moved the stale files aside. If it happens again:
+  move `run-latest.json` and `cache/Deploy.s.sol/31337/run-latest.json.recovery.json` out of the way.
+  Parallel sessions should share one local game, or `dev/local.js` could deploy with `--start-fresh`.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
@@ -1326,27 +1371,13 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
   Ways to narrow it down: try it with `prefers-reduced-motion` on, which turns off the push and slows
   the puffs; if that fixes it, suspect 1 or 3. Look at `brave://gpu`. To test a fix for 1, scale a
   wrapper `<div>` instead of the SVG, or draw the room once into an image.
-- **Limits for a crowded galaxy** (Koda, 2026-11-29: "say 20,000 people started playing"). A star
-  can't show every pilot in it. Earlier demos showed only those with the most recent activity; do
-  that again. Today nothing is capped, and the reads grow with every pilot who ever registered:
-  - Each system load calls `pilotOf` once for *every* registered pilot (`client.js` `loadSystem` →
-    `contracts.js` `shipsAt(cell, pilots)`). At 20,000 pilots that is 20,000 calls per jump, and the
-    system then draws every ship that is there.
-  - The leaderboard and the call-sign check (`client.js`, near the end) read every pilot too (R10).
-  - Fix for a system: take the pilots who arrived there from the `Arrived(cell, pilot, from)` logs
-    (`cell` is indexed). Keep those whose ship is still there, most recent first, and show the
-    first N (pick N, maybe 12), with a count of the rest ("+ 340 more"). Always include you, the
-    star's keeper, and anyone in a siege here.
-  - Fix for the leaderboard: the static data feed (`newsroom/`, 2026-11-29) could publish it.
-    Without the feed, cap the in-client read.
+- **Limits for a crowded galaxy:** the system and the call-sign list are done (section 22). **Still open:
+  the leaderboard** reads every pilot (`sdk/leaderboard.js` `readLeaderboard`, a call per pilot), in the
+  HUD and now on the title too. The fix noted before stands: publish it from the newsroom's static feed
+  (`newsroom/`), or cap the in-client read.
 - **R12:** a scan the pilot declined to record isn't offered again until the page reloads (harmless).
 - The UI plan's own open items are in `ui-plan.md` section 15; the Polkadot ones in
   `polkadot-direction.md`, "Still open".
-- **HUD menus should open, close and look like the title deck's display** (Koda, 2026-12-21). The way
-  the display switches on and off on the title deck (`#/title-deck`, `components/title/title-deck.vue`:
-  a white line, then the picture, like an old television) is how the menus that pop up in the game
-  should open and close, and their styling should borrow from that display's. Not done yet: the HUD's
-  holograms (`components/hud/menu-sheet.vue`) unfold from Minerva's light with their own frame.
 - **The title is the observation deck, its view in 3D** (2026-12-21, at Koda's word). Calls made
   building it, for his eye: the camera looks down on the port from about 30°, the sun to the left and
   Earth low on the right; the ships round the sun are drawn nearly three times life size so they read; the

@@ -8,6 +8,7 @@
 <script>
 import { useUIStore } from '@/stores/ui'
 import { useStarMapStore } from '@/stores/starmap'
+import { useConfigStore } from '@/stores/config'
 import { mapState } from 'pinia'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { WORLD_OFFSET_Y } from '@/constants'
@@ -49,7 +50,8 @@ export default {
         selected: ui.selected,
         hovered: ui.hovered,
         plain: ui.hudHidden,
-        isOnScreen: ui.isOnScreen
+        isOnScreen: ui.isOnScreen,
+        myLook: useConfigStore().shipLook
       })
     }
   }

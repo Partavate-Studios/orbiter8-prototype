@@ -71,6 +71,7 @@
 </template>
 
 <script>
+import { useConfigStore } from '@/stores/config'
 import { mapActions, mapState } from 'pinia'
 import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore } from '@/stores/ui'
@@ -214,7 +215,7 @@ export default {
         this.shipCanvas.className = 'jump-ship'
         this.$el.ownerSVGElement.parentNode.appendChild(this.shipCanvas)
         const mine = useStarMapStore().systemObjects?.['ship:' + usePlayerStore().ship?.id]
-        this.ship3d = createLoneShip(document.createElement('canvas'), { fitted: mine?.fitted ?? null })
+        this.ship3d = createLoneShip(document.createElement('canvas'), { fitted: mine?.fitted ?? null }, { look: useConfigStore().shipLook })
         this.stopFrames = onFrame(this.drawShip, FRAME_ORDER.render)
       })
     }
