@@ -51,7 +51,7 @@ export default {
     frame() {
       // Sprites are raw objects updated in place each frame; reading gameTime re-evaluates this per frame.
       void this.gameTime
-      if (this.menuOpen) return null
+      // (it stays while a menu is up: the menu is about this thing, and it's kept in view beside it)
       const ring = ringOnScreen()
       if (!ring) return null
       const px = 1 / this.groupPixels

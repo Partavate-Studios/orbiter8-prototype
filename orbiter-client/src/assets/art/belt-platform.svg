@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120">
+<!-- An asteroid's Platform: a deck with a habitat dome and a mast, bolted to a stony rock (Orbiter 8 art, 120 units square, centered; drawn for the game's "How planets grow" screen, free to use anywhere) -->
+<defs><clipPath id="bp-rock"><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z"/></clipPath></defs>
+<g transform="translate(0 12)">
+<path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" fill="#786a60"/>
+<g clip-path="url(#bp-rock)"><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" transform="translate(-7 -6)" fill="#a5917c"/><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" transform="translate(-16 -14) scale(0.8)" fill="#c4b29c" opacity="0.6"/><circle cx="14" cy="14" r="5" fill="#5e5248"/><circle cx="-14" cy="18" r="3" fill="#5e5248"/><circle cx="22" cy="-4" r="2.5" fill="#5e5248"/></g>
+<path d="M-26 -30H22L18 -25H-22Z" fill="#e5cfff" stroke="#ffffff" stroke-width="1"/>
+<path d="M-18 -30A12 12 0 0 1 6 -30Z" fill="#f4eefc" stroke="#ffffff" stroke-width="1"/>
+<path d="M-12 -34H0" stroke="#9a8fb2" stroke-width="1.2"/>
+<path d="M14 -30V-48" stroke="#ffffff" stroke-width="1.6"/><path d="M9 -44H19M10.5 -40H17.5" stroke="#e5cfff" stroke-width="1.2"/><circle cx="14" cy="-49" r="1.8" fill="#ebff99"/>
+<path d="M-24 -25L-28 -16M20 -25L25 -17" stroke="#c3b3da" stroke-width="1.4"/>
+</g>
+</svg>

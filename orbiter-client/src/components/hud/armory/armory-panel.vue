@@ -12,7 +12,7 @@
        - armor and shields have a limit of their own: drawn as pips on their rows.
        The limits are the contract's (Pilots.setLoadout), through sdk/parts.js partRoom. -->
   <div v-if="station" class="armory-panel" :class="{ narrow }">
-    <header>
+    <header class="k-stick-top">
       <span class="title">
         <small-icon name="armory" />
         <span><b>Armory</b><small>{{ station.name }}<template v-if="!sol"> · sells what its Autofactory has made</template></small></span>
@@ -270,16 +270,20 @@ export default {
 .armory-panel.narrow {
   width: calc(100vw - 34px);
   padding: 14px 12px 16px;
+  --k-pad-top: 14px;
+  --k-pad-bottom: 16px;
+  --k-pad-left: 12px;
+  --k-pad-right: 12px;
 }
 header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-right: 52px;
+  --k-clear: 52px;
 }
 .narrow header {
-  padding-right: 0;
+  --k-clear: 0px;
 }
 .title {
   display: flex;

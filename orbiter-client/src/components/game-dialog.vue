@@ -1,6 +1,6 @@
 <template>
-  <!-- The in-game dialog (stores/dialog.js), drawn like the selection card: the striped purple frame,
-       the wide rounded corners and the title pill. -->
+  <!-- The in-game dialog (stores/dialog.js), in the HUD's lit glass (hud/glass.css): the frame with its
+       lit corners, the name on a lit pill, the answer the one lit purple pill. -->
   <Transition name="dialog">
     <div
       v-if="open"
@@ -11,7 +11,7 @@
       @pointerdown.self.prevent="onBackdrop"
     >
       <form
-        class="card"
+        class="card g-fr"
         role="dialog"
         aria-modal="true"
         :aria-labelledby="'dialog-title'"
@@ -158,37 +158,66 @@ export default {
   background: #12052a99;
   font-family: Ubuntu, sans-serif;
 }
-/* The card's frame: cardGradient (svg-defs.vue) showing round the edge and, darkened, through the inside. */
+/* The frame: lit glass (hud/glass.css). */
 .card {
+  --c: #8b5cf6;
+  --r: 20px;
+  --k: 28px;
   width: min(100%, 25em);
-  padding: 3px;
-  border-radius: 40px / 9px;
-  background: linear-gradient(135deg, #5c1aae 0%, #280b4b 10%, #5c1aae 50%, #280b4b 90%, #5c1aae 100%);
-  box-shadow: 0 1.2em 3em #0009;
   margin: 0;
 }
 .inside {
   display: grid;
   gap: 0.75em;
-  padding: 0.6em 1.4em 1.3em;
-  border: 1px solid #5b1aaa;
-  border-radius: 38px / 8px;
-  background: #00000080;
+  padding: 0.9em 1.4em 1.3em;
   text-align: left;
   color: #e6dcf5;
 }
-/* The card's name pill. */
+/* Its name, on a lit pill. */
 .title {
-  margin: 0 -0.8em 0.2em;
+  margin: 0 -0.5em 0.2em;
   padding: 0.3em 1em;
-  border: 1px solid #5b1aaa88;
-  border-radius: 40px / 12px;
-  background: linear-gradient(135deg, #5c1aae 0%, #280b4b 10%, #5c1aae 50%, #280b4b 90%, #5c1aae 100%);
+  border: 1px solid #e2d8ff;
+  border-radius: 1.2em;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow: 0 0 12px #8b5cf6aa;
   color: #ffffff;
   font-size: 1.1em;
-  font-weight: normal;
+  font-weight: 500;
   text-align: center;
-  text-shadow: 0 1px 3px #000a;
+}
+/* The answers: a quiet glass pill, and the one lit purple pill. */
+.buttons .card-pill {
+  min-width: 6em;
+  height: 2.6em;
+  padding: 0 1.3em;
+  border: 1px solid #b9a0ff88;
+  border-radius: 1.3em;
+  background: linear-gradient(180deg, #2a2150, #171033);
+  box-shadow: 0 0 10px #7b4fe655;
+  color: #f1eefa;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}
+.buttons .card-pill:hover:not(:disabled) {
+  border-color: #ffffff;
+}
+.buttons .card-pill.accent {
+  border: 1.5px solid #e2d8ff;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 16px #8b5cf6aa,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+}
+.buttons .card-pill:disabled {
+  border-color: #b9a0ff55;
+  background: linear-gradient(180deg, #3a2f6a, #241c48);
+  box-shadow: none;
+  color: #ffffff77;
+  cursor: default;
 }
 .message {
   margin: 0;
@@ -203,9 +232,10 @@ input {
   font: inherit;
   font-size: 1.15em;
   color: #ffffff;
-  background: #00000055;
-  border: 1px solid #ffffff55;
-  border-radius: 0.5em;
+  background: linear-gradient(180deg, #100b22, #0b0819);
+  border: 1px solid #5a4c8c;
+  box-shadow: inset 0 0 10px #00000088;
+  border-radius: 0.6em;
   padding: 0.45em 0.7em;
   width: 100%;
   box-sizing: border-box;

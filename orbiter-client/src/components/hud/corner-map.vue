@@ -1,34 +1,29 @@
 <template>
-  <!-- The in-world HUD's bottom left corner (docs/mockups/in-world-ui, mockup A; Koda, 2026-12-20): the
-       system's minimap, small until the pointer is on it. Then it grows, its zoom rail shows inside it,
-       and three buttons slide out of its edge (the galaxy map, the center, your ship). When the pointer
-       leaves, after a moment, they tuck away again. Keyboard focus opens it the same way. -->
+  <!-- The in-world HUD's bottom left corner (docs/mockups/in-world-ui, mockup A; Koda, 2026-12-20 and
+       2026-12-21): the system's minimap, small until the pointer is on it. Small, it only says where
+       you're looking (bold orbits, the view as a filled box; no planets). Then it grows: the star's
+       name at its top is the button that selects the star, its zoom rail shows inside it, and two
+       gems slide out of its edge (the galaxy map, and the list of everything here with its count).
+       When the pointer leaves, after a moment, they tuck away again. Keyboard focus and a tap open it too. -->
   <div class="corner-map" :class="{ open }" @pointerenter="enter" @pointerleave="hideSoon" @focusin="show" @focusout="hideSoon">
     <div class="frame g-fr" @click="tap">
       <i class="g-edge" aria-hidden="true" /><i class="g-jewel" aria-hidden="true" />
       <div class="map">
-        <svg v-if="mapDataLoaded" class="minimap" viewBox="-56 -56 112 112"><minimap /></svg>
+        <svg v-if="mapDataLoaded" class="minimap" viewBox="-56 -56 112 112"><minimap :plain="!open" /></svg>
       </div>
-      <span class="name"><small v-if="open">Star System {{ currentStarSystemId }}</small>{{ systemName }}</span>
-      <zoom-rail v-if="open" class="rail" :height="OPEN - 56" @click.stop />
+      <button type="button" class="star" :tabindex="open ? 0 : -1" :title="'The center: ' + starName + ' (star system ' + currentStarSystemId + ')'" @click.stop="open ? $emit('star') : tap()">
+        <i class="sun" :style="{ background: starTint, boxShadow: '0 0 7px ' + starTint }" aria-hidden="true" />
+        <span>{{ systemName }}</span>
+        <small v-if="open">System {{ currentStarSystemId }}</small>
+      </button>
+      <zoom-rail v-if="open" class="rail" :height="OPEN - 60" @click.stop />
     </div>
-    <div class="pills" :aria-hidden="open ? undefined : 'true'">
-      <button type="button" class="pill g-pill" :tabindex="open ? 0 : -1" title="Galaxy map: jump to another star (M)" @click="$emit('jump')">
-        <span class="disc g-med"><map-icon /></span><span class="word">Galaxy</span><i class="g-wash" />
+    <div class="gems" :aria-hidden="open ? undefined : 'true'">
+      <button type="button" class="gem g-med g-halo" :tabindex="open ? 0 : -1" title="Everything in this system (O)" aria-label="Everything in this system" @click="$emit('menu', 'objects')">
+        <small-icon name="all" /><b class="g-count">{{ count }}</b>
       </button>
-      <button type="button" class="pill g-pill" :tabindex="open ? 0 : -1" :title="'The center: ' + starName" @click="$emit('star')">
-        <span class="disc g-med" :style="{ '--c': starTint }">
-          <svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="13" :fill="starTint" /><circle r="13" fill="#ffffff" opacity="0.55" /></svg>
-        </span>
-        <span class="word">{{ starName }}</span><i class="g-wash" />
-      </button>
-      <button type="button" class="pill g-pill" :tabindex="open ? 0 : -1" title="My ship (Space)" @click="$emit('my-ship')">
-        <span class="disc g-med yours"><small-icon name="ship" /></span>
-        <span class="word">My ship</span><i class="g-wash" />
-      </button>
-      <button type="button" class="pill g-pill" :tabindex="open ? 0 : -1" title="Everything in this system (O)" @click="$emit('menu', 'objects')">
-        <span class="disc g-med"><small-icon name="all" /></span>
-        <span class="word">Objects</span><b class="n">{{ count }}</b><i class="g-wash" />
+      <button type="button" class="gem g-med g-halo" :tabindex="open ? 0 : -1" title="Galaxy map: jump to another star (M)" aria-label="Galaxy map" @click="$emit('jump')">
+        <map-icon />
       </button>
     </div>
   </div>
@@ -55,7 +50,7 @@ export default {
     /** How many things are in the system (the objects list's count). */
     count: { type: Number, default: 0 }
   },
-  emits: ['jump', 'star', 'my-ship', 'menu'],
+  emits: ['jump', 'star', 'menu'],
   data() {
     return { open: false, OPEN }
   },
@@ -106,9 +101,9 @@ export default {
   --open: 216px;
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 12px;
 }
-/* lit glass (glass.css), the map in a dark well inside it */
+/* lit glass (glass.css); the map fills it */
 .frame {
   width: var(--closed);
   height: var(--closed);
@@ -124,127 +119,129 @@ export default {
 }
 .map {
   position: absolute;
-  inset: 6px;
+  inset: 0;
   overflow: hidden;
-  border: 1px solid #5a4c8c;
-  border-radius: 11px;
-  background: radial-gradient(circle, #24184a, #0d0920 75%);
-  box-shadow: inset 0 0 12px #000000bb;
+  border-radius: calc(var(--r) - 1.5px);
+  background: radial-gradient(circle, #2a1c56, #0d0920 78%);
 }
 .minimap {
   display: block;
   width: 100%;
   height: 100%;
 }
-.open .minimap {
-  width: calc(100% - 30px);
+/* (the minimap's own box and border: the glass is its box here) */
+.minimap :deep(.back) {
+  display: none;
 }
-.name {
+/* the star's name: at the map's top, and (open) the button to the star */
+.star {
   position: absolute;
-  top: 10px;
-  left: 13px;
+  top: 5px;
+  left: 6px;
   z-index: 1;
-  max-width: calc(100% - 26px);
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+  height: 20px;
+  padding: 0 7px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
   color: #f1eefa;
+  font: inherit;
   font-size: 11px;
   font-weight: 500;
-  line-height: 1.15;
   white-space: nowrap;
-  text-overflow: ellipsis;
   text-shadow:
     0 0 6px #000000,
     0 0 3px #000000;
-  pointer-events: none;
+  cursor: pointer;
 }
-.name small {
-  display: block;
+.star span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.star small {
   color: #bdb5d4;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: normal;
 }
-.open .name {
+.sun {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.open .star {
+  top: 8px;
+  left: 8px;
+  height: 30px;
+  padding: 0 12px 0 8px;
+  gap: 8px;
+  border-color: #b9a0ff88;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #2a2150ee, #171033ee);
+  box-shadow: 0 0 10px #7b4fe655;
   font-size: 14px;
+  text-shadow: none;
+}
+.open .star:hover {
+  border-color: #ffffff;
+}
+.open .sun {
+  width: 14px;
+  height: 14px;
+}
+.star:focus-visible,
+.gem:focus-visible {
+  outline: 2.5px solid var(--o8-brand-300);
+  outline-offset: 2px;
 }
 .rail {
   position: absolute;
-  right: 10px;
-  bottom: 12px;
+  right: 8px;
+  bottom: 10px;
   z-index: 2;
 }
-/* the buttons slide out of its edge, and tuck back in */
-.pills {
+/* the gems slide out of its edge, and tuck back in */
+.gems {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: 14px;
+  margin-bottom: 8px;
   pointer-events: none;
 }
-.pill {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 14px 0 4px;
-  border-radius: 20px;
-  font: inherit;
-  font-size: 12.5px;
-  white-space: nowrap;
+.gem {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  color: #ffffff;
   cursor: pointer;
   opacity: 0;
-  transform: translateX(-70px);
+  transform: translateX(-60px) scale(0.6);
   transition:
     opacity 0.18s,
     transform 0.26s cubic-bezier(0.3, 0, 0.2, 1);
 }
-.pill:nth-child(2) {
+.gem:nth-child(2) {
   transition-delay: 40ms;
 }
-.pill:nth-child(3) {
-  transition-delay: 80ms;
-}
-.pill:nth-child(4) {
-  transition-delay: 120ms;
-}
-.open .pills {
+.open .gems {
   pointer-events: auto;
 }
-.open .pill {
+.open .gem {
   opacity: 1;
   transform: none;
 }
-.pill:focus-visible {
-  outline: 2.5px solid var(--o8-brand-300);
-  outline-offset: 2px;
-}
-.disc {
-  width: 30px;
-  height: 30px;
-  color: #ffffff;
-}
-.disc.yours {
-  --c: var(--o8-yellow);
-}
-.disc svg,
-.disc .small-icon,
-.disc :deep(.map-icon) {
-  width: 18px;
-  height: 18px;
-}
-.word {
-  max-width: 120px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.n {
-  margin-left: 2px;
-  color: #bdb5d4;
-  font-weight: normal;
+.gem .small-icon,
+.gem :deep(.map-icon) {
+  width: 22px;
+  height: 22px;
 }
 @media (prefers-reduced-motion: reduce) {
   .frame,
-  .pill {
+  .gem {
     transition: none;
   }
 }

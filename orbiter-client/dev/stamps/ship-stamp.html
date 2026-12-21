@@ -1,0 +1,80 @@
+<!doctype html>
+<!-- The ship stamp: the game's own 3D Orbiter 8 as a still picture for the HUD's ship gem. Rendered
+     by ship-stamp.mjs beside it (see its top for how); open it in a browser to look. URL options:
+     ?size=192  ?glow=0|1 (engines off or a faint idle glow)  ?yaw= ?pitch= ?roll= (degrees). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ship stamp</title>
+    <style>html, body { margin: 0; background: #130e24; } canvas { display: block; }</style>
+  </head>
+  <body>
+    <canvas id="stamp"></canvas>
+    <script type="module">
+      import * as THREE from 'three'
+      import { createShip } from '@/three/bodies/ship.js'
+
+      const q = new URLSearchParams(location.search)
+      const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d)
+      const SIZE = num('size', 192)
+      const FILL = num('fill', 0.9) // the ship's longest side, as a share of the frame
+      const rad = (d) => (d * Math.PI) / 180
+
+      const canvas = document.getElementById('stamp')
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+      renderer.setPixelRatio(1)
+      renderer.setSize(SIZE, SIZE, false)
+      renderer.setClearColor(0x000000, 0)
+      renderer.toneMapping = THREE.ACESFilmicToneMapping
+      renderer.toneMappingExposure = num('exposure', 1.15)
+
+      const scene = new THREE.Scene()
+      // The gem's highlight sits upper left (34%, 26%): the key comes from there, toward the viewer.
+      const key = new THREE.DirectionalLight(0xfff4ea, num('key', 3.2))
+      key.position.set(-1, 1.1, 1.3)
+      // A soft lavender fill from the lower right, so the shadow side keeps its shape on a dark gem.
+      const fill = new THREE.DirectionalLight(0xb9a6ff, num('fillLight', 1.0))
+      fill.position.set(1, -0.6, 0.8)
+      // A thin rim from behind, upper right, to cut the outline out of the gem's purple.
+      const rim = new THREE.DirectionalLight(0xd9ccff, num('rim', 2.2))
+      rim.position.set(1.2, 0.8, -1)
+      scene.add(key, fill, rim, new THREE.AmbientLight(0x8a78c8, num('ambient', 0.35)))
+
+      const ship = createShip({ type: 'ship', fitted: null })
+      // The body: nose along its -y, back along +z, side +x. `rig` turns it to face up and right.
+      const rig = new THREE.Group()
+      rig.add(ship.group)
+      scene.add(rig)
+      rig.rotation.order = 'ZXY'
+      rig.rotation.set(rad(num('pitch', -14)), rad(num('roll', 6)), rad(num('yaw', 150)))
+
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000)
+      camera.position.set(0, 0, 100)
+      const glow = num('glow', 0)
+      const sprite = { transit: false, power: glow ? 1 : 0, spin: 0 }
+      const stage = { bodyOf: () => null }
+      const draw = () => ship.update({ sprite, sprites: {}, objects: {}, stage, now: performance.now(), scale: 1 })
+
+      // The hull loads on its own (a model and two skins): wait for its meshes.
+      const solids = () => {
+        const list = []
+        ship.group.traverse((c) => { if (c.isMesh && c.visible && !c.material.transparent && !c.material.isShaderMaterial) list.push(c) })
+        return list
+      }
+      while (!solids().some((m) => m.material.map)) await new Promise((r) => setTimeout(r, 100))
+      for (let i = 0; i < 3; i++) draw()
+
+      // Frame the solids (not the plume) to fill the square, centered.
+      scene.updateMatrixWorld(true)
+      const box = new THREE.Box3()
+      for (const m of solids()) box.union(new THREE.Box3().setFromObject(m, true))
+      const center = box.getCenter(new THREE.Vector3())
+      const half = Math.max(box.max.x - box.min.x, box.max.y - box.min.y) / 2 / FILL
+      Object.assign(camera, { left: center.x - half, right: center.x + half, top: center.y + half, bottom: center.y - half })
+      camera.updateProjectionMatrix()
+      draw()
+      renderer.render(scene, camera)
+      window.stamp = { ready: true, png: () => canvas.toDataURL('image/png') }
+    </script>
+  </body>
+</html>

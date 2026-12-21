@@ -15,11 +15,11 @@
     </div>
 
     <!-- Minerva: your link to the network, and what's under way (it took in the session, scan and mining chips) -->
-    <minerva-plate class="minerva" :compact="phone" :now="now" @open="toggleMenu('minerva')" />
+    <minerva-plate class="minerva" :compact="phone" :low="ringHud" :now="now" @open="toggleMenu('minerva')" />
 
     <template v-if="!neighborView">
       <!-- where you are -->
-      <corner-map v-if="ringHud" class="corner-map-place" :count="thingCount" @star="star" @jump="jump" @my-ship="myShip" @menu="toggleMenu" />
+      <corner-map v-if="ringHud" class="corner-map-place" :count="thingCount" @star="star" @jump="jump" @menu="toggleMenu" />
       <system-block v-else class="where" :compact="phone" @star="star" @jump="jump" @menu="toggleMenu" />
 
       <!-- what you selected: its menu round its ring, and its card -->
@@ -295,11 +295,10 @@ export default {
     0 0 14px #7b4fe644,
     inset 0 0 18px #b9a0ff1c;
 }
-/* the ring's HUD: Minerva's line beside your plate */
+/* the ring's HUD: Minerva at the bottom middle, where the menus she projects stand over her */
 .ring .minerva {
-  top: calc(var(--edge) + 9px + env(safe-area-inset-top));
-  left: calc(var(--edge) + 330px + env(safe-area-inset-left));
-  transform: none;
+  top: auto;
+  bottom: calc(var(--edge) + env(safe-area-inset-bottom));
 }
 /* the ring's HUD: the card in the bottom right corner, the minimap in the bottom left, More at the top right */
 .ring .selected {

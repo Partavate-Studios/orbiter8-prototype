@@ -11,13 +11,12 @@
   width: calc(100vw - 34px);
   padding: 14px 12px 16px;
 }
-/* the heading: its icon, its name, a line under it; clear of the sheet's close button on wide screens */
+/* the heading: its icon, its name, a line under it (the sheet's close is a tab under its bottom edge) */
 .k-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-right: 52px;
 }
 .k-panel.narrow .k-head {
   padding-right: 0;
@@ -294,4 +293,43 @@ button.k-row:hover:not(:disabled) {
 .k-panel.narrow .k-move .k-quiet {
   min-width: 0;
   padding: 0 14px;
+}
+/* Kept in reach while the sheet scrolls (the sheet's inside is the scroller: menu-sheet.vue): the heading
+   with its tabs at the top, the one main action at the bottom. They reach over the panel's own padding
+   (--k-pad-top, --k-pad-bottom, --k-pad-left, --k-pad-right: a panel with other padding sets them) and
+   take the sheet's inside color, so what scrolls under them is hidden. --k-clear keeps a heading clear of
+   the sheet's close button. On the hologram (wide screens) the inside is see-through: frosted there. */
+.k-stick-top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: calc(-1 * var(--k-pad-top, 18px)) calc(-1 * var(--k-pad-right, 22px)) 0 calc(-1 * var(--k-pad-left, 22px));
+  padding: var(--k-pad-top, 18px) calc(var(--k-pad-right, 22px) + var(--k-clear, 0px)) 8px var(--k-pad-left, 22px);
+  background: var(--inside);
+}
+.k-head.k-stick-top {
+  --k-clear: 0px;
+}
+.k-panel.narrow .k-head.k-stick-top {
+  --k-clear: 0px;
+}
+.k-stick-bottom {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  margin: 0 calc(-1 * var(--k-pad-right, 22px)) calc(-1 * var(--k-pad-bottom, 20px)) calc(-1 * var(--k-pad-left, 22px));
+  padding: 8px var(--k-pad-right, 22px) var(--k-pad-bottom, 20px) var(--k-pad-left, 22px);
+  background: var(--inside);
+}
+.k-panel.narrow {
+  --k-pad-top: 14px;
+  --k-pad-bottom: 16px;
+  --k-pad-left: 12px;
+  --k-pad-right: 12px;
+}
+.menu-sheet.holo .k-stick-top,
+.menu-sheet.holo .k-stick-bottom {
+  background: color-mix(in srgb, var(--inside) 55%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }

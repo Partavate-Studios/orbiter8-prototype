@@ -5,7 +5,7 @@
        left. Buttons take the menu's own color (the station's), not the brand purple, which clashed
        with this background. -->
   <div v-if="station" class="yards-panel" :class="{ narrow }">
-    <header>
+    <header class="k-stick-top">
       <span class="title">
         <small-icon name="yards" />
         <span><b>Shipyards</b><small>{{ station.name }}</small></span>
@@ -226,6 +226,10 @@ export default {
 .yards-panel.narrow {
   width: calc(100vw - 34px);
   padding: 14px 14px 16px;
+  --k-pad-top: 14px;
+  --k-pad-bottom: 16px;
+  --k-pad-left: 14px;
+  --k-pad-right: 14px;
 }
 header {
   display: flex;
@@ -233,10 +237,10 @@ header {
   justify-content: space-between;
   gap: 12px;
   /* (clear of the sheet's close button on wide screens) */
-  padding-right: 52px;
+  --k-clear: 52px;
 }
 .narrow header {
-  padding-right: 0;
+  --k-clear: 0px;
 }
 .title {
   display: flex;

@@ -2,13 +2,14 @@
   <!-- The minimap: the system out a little past its outermost orbit, with the star, the planets' orbits and
        positions, the ships, and the camera's view as a box. Clicking it moves the camera there.
        Dots and the box are written directly each frame (and only when they move), not by Vue. -->
-  <g class="minimap">
+  <g class="minimap" :class="{ plain }">
     <defs>
       <clipPath id="minimap-clip">
         <rect :x="-HALF" :y="-HALF" :width="HALF * 2" :height="HALF * 2" rx="8" ry="8" />
       </clipPath>
     </defs>
     <rect
+      class="back"
       :x="-HALF"
       :y="-HALF"
       :width="HALF * 2"
@@ -35,21 +36,22 @@
         :r="ring.r"
         fill="none"
         stroke="#c3b3da"
-        stroke-opacity="0.18"
-        stroke-width="0.5"
+        :stroke-opacity="plain ? 0.5 : 0.3"
+        :stroke-width="plain ? 1.3 : 0.6"
       />
-      <circle r="2.6" :fill="starDot" />
-      <circle v-for="dot in dots" :key="dot.key" :ref="'dot-' + dot.key" :r="dot.r" :fill="dot.fill" cx="0" cy="0" />
+      <circle :r="plain ? 4 : 2.6" :fill="starDot" />
+      <circle v-for="dot in dots" :key="dot.key" :ref="'dot-' + dot.key" class="dot" :r="dot.r" :fill="dot.fill" cx="0" cy="0" />
       <rect
         ref="view"
         x="0"
         y="0"
         width="0"
         height="0"
-        fill="#ffffff14"
+        :fill="plain ? '#b9a0ff66' : '#b9a0ff33'"
         stroke="#ffffff"
-        stroke-opacity="0.8"
-        stroke-width="0.8"
+        stroke-opacity="0.95"
+        :stroke-width="plain ? 2.2 : 1.1"
+        rx="1.5"
       />
     </g>
     <!-- On top, so the whole box takes clicks. -->
@@ -101,6 +103,10 @@ const DOT_STYLE = {
 
 export default {
   name: 'Minimap',
+  props: {
+    /** Small (the corner map, folded): no planets or ships, bolder orbits and a bolder view box, so it says where you're looking. */
+    plain: { type: Boolean, default: false }
+  },
   data() {
     return { HALF, dragging: false }
   },
@@ -225,8 +231,10 @@ export default {
       }
       const view = this.visibleWorld()
       // At least a few units across, so the box stays visible when zoomed far in.
-      const width = Math.max(3, view.width * this.scale)
-      const height = Math.max(3, view.height * this.scale)
+      // (more when the map is small: there the box is the whole point)
+      const least = this.plain ? 14 : 3
+      const width = Math.max(least, view.width * this.scale)
+      const height = Math.max(least, view.height * this.scale)
       const centerX = (view.left + view.width / 2) * this.scale
       const centerY = (view.top + view.height / 2) * this.scale
       this.writeIfMoved('view', this.$refs.view, {
@@ -245,3 +253,9 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.plain .dot {
+  display: none;
+}
+</style>

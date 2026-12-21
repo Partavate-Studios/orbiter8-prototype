@@ -4,7 +4,8 @@
        Her face, then an icon for each thing under way with a ring for how far along: filled for what
        keeps you busy, outlined for what's only waiting, pink for what needs you. Pointing at one (or
        focusing it) shows its line. The session sits at the end, in lavender. Pressing her opens her menu. -->
-  <div class="minerva-plate g-fr" :class="{ compact, needs: needsYou, 'g-needs': needsYou }">
+  <div class="minerva-plate g-fr" :class="{ compact, low, needs: needsYou, 'g-needs': needsYou }">
+    <i v-if="low" class="g-edge" aria-hidden="true" /><i v-if="low" class="g-jewel lens" aria-hidden="true" />
     <button type="button" class="her" title="Minerva: your link to the network (N)" aria-label="Minerva: your link to the network" @click="$emit('open')">
       <minerva-face :state="mood" :size="compact ? 46 : 58" />
     </button>
@@ -21,6 +22,11 @@
     <button type="button" class="session" :class="{ off: !session }" :title="session ? 'Your session: moves go through without asking' : 'No session: each move asks your wallet'" @click="$emit('open')">
       <small-icon name="session" /><span v-if="!compact || session">{{ session ?? 'No session' }}</span>
     </button>
+    <!-- the network: a lamp while the map loads, a lamp while the game's data does, and the block she's on -->
+    <span v-if="low" class="net" :title="'The network: block ' + blockId">
+      <span class="lamps"><i :class="{ on: isLoading }" /><i :class="{ on: gameDataLoading }" /></span>
+      <small>{{ blockId }}</small>
+    </span>
   </div>
 </template>
 
@@ -31,6 +37,7 @@ import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { useTransactionsStore } from '@/stores/transactions'
 import { useChainStore } from '@/stores/chain'
+import { useGameStateStore } from '@/stores/gamestate'
 import { activities, sessionLeft } from '@/libs/activities'
 import MinervaFace from '@/components/minerva/minerva-face.vue'
 import SmallIcon from './small-icon.vue'
@@ -44,14 +51,17 @@ export default {
   props: {
     /** A phone: smaller, under the pilot strip. */
     compact: { type: Boolean, default: false },
+    /** At the bottom middle of the screen (the in-world HUD): her lines open above her, and she shows the network. */
+    low: { type: Boolean, default: false },
     /** The clock, ticking by the second while something counts down (hud-overlay.vue). */
     now: { type: Number, required: true }
   },
   emits: ['open'],
   computed: {
     ...mapState(useTransactionsStore, { transactions: 'items' }),
-    ...mapState(useChainStore, ['connectionLost']),
-    ...mapState(useStarMapStore, ['systemObjects', 'myShipId']),
+    ...mapState(useChainStore, ['connectionLost', 'blockId']),
+    ...mapState(useStarMapStore, ['systemObjects', 'myShipId', 'isLoading']),
+    ...mapState(useGameStateStore, ['gameDataLoading']),
     player() {
       return usePlayerStore()
     },
@@ -247,6 +257,44 @@ button:focus-visible {
   font-size: 12.5px;
   white-space: nowrap;
   pointer-events: none;
+}
+.low .tip {
+  top: auto;
+  bottom: 50px;
+}
+.net {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-left: 2px;
+  padding-left: 10px;
+  border-left: 1.5px solid transparent;
+  border-image: linear-gradient(180deg, transparent, #b9a0ff, transparent) 1;
+  color: #9088aa;
+}
+.net small {
+  font-size: 9.5px;
+  letter-spacing: 0.5px;
+}
+.lamps {
+  display: flex;
+  gap: 4px;
+}
+.lamps i {
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border: 1px solid #7d6bc0;
+  border-radius: 50%;
+}
+.lamps i.on {
+  border-color: #ffffff;
+  background: #ffffff;
+  box-shadow: 0 0 6px #b9a0ff;
+}
+.lens {
+  --c: #cdbfff;
 }
 .activity:hover .tip,
 .activity:focus-visible .tip {

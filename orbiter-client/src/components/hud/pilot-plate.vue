@@ -5,21 +5,14 @@
        every cargo hold, one cell each, filled in its good's color; it opens the full list. -->
   <div class="pilot-plate" :class="{ strip }">
     <div class="frame g-fr">
-      <rim-button
-        v-if="!strip"
-        class="me"
-        label="You"
-        title="You: your info card"
-        bare
-        :tint="HUD_TINT.you"
-        :rest="HUD_REST.you"
-        @press="$emit('me')"
-      >
-        <avatar-icon />
-      </rim-button>
+      <!-- the ship is the thing in the world: its picture (stamped from the 3D ship, lit as the gem is:
+           dev/stamps) and its name go to it; the pilot's name, smaller, to the pilot's card -->
+      <button v-if="!strip" type="button" class="me g-med g-halo" title="Your ship (Space)" aria-label="Your ship" @click="press('my-ship')">
+        <img :src="shipStamp" alt="" />
+      </button>
       <div class="who">
-        <button type="button" class="name" title="You: your info card" :style="{ fontSize: callsign.size + 'px' }" @click="$emit('me')">{{ callsign.text }}</button>
-        <button type="button" class="ship" title="Your ship (Space)" :style="{ fontSize: shipName.size + 'px' }" @click="$emit('my-ship')">{{ shipName.text }}</button>
+        <button type="button" class="name" title="Your ship (Space)" :style="{ fontSize: shipName.size + 'px' }" @click="press('my-ship')">{{ shipName.text }}</button>
+        <button type="button" class="ship" title="You: your info card" @click="press('me')"><span class="g-cap">Pilot</span> {{ callsign.text }}</button>
       </div>
       <span class="credits">
         <svg class="coin" viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -8L7 -1L0 8L-7 -1Z" /><path d="M-7 -1H7M-3 -1L0 -8L3 -1L0 8Z" /></svg>
@@ -56,36 +49,35 @@ import { mapState } from 'pinia'
 import { cargoLines, emptyHolds } from '@orbiter8/sdk/game/trade'
 import { useGameStateStore } from '@/stores/gamestate'
 import { fitText } from '@/libs/fit-text'
-import { HUD_TINT, HUD_REST, goodColor, TEXT_2, TEXT_3 } from '@/libs/palette'
+import { goodColor, TEXT_2, TEXT_3 } from '@/libs/palette'
 import { otherHolds, shipHolds } from '@/libs/goods'
-import RimButton from './rim-button.vue'
+import shipStamp from '@/assets/art/ship-stamp.png'
 import HoldGrid from './hold-grid.svg.vue'
 
 // The holds' row, in pixels: wide and low, so 250 holds still show one by one (about 2 px each).
 const HOLDS_W = 152
 const HOLDS_W_STRIP = 250
 const HOLDS_H = 13
-import AvatarIcon from '@/components/star-map/hud/icons/avatar-icon.svg'
 
 export default {
   name: 'PilotPlate',
-  components: { RimButton, AvatarIcon, HoldGrid },
+  components: { HoldGrid },
   props: {
     /** A phone's full-width strip: no my-ship button (it's a tab). */
     strip: { type: Boolean, default: false }
   },
   emits: ['my-ship', 'me'],
   data() {
-    return { open: false, HUD_TINT, HUD_REST, HOLDS_H, TEXT_3 }
+    return { open: false, HOLDS_H, TEXT_3, shipStamp }
   },
   computed: {
     ...mapState(useGameStateStore, ['avatar', 'goods']),
     // Names are the players': shrunk to fit, then cut (libs/fit-text.js).
     callsign() {
-      return fitText(this.avatar.name ?? '', 16, this.strip ? 150 : 128)
+      return fitText(this.avatar.name ?? '', 12, this.strip ? 110 : 96)
     },
     shipName() {
-      return fitText(this.avatar.ship?.name ?? '', 12, this.strip ? 150 : 128)
+      return fitText(this.avatar.ship?.name ?? '', 17, this.strip ? 150 : 128)
     },
     holds() {
       return this.avatar.ship?.holds ?? 0
@@ -123,6 +115,10 @@ export default {
     }
   },
   methods: {
+    press(what) {
+      this.o8audio.playEffect('click')
+      this.$emit(what)
+    },
     toggle() {
       this.o8audio.playEffect('click')
       this.open = !this.open
@@ -160,8 +156,16 @@ export default {
 }
 .me {
   grid-area: me;
-  flex: none;
-  min-width: 0;
+  --c: #8b5cf6;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  cursor: pointer;
+}
+.me img {
+  width: 36px;
+  height: 36px;
+  filter: drop-shadow(0 1px 2px #000000aa);
 }
 .who {
   display: flex;
@@ -203,6 +207,11 @@ export default {
 }
 .who .ship {
   color: #c3b3da;
+  font-size: 12px;
+}
+.who .ship .g-cap {
+  margin-right: 3px;
+  font-size: 8.5px;
 }
 /* a readout: a lit divider, the gem, the number over its name */
 .credits {

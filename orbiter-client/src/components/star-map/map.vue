@@ -66,7 +66,7 @@
         <g v-else>
           <loading-bar />
         </g>
-        <connection-status />
+        <connection-status v-if="!ringHud" />
       </g>
     </svg>
     <!-- the HUD itself (components/hud/hud-overlay.vue): HTML over the map's layers; on the galaxy map
@@ -132,6 +132,7 @@ export default {
   },
   computed: {
     ...mapState(useUIStore, [
+      'ringHud',
       'hudHidden',
       'selected',
       'neighborView',

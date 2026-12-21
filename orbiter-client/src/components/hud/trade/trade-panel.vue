@@ -6,7 +6,7 @@
        slider. The port's letters (S sells, B buys), goods colors, the readouts' rules and Make Trade as
        the one strong button are kept (docs/color-guide.md, row C1). Mockup: mockups/round2/trade.svg. -->
   <div v-if="station" class="trade-panel" :class="{ narrow }">
-    <header>
+    <header class="k-stick-top">
       <h2 :style="{ fontSize: titleSize + 'px' }">{{ station.name }}</h2>
       <p class="code">
         Port of Trade ·
@@ -69,21 +69,24 @@
       <p v-if="!rows.length" class="empty">This port isn't trading yet.</p>
     </div>
 
-    <!-- readouts: plain text, no boxes, so Make Trade stands out (row C1) -->
-    <div class="readouts" aria-live="polite">
-      <span>Balance <b>{{ avatar.credits.toLocaleString('en-US') }}&cent;</b></span>
-      <span v-if="currentBalance < 0">Pay <b>{{ Math.abs(currentBalance).toLocaleString('en-US') }}&cent;</b></span>
-      <span v-else-if="currentBalance > 0" class="gain">Gain ↑ {{ currentBalance.toLocaleString('en-US') }}&cent;</span>
-      <span v-else-if="!nothingToTrade">Even trade</span>
-      <!-- can't afford: it needs you, so pink (light pink text, outlined; row A1) -->
-      <span v-if="short" class="short">Insufficient funds</span>
-      <span v-else-if="currentBalance !== 0">After <b>{{ (avatar.credits + currentBalance).toLocaleString('en-US') }}&cent;</b></span>
-    </div>
-    <div class="go">
-      <button type="button" class="make" :disabled="!isValidTrade || pending" @click="doTrade">
-        {{ pending ? 'Trading…' : 'Make Trade' }}<i v-if="isValidTrade && !pending" class="g-sheen" aria-hidden="true" />
-      </button>
-      <button v-if="!nothingToTrade && !pending" type="button" class="clear" @click="amounts = {}">Clear</button>
+    <!-- the balance and Make Trade stay in reach while the goods scroll (kit.css .k-stick-bottom) -->
+    <div class="k-stick-bottom">
+      <!-- readouts: plain text, no boxes, so Make Trade stands out (row C1) -->
+      <div class="readouts" aria-live="polite">
+        <span>Balance <b>{{ avatar.credits.toLocaleString('en-US') }}&cent;</b></span>
+        <span v-if="currentBalance < 0">Pay <b>{{ Math.abs(currentBalance).toLocaleString('en-US') }}&cent;</b></span>
+        <span v-else-if="currentBalance > 0" class="gain">Gain ↑ {{ currentBalance.toLocaleString('en-US') }}&cent;</span>
+        <span v-else-if="!nothingToTrade">Even trade</span>
+        <!-- can't afford: it needs you, so pink (light pink text, outlined; row A1) -->
+        <span v-if="short" class="short">Insufficient funds</span>
+        <span v-else-if="currentBalance !== 0">After <b>{{ (avatar.credits + currentBalance).toLocaleString('en-US') }}&cent;</b></span>
+      </div>
+      <div class="go">
+        <button type="button" class="make" :disabled="!isValidTrade || pending" @click="doTrade">
+          {{ pending ? 'Trading…' : 'Make Trade' }}<i v-if="isValidTrade && !pending" class="g-sheen" aria-hidden="true" />
+        </button>
+        <button v-if="!nothingToTrade && !pending" type="button" class="clear" @click="amounts = {}">Clear</button>
+      </div>
     </div>
   </div>
 </template>
@@ -277,7 +280,8 @@ export default {
 }
 header {
   /* room for the sheet's close button at the top right */
-  padding: 0 44px;
+  padding-right: 66px;
+  padding-left: 66px;
   text-align: center;
 }
 h2 {
@@ -423,6 +427,10 @@ h2 {
   border-radius: 4px;
   color: var(--o8-pink-light);
 }
+/* (the panel's gap is the room above the readouts) */
+.k-stick-bottom {
+  padding-top: 0;
+}
 .go {
   position: relative;
   display: flex;
@@ -493,9 +501,14 @@ h2 {
 .narrow {
   width: 100%;
   padding: 12px 10px 14px;
+  --k-pad-top: 12px;
+  --k-pad-bottom: 14px;
+  --k-pad-left: 10px;
+  --k-pad-right: 10px;
 }
 .narrow header {
-  padding: 0 8px;
+  padding-right: 18px;
+  padding-left: 18px;
 }
 .narrow .row {
   grid-template-columns: minmax(0, 1fr) auto auto;

@@ -4,7 +4,7 @@
        screen standard: the two sides beside each other, each layer a bar in the order hits land, what
        each side still has to fire, the state of things in a line, then one main action. -->
   <div v-if="object && siege" class="k-panel siege-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="siege" /><span><b>Siege of {{ object.name }}</b><small class="k-needs">A round every 30 minutes, since {{ ago(siege.started) }}</small></span></span>
     </header>
 
@@ -29,7 +29,7 @@
       </section>
     </div>
 
-    <footer>
+    <footer class="k-stick-bottom">
       <button v-for="(action, i) in actions" :key="action.text" type="button" :class="i === 0 ? 'k-main' : 'k-quiet'" :disabled="!action.enabled" @click="run(action)">{{ action.text }}</button>
     </footer>
     <small class="note">Rounds count once they're recorded; any move at this star records them too.</small>

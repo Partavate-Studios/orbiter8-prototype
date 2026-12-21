@@ -3,15 +3,18 @@
        card. You write where you read: the field is in the panel, focused, with Send beside it (the old
        menu opened a dialog from a button far below an often empty list). -->
   <div class="k-panel chat-panel" :class="{ narrow }">
-    <header class="k-head">
-      <span class="k-title"><small-icon name="chat" /><span><b>Broadcasts</b><small>Everyone hears these</small></span></span>
-    </header>
+    <!-- the heading and the field stay put while the messages scroll under them -->
+    <div class="k-stick-top">
+      <header class="k-head">
+        <span class="k-title"><small-icon name="chat" /><span><b>Broadcasts</b><small>Everyone hears these</small></span></span>
+      </header>
 
-    <form class="write" @submit.prevent="send">
-      <input ref="field" v-model="draft" type="text" aria-label="Your message" placeholder="Say something to everyone" autocomplete="off" :maxlength="MAX" />
-      <button type="submit" class="k-main" :disabled="!ready"><small-icon name="go" />Send</button>
-    </form>
-    <small v-if="tooLong" class="k-needs">Too long: {{ bytes }} of {{ MAX }}.</small>
+      <form class="write" @submit.prevent="send">
+        <input ref="field" v-model="draft" type="text" aria-label="Your message" placeholder="Say something to everyone" autocomplete="off" :maxlength="MAX" />
+        <button type="submit" class="k-main" :disabled="!ready"><small-icon name="go" />Send</button>
+      </form>
+      <small v-if="tooLong" class="k-needs">Too long: {{ bytes }} of {{ MAX }}.</small>
+    </div>
 
     <section>
       <p v-if="!messages.length" class="k-none">Quiet. Nobody has said anything yet.</p>

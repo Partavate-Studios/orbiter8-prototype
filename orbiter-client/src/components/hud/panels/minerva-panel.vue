@@ -4,13 +4,16 @@
        and a corner of the HUD: the network and its newest block, your address and what it holds, how
        you're signing (the session lives here now, not on your ship), and everything that's under way. -->
   <div class="k-panel minerva-panel" :class="{ narrow }">
-    <header class="k-head">
-      <span class="k-title"><minerva-face :state="connectionLost ? 'offline' : 'idle'" :size="64" clip /><span><b>Minerva</b><small>Your link to the network</small></span></span>
-    </header>
+    <!-- the heading and the tabs stay put while the page scrolls under them -->
+    <div class="k-stick-top">
+      <header class="k-head">
+        <span class="k-title"><minerva-face :state="connectionLost ? 'offline' : 'idle'" :size="64" clip /><span><b>Minerva</b><small>Your link to the network</small></span></span>
+      </header>
 
-    <div class="k-tabs pages" role="tablist">
-      <button type="button" role="tab" class="k-tab" :class="{ on: page === 'link' }" :aria-selected="page === 'link' ? 'true' : 'false'" @click="go('link')"><small-icon name="session" />Link</button>
-      <button type="button" role="tab" class="k-tab" :class="{ on: page === 'waiting' }" :aria-selected="page === 'waiting' ? 'true' : 'false'" @click="go('waiting')"><small-icon name="scan" />Under way<b v-if="all.length" class="count">{{ all.length }}</b></button>
+      <div class="k-tabs pages" role="tablist">
+        <button type="button" role="tab" class="k-tab" :class="{ on: page === 'link' }" :aria-selected="page === 'link' ? 'true' : 'false'" @click="go('link')"><small-icon name="session" />Link</button>
+        <button type="button" role="tab" class="k-tab" :class="{ on: page === 'waiting' }" :aria-selected="page === 'waiting' ? 'true' : 'false'" @click="go('waiting')"><small-icon name="scan" />Under way<b v-if="all.length" class="count">{{ all.length }}</b></button>
+      </div>
     </div>
 
     <template v-if="page === 'link'">

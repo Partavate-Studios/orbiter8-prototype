@@ -2,16 +2,19 @@
   <!-- The leaderboard: every pilot by planets or by credits. The top rows, and your own if it's
        further down. A row opens that pilot's info card. -->
   <div class="k-panel ranks-panel" :class="{ narrow }">
-    <header class="k-head">
-      <span class="k-title"><small-icon name="ranks" /><span><b>Ranks</b><small>{{ updatedText }}</small></span></span>
-    </header>
+    <!-- the heading and the tabs stay put while the list scrolls under them -->
+    <div class="k-stick-top">
+      <header class="k-head">
+        <span class="k-title"><small-icon name="ranks" /><span><b>Ranks</b><small>{{ updatedText }}</small></span></span>
+      </header>
 
-    <div class="k-tabs by" role="tablist" aria-label="Ranked by">
-      <button v-for="(label, key) in RANKINGS" :key="key" type="button" role="tab" class="k-tab" :class="{ on: rankedBy === key }" :aria-selected="rankedBy === key ? 'true' : 'false'" @click="rankBy(key)">
-        <small-icon :name="key === 'planets' ? 'planet' : 'market'" />{{ label }}
-      </button>
-      <span class="spacer" />
-      <button type="button" class="k-quiet" :disabled="status === 'loading'" @click="load(true)">Refresh</button>
+      <div class="k-tabs by" role="tablist" aria-label="Ranked by">
+        <button v-for="(label, key) in RANKINGS" :key="key" type="button" role="tab" class="k-tab" :class="{ on: rankedBy === key }" :aria-selected="rankedBy === key ? 'true' : 'false'" @click="rankBy(key)">
+          <small-icon :name="key === 'planets' ? 'planet' : 'market'" />{{ label }}
+        </button>
+        <span class="spacer" />
+        <button type="button" class="k-quiet" :disabled="status === 'loading'" @click="load(true)">Refresh</button>
+      </div>
     </div>
 
     <section>

@@ -4,7 +4,7 @@
        map's units; the sheet is only as tall as what the open one draws, and scrolls when that's
        taller than the screen. Its frame takes the menu's colors (libs/card-theme.js menuTheme). -->
   <Transition :name="holoShown ? 'holo' : 'sheet'" @after-enter="reportPlace" @after-leave="holoShown = holo">
-    <div v-if="menu" ref="sheet" :key="menu" class="menu-sheet" :class="{ phone, holo }" :style="[frame, origin]" role="dialog" :aria-label="menu + ' menu'">
+    <div v-if="menu" ref="sheet" :key="menu" class="menu-sheet" :class="{ phone, holo, beside }" :style="[frame, origin, besidePlace]" role="dialog" :aria-label="menu + ' menu'">
       <!-- a menu built in HTML (the trade menu): as wide and tall as it lays itself out -->
       <div v-if="htmlMenu" ref="scroller" class="inside html" data-own-scroll>
         <component :is="htmlMenu" :object-id="selected" :narrow="phone" />
@@ -16,11 +16,10 @@
           </g>
         </svg>
       </div>
-      <button type="button" class="close" title="Close (Esc)" aria-label="Close" @click="close">
-        <svg viewBox="-12 -12 24 24" aria-hidden="true">
-          <path v-if="phone" d="M-8 -3L0 5L8 -3" />
-          <path v-else d="M-6 -6L6 6M6 -6L-6 6" />
-        </svg>
+      <!-- the way out: a tab on the window's bottom edge, by Minerva, that puts it away (Koda, 2026-12-21:
+           no X, "it feels like it's trying to be a desktop computer") -->
+      <button type="button" class="close" title="Put it away (Esc)" aria-label="Close" @click="close">
+        <svg viewBox="-12 -8 24 16" aria-hidden="true"><path d="M-8 -3L0 5L8 -3" /></svg>
       </button>
     </div>
   </Transition>
@@ -36,6 +35,15 @@
     </defs>
     <path class="cone" :d="beams.cone" />
     <path class="lines" :d="beams.lines" stroke="url(#holo-beam)" />
+    <!-- light running up the lines, from her to the window -->
+    <path class="run" :d="beams.lines" />
+    <!-- what the window is about: a line from it to the selection's ring -->
+    <g v-if="beams.tie" class="tie">
+      <path class="lines" :d="beams.tie.d" />
+      <path class="run" :d="beams.tie.d" />
+      <circle :cx="beams.tie.x1" :cy="beams.tie.y1" r="3.2" />
+      <circle :cx="beams.tie.x2" :cy="beams.tie.y2" r="3.2" />
+    </g>
     <circle :cx="beams.from.x" :cy="beams.from.y" r="9" class="halo" />
     <circle :cx="beams.from.x" :cy="beams.from.y" r="3.5" class="lens" />
   </svg>
@@ -47,9 +55,8 @@ import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore, openMenuName } from '@/stores/ui'
 import { CARD_THEMES, menuTheme, mixHex } from '@/libs/card-theme'
 import { CARD_GRAY } from '@/libs/palette'
-import { ART, spriteScaleOf } from '@/libs/sprite-types'
-import { WORLD_OFFSET_Y } from '@/constants'
 import { onFrame } from '@/libs/frame-loop'
+import { RING_MARGIN_PX, RING_MIN_PX, reachOf, ringOnScreen } from './ring-geometry'
 import TradePanel from './trade/trade-panel.vue'
 import ObjectsPanel from './objects/objects-panel.vue'
 import YardsPanel from './yards/yards-panel.vue'
@@ -65,6 +72,7 @@ import AsteroidPanel from './panels/asteroid-panel.vue'
 import ColonyPanel from './panels/colony-panel.vue'
 import ShipPanel from './panels/ship-panel.vue'
 import MinervaPanel from './panels/minerva-panel.vue'
+import InfoPanel from './info/info-panel.vue'
 
 /**
  * Every menu's inside: the quiet blue-gray the station's menus had (Koda, 2026-11-21: "I love the color
@@ -88,18 +96,25 @@ const HTML_MENUS = {
   asteroid: AsteroidPanel,
   colony: ColonyPanel,
   loadout: ShipPanel,
+  info: InfoPanel,
   minerva: MinervaPanel
 }
 
 /** (Every menu is HTML now; this is kept for a menu still drawn in the map's units, should one return.) */
 const MENUS = {}
+/** The menus that are about the selected thing. */
+const ABOUT_SELECTION = ['trade', 'info', 'shipyard', 'armory', 'colony', 'loadout', 'siege', 'asteroid']
+/** The beams end this far inside the window's box: its corners are round. */
+const BEAM_INSET = 12
+/** A window beside the selection keeps at least this far from the right edge (the More gem's column). */
+const MIN_RIGHT_PX = 76
 // The menus were drawn for a panel this wide at most, a screen (960 units) tall, centered on 0.
 const MAX_WIDTH = 800
 const HALF_HEIGHT = 480
 // Room around what a menu draws, in its units.
 const PAD_TOP = 34
 // On wide screens the close button sits in the sheet's top right corner: lists start under it.
-const PAD_TOP_WIDE = 62
+const PAD_TOP_WIDE = 34
 const PAD_BOTTOM = 30
 
 export default {
@@ -108,13 +123,41 @@ export default {
     phone: { type: Boolean, default: false }
   },
   data() {
-    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, origin: null, holoShown: false }
+    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, origin: null, holoShown: false, sheetWidth: 0 }
   },
   computed: {
     ...mapState(useUIStore, ['selected', 'viewport', 'groupPixels', 'screenSize']),
-    /** The trade menu in the in-world interface (wide screens; `?hud=classic` keeps the sheet): a hologram. */
+    /**
+     * In the in-world interface (wide screens; `?hud=classic` keeps the sheet) every menu is a hologram
+     * in the middle of the screen, projected by Minerva from the bottom middle (Koda, 2026-12-21).
+     */
     holo() {
-      return this.menu === 'trade' && useUIStore().ringHud
+      return this.menu != null && useUIStore().ringHud
+    },
+    /**
+     * A menu about the selection stands to one side, so the thing it's about (its ring still on it) has
+     * the room beside it (Koda, 2026-12-21). The camera puts it there (stores/ui.js selectionShiftPx).
+     */
+    beside() {
+      return this.holo && ABOUT_SELECTION.includes(this.menu) && this.selected != null
+    },
+    /**
+     * Where a window beside the selection stands: so the screen's edge, the ring, the window and the
+     * other edge are evenly spaced (Koda, 2026-12-21: the right margin no smaller than the gap between
+     * the thing and its window). By the ring's size at the selection's own zoom, so a turn of the wheel
+     * doesn't move the window.
+     */
+    besidePlace() {
+      if (!this.beside || !this.sheetWidth) return null
+      const ui = useUIStore()
+      const starMap = useStarMapStore()
+      const sprite = starMap.sprites[this.selected]
+      if (!sprite) return null
+      const k = ui.hudScale || 1
+      const pixels = this.groupPixels / (sprite.cameraScale || 1)
+      const ring = Math.max(RING_MIN_PX, reachOf(sprite, starMap.systemObjects, starMap.sprites) * pixels + RING_MARGIN_PX)
+      const gap = (this.screenSize.width - this.sheetWidth * k - 2 * ring) / 3
+      return { right: Math.round(Math.max(MIN_RIGHT_PX, gap) / k) + 'px' }
     },
     menu() {
       const name = openMenuName(useUIStore())
@@ -165,6 +208,10 @@ export default {
         if (on) this.stopBeams = onFrame(this.trackBeams)
       }
     },
+    besidePlace() {
+      // (the camera is told where the window stands now)
+      this.$nextTick(() => this.reportPlace())
+    },
     menu() {
       this.top = -HALF_HEIGHT
       this.bottom = HALF_HEIGHT
@@ -191,26 +238,11 @@ export default {
       this.o8audio.playEffect('click')
       this.closeMenu()
     },
-    /**
-     * Where the hologram's light comes from: the selection's edge nearest the panel, in screen pixels,
-     * for the live camera. Null when nothing is selected or it's off the screen.
-     */
-    projector(box) {
-      const ui = useUIStore()
-      const map = useStarMapStore()
-      const sprite = map.sprites[this.selected]
-      const object = map.systemObjects[this.selected]
-      if (!sprite?.position || !object) return null
-      const pixels = ui.livePixelsPerUnit
-      const x = this.screenSize.width / 2 + (sprite.position.x + this.viewport.x) * pixels
-      const y = this.screenSize.height / 2 + (sprite.position.y + this.viewport.y) * pixels + WORLD_OFFSET_Y * this.groupPixels
-      if (x < 0 || y < 0 || x > this.screenSize.width || y > this.screenSize.height) return null
-      // (from the thing's rim, on the side facing the panel's middle)
-      const radius = (ART[object.type] ?? 10) * spriteScaleOf(object, map.systemObjects) * pixels * 0.8
-      const toward = { x: (box.left + box.right) / 2 - x, y: (box.top + box.bottom) / 2 - y }
-      const length = Math.hypot(toward.x, toward.y) || 1
-      const reach = Math.min(radius, length * 0.5)
-      return { x: x + (toward.x / length) * reach, y: y + (toward.y / length) * reach }
+    /** Where the hologram's light comes from: Minerva, at the bottom middle (the top of her plate), in screen pixels. */
+    projector() {
+      const her = document.querySelector('.hud .minerva')?.getBoundingClientRect?.()
+      if (her?.width) return { x: her.left + her.width / 2, y: her.top + 2 }
+      return { x: this.screenSize.width / 2, y: this.screenSize.height - 60 }
     },
     /** Every frame while the hologram is up: its lines from the projector to the panel's four corners. */
     trackBeams() {
@@ -223,22 +255,38 @@ export default {
       }
       // (the page's pixels, whatever the HUD's zoom: the beams' box is the whole screen)
       const corners = [
-        [box.left, box.top],
-        [box.right, box.top],
-        [box.left, box.bottom],
-        [box.right, box.bottom]
+        [box.left + BEAM_INSET, box.top + BEAM_INSET],
+        [box.right - BEAM_INSET, box.top + BEAM_INSET],
+        [box.left + BEAM_INSET, box.bottom - BEAM_INSET],
+        [box.right - BEAM_INSET, box.bottom - BEAM_INSET]
       ]
       const far = corners.reduce((a, c) => (Math.hypot(c[0] - from.x, c[1] - from.y) > Math.hypot(a[0] - from.x, a[1] - from.y) ? c : a))
       // the cone of light: along the panel's side nearest the projector
       const side = from.x < box.left ? [corners[0], corners[2]] : from.x > box.right ? [corners[1], corners[3]] : from.y < box.top ? [corners[0], corners[1]] : [corners[2], corners[3]]
       const f = (n) => n.toFixed(1)
       this.beams = {
+        tie: this.tie(box),
         from,
         far: { x: far[0], y: far[1] },
         lines: corners.map(([x, y]) => `M${f(from.x)} ${f(from.y)}L${f(x)} ${f(y)}`).join(''),
         cone: `M${f(from.x)} ${f(from.y)}L${f(side[0][0])} ${f(side[0][1])}L${f(side[1][0])} ${f(side[1][1])}Z`
       }
       if (!this.origin) this.placeOrigin()
+    },
+    /** The line from a window about the selection to the selection's ring (null when they overlap). */
+    tie(box) {
+      const ring = this.beside ? ringOnScreen() : null
+      if (!ring) return null
+      const cx = this.screenSize.width / 2 + ring.x
+      const cy = this.screenSize.height / 2 + ring.y
+      const x2 = box.left
+      const y2 = Math.max(box.top + 28, Math.min(box.bottom - 28, cy))
+      const d = Math.hypot(x2 - cx, y2 - cy)
+      if (x2 - cx < ring.r + 24) return null
+      const x1 = cx + ((x2 - cx) / d) * (ring.r + 5)
+      const y1 = cy + ((y2 - cy) / d) * (ring.r + 5)
+      const f = (n) => n.toFixed(1)
+      return { x1, y1, x2, y2, d: `M${f(x2)} ${f(y2)}L${f(x1)} ${f(y1)}` }
     },
     /** The panel unfolds from where the light comes from. */
     placeOrigin() {
@@ -266,6 +314,7 @@ export default {
      */
     reportPlace() {
       const box = this.$refs.sheet?.getBoundingClientRect?.()
+      this.sheetWidth = this.$refs.sheet?.offsetWidth ?? 0
       useUIStore().setMenuBox(box && box.width ? { left: box.left, right: box.right } : null)
     },
     /** Measures the open menu now, and again whenever what it draws changes (pages, rows, lists). */
@@ -308,7 +357,8 @@ export default {
 .menu-sheet {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  /* (room under it for its tab) */
+  bottom: 44px;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -352,26 +402,30 @@ export default {
   text-rendering: geometricPrecision;
   user-select: none;
 }
+/* the tab that puts it away: hung from the window's bottom edge, in its middle */
 .close {
   position: absolute;
-  top: 18px;
-  right: 18px;
-  width: 38px;
-  height: 38px;
+  top: calc(100% - 1px);
+  left: 50%;
+  width: 136px;
+  height: 28px;
   padding: 0;
-  border: 1.5px solid color-mix(in srgb, var(--mid) 50%, #ffffff);
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 26%, #ffffff55 0 7%, #ffffff00 34%), radial-gradient(circle at 50% 60%, var(--mid), var(--deep) 80%);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--mid) 70%, transparent);
+  translate: -50% 0;
+  border: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
+  border-top: 0;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--deep) 60%, #0d0920), color-mix(in srgb, var(--mid) 55%, #150f2b));
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--mid) 50%, transparent);
   cursor: pointer;
 }
 .close:hover {
-  border-color: #ffffff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mid) 50%, #0d0920), var(--mid));
 }
 .close svg {
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 30px;
+  height: 20px;
+  margin: 0 auto;
 }
 .close path {
   fill: none;
@@ -391,7 +445,9 @@ export default {
   border-radius: 18px 18px 0 0;
 }
 .phone .close {
+  border-top: 1.5px solid color-mix(in srgb, var(--mid) 60%, #ffffff);
   border-radius: 12px;
+  translate: none;
   position: static;
   flex: none;
   align-self: center;
@@ -420,7 +476,20 @@ export default {
 /* The hologram (the trade menu on a wide screen): glass over the window, scan lines, a slow flicker. It
    unfolds from where its light comes from (a flat line first, then up to its height), as the title
    prototype's display does. The world shows through it a little. */
+/* about the selection: to the right, the thing it's about on its left */
+.menu-sheet.holo.beside {
+  left: auto;
+  /* (its distance from the right edge is worked out: besidePlace) */
+  right: 76px;
+  transform: none;
+  max-width: calc(100% - 100px);
+}
 .menu-sheet.holo {
+  /* in the middle of the screen, over Minerva and its own tab */
+  top: calc(50% - 44px);
+  bottom: auto;
+  translate: 0 -50%;
+  max-height: calc(100% - 132px);
   padding: 8px;
   border: 1.5px solid #cdbfffcc;
   border-radius: 20px;
@@ -450,15 +519,12 @@ export default {
   background: color-mix(in srgb, var(--inside) 72%, transparent);
 }
 .holo .close {
-  top: 16px;
-  right: 16px;
-  border: 1.5px solid #cdbfff88;
-  border-radius: 50%;
-  background: #1b1240cc;
-  box-shadow: 0 0 10px #b9a0ff55;
+  border-color: #cdbfffcc;
+  background: linear-gradient(180deg, #171038, #2a2060);
+  box-shadow: 0 6px 14px #b9a0ff55;
 }
 .holo .close:hover {
-  background: #3a2c7acc;
+  background: linear-gradient(180deg, #2a2060, #4a3a9a);
 }
 @keyframes holo-flicker {
   to {
@@ -503,6 +569,44 @@ export default {
   fill: none;
   stroke-width: 1.2;
 }
+.beams .run {
+  fill: none;
+  stroke: #efe7ff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 16 120;
+  opacity: 0.7;
+  animation: holo-run 1.5s linear infinite;
+}
+@keyframes holo-run {
+  from {
+    stroke-dashoffset: 136;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.beams .tie .lines {
+  stroke: #cdbfff;
+  stroke-width: 1.3;
+  opacity: 0.75;
+}
+.beams .tie .run {
+  stroke-dasharray: 12 70;
+  animation-name: holo-tie;
+  animation-duration: 1.2s;
+}
+.beams .tie circle {
+  fill: #ffffff;
+}
+@keyframes holo-tie {
+  from {
+    stroke-dashoffset: 82;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 .beams .cone {
   fill: #cdbfff;
   opacity: 0.07;
@@ -522,6 +626,7 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .menu-sheet.holo,
   .beams,
+  .beams .run,
   .menu-sheet.holo.holo-enter-active,
   .menu-sheet.holo.holo-leave-active {
     animation: none;

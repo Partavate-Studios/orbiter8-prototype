@@ -150,23 +150,20 @@ describe('HUD', () => {
     expect(problems).toEqual([])
   })
 
-  it("shows a moon from its planet's tab, and goes back from the lit tab", async () => {
+  it("shows a moon from its planet's chip, and goes back from the bar", async () => {
     ui.selectSprite('planet:2')
     await settle()
     // going to the moon is a tab, not an action as well
     expect([...root.querySelectorAll('.ring-menu .act')].some((button) => /Visit/.test(button.title))).toBe(false)
     // (it's a chip under the ring too)
     expect(root.querySelectorAll('.ring-menu .kid').length).toBeGreaterThan(0)
-    const tabs = () => [...root.querySelectorAll('.spine .tab')]
-    // the planet's own tab is first and lit
-    expect(tabs()[0].classList.contains('on')).toBe(true)
-    tabs().at(-1).click()
+    // (the card is gone from the corner: the chips and the bar are the way between them)
+    expect(root.querySelector('.card3')).toBe(null)
+    ;[...root.querySelectorAll('.ring-menu .kid')].at(-1).click()
     await settle()
     expect(ui.selected).toBe('moon:2:0')
-    // the heading is the planet's name and the moon's, and the tabs are still there
-    expect(root.querySelector('.heading.joined .home')).not.toBe(null)
-    expect(tabs().at(-1).classList.contains('on')).toBe(true)
-    tabs().at(-1).click()
+    // the bar's way back up: the star, then the planet
+    ;[...root.querySelectorAll('.ring-menu .bar .step')].at(-1).click()
     await settle()
     expect(ui.selected).toBe('planet:2')
     expect(problems).toEqual([])
@@ -199,12 +196,26 @@ describe('HUD', () => {
     expect(problems).toEqual([])
   })
 
-  it('always holds a card: with nothing selected, your ship', async () => {
+  it('holds no card in the corner: the strip of bodies, and everything about a thing under its "i"', async () => {
     ui.selectSprite(null)
     await settle()
     expect(ui.selected).toBe(null)
-    expect(root.querySelector('.card3.ship')).not.toBe(null)
-    expect(root.querySelector('.action-row .pill').textContent).toMatch(/Jump/)
+    expect(root.querySelector('.card3')).toBe(null)
+    expect(root.querySelector('.system-strip')).not.toBe(null)
+    // (nothing selected: nothing to tell)
+    ui.openMenu('info')
+    await settle()
+    expect(root.querySelector('.info-panel')).toBe(null)
+    ui.selectSprite('station:1')
+    await settle()
+    root.querySelector('.ring-menu .bar .info').click()
+    await settle()
+    expect(root.querySelector('.info-panel h2').textContent).toBeTruthy()
+    expect(root.querySelector('.info-panel .action-row .pill').textContent).toMatch(/Trade/)
+    // letting the selection go puts its info away
+    ui.selectNone()
+    await settle()
+    expect(ui.menuState.infoMenu).toBe(false)
     expect(problems).toEqual([])
   })
 
@@ -284,7 +295,7 @@ describe('HUD: the pilot', () => {
       ui.selectSprite(key)
       ui.openMenu(menu)
       await settle()
-      expect(root.querySelectorAll('text').length).toBeGreaterThan(1)
+      expect(root.querySelector('.menu-sheet .inside').textContent.trim().length).toBeGreaterThan(10)
       expect(problems).toEqual([])
     })
   }

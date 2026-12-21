@@ -6,28 +6,31 @@
        what you carry (the ports menu's rows, kept whole: ports/ports-panel.vue). Pressing a row selects
        it, so the card in your hand shows it while you browse; Go on the selected row closes the list. -->
   <div class="objects-panel" :class="{ narrow }">
-    <div class="tabs" role="tablist" aria-label="Show">
-      <button
-        v-for="tab in KINDS"
-        :key="tab.kind"
-        type="button"
-        role="tab"
-        class="tab"
-        :class="{ on: listKind === tab.kind, yours: tab.kind === 'yours' }"
-        :title="tab.title"
-        :aria-label="tab.title"
-        :aria-selected="listKind === tab.kind ? 'true' : 'false'"
-        @click="setKind(tab.kind)"
-      >
-        <small-icon :name="tab.icon" />
-      </button>
-      <span class="count">{{ countWords }}</span>
-    </div>
-    <div v-if="listKind === 'station'" class="tabs wants" role="tablist" aria-label="Which stations">
-      <button v-for="want in WANTS" :key="want.want" type="button" role="tab" class="tab" :class="{ on: listWant === want.want }" :title="want.title" :aria-label="want.title" :aria-selected="listWant === want.want ? 'true' : 'false'" @click="setWant(want.want)">
-        <small-icon :name="want.icon" />
-      </button>
-      <span class="count">{{ wantWords }}</span>
+    <!-- the tabs stay put while the list scrolls under them (kit.css .k-stick-top) -->
+    <div class="k-stick-top">
+      <div class="tabs" role="tablist" aria-label="Show">
+        <button
+          v-for="tab in KINDS"
+          :key="tab.kind"
+          type="button"
+          role="tab"
+          class="tab"
+          :class="{ on: listKind === tab.kind, yours: tab.kind === 'yours' }"
+          :title="tab.title"
+          :aria-label="tab.title"
+          :aria-selected="listKind === tab.kind ? 'true' : 'false'"
+          @click="setKind(tab.kind)"
+        >
+          <small-icon :name="tab.icon" />
+        </button>
+        <span class="count" :title="shipsFull ? MORE_SHIPS : null">{{ countWords }}</span>
+      </div>
+      <div v-if="listKind === 'station'" class="tabs wants" role="tablist" aria-label="Which stations">
+        <button v-for="want in WANTS" :key="want.want" type="button" role="tab" class="tab" :class="{ on: listWant === want.want }" :title="want.title" :aria-label="want.title" :aria-selected="listWant === want.want ? 'true' : 'false'" @click="setWant(want.want)">
+          <small-icon :name="want.icon" />
+        </button>
+        <span class="count">{{ wantWords }}</span>
+      </div>
     </div>
 
     <!-- what's at the center: a star, a black hole (one day a pair). Always in view. -->
@@ -42,12 +45,13 @@
       <p v-if="!rows.length" class="none">{{ listKind === 'yours' ? 'Nothing here is yours yet.' : 'None here.' }}</p>
       <template v-for="row in rows" :key="row.id">
         <h3 v-if="row.heading">{{ row.heading }}</h3>
+        <p v-else-if="row.note" class="none note">{{ row.note }}</p>
         <div v-else class="row" :class="{ on: row.key === selected, child: row.depth }">
           <button v-if="row.fold !== undefined" type="button" class="fold" :title="row.fold ? 'Fold' : 'Unfold'" :aria-label="(row.fold ? 'Fold ' : 'Unfold ') + row.name" :aria-expanded="row.fold ? 'true' : 'false'" @click="toggleFold(row.id)">
             <svg viewBox="-6 -6 12 12" aria-hidden="true"><path :d="row.fold ? 'M-4 -2L0 2L4 -2' : 'M-2 -4L2 0L-2 4'" /></svg>
           </button>
           <span v-else class="fold" aria-hidden="true" />
-          <button type="button" class="body" :disabled="!row.key" @click="press(row)">
+          <button type="button" class="body" :disabled="!row.key && row.fold === undefined" :title="row.title" @click="press(row)">
             <span class="pic">
               <img v-if="row.art" :src="row.art" alt="" />
               <span v-else-if="row.ring" class="belt-ring" />
@@ -77,6 +81,7 @@
 <script>
 import { mapActions, mapState } from 'pinia'
 import { STAR_KEY, FEDERATION } from '@orbiter8/sdk/system'
+import { SHIPS_SHOWN } from '@orbiter8/sdk/client'
 import { planetTypeName } from '@orbiter8/sdk/game/planet-types'
 import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore } from '@/stores/ui'
@@ -99,6 +104,13 @@ const KINDS = [
   { kind: 'ship', icon: 'ship', title: 'Ships' },
   { kind: 'yours', icon: 'yours', title: 'Yours' }
 ]
+/** The fold that holds the other pilots' ships in the tree. */
+const SHIPS_KEY = 'ships'
+/** Why a count can end in "+": the client loads your ship and the SHIPS_SHOWN most recently active
+ * (sdk/client.js loadSystem). In the game, ships know of each other by what they transmit; a ship shut
+ * down and parked (its pilot isn't playing) can go unnoticed among many. */
+const MORE_SHIPS = 'Ships know of each other by what they transmit. With this many here, ships shut down and parked may go unnoticed: there may be more.'
+
 /** Which stations. */
 const WANTS = [
   { want: null, icon: 'station', title: 'Every station' },
@@ -120,6 +132,7 @@ export default {
     return {
       KINDS,
       WANTS,
+      MORE_SHIPS,
       /** Rows unfolded by hand (the selection's own planet is always unfolded). */
       unfolded: {}
     }
@@ -141,8 +154,14 @@ export default {
     belt() {
       return beltKeys(this.systemObjects).map((key) => this.systemObjects[key])
     },
+    /** The ships here: yours first, then the others as the SDK ordered them (most recently active first). */
     ships() {
-      return (this.spriteIds.ships ?? []).map((key) => this.systemObjects[key]).filter(Boolean)
+      const ships = (this.spriteIds.ships ?? []).map((key) => this.systemObjects[key]).filter(Boolean)
+      return [...ships.filter((o) => o.isMine), ...ships.filter((o) => !o.isMine)]
+    },
+    /** As many ships as the client loads: there may be more here, unseen. */
+    shipsFull() {
+      return this.ships.length >= SHIPS_SHOWN
     },
     center() {
       const star = this.systemObjects[STAR_KEY]
@@ -159,7 +178,7 @@ export default {
     countWords() {
       const bodies = Object.values(this.systemObjects).filter((o) => o.type !== 'ship' && o.type !== 'section').length
       const ships = this.ships.length
-      return `${bodies} celestial ${bodies === 1 ? 'body' : 'bodies'} · ${ships} ${ships === 1 ? 'ship' : 'ships'}`
+      return `${bodies} celestial ${bodies === 1 ? 'body' : 'bodies'} · ${ships}${this.shipsFull ? '+' : ''} ${ships === 1 ? 'ship' : 'ships'}`
     },
     wantWords() {
       return WANTS.find((w) => w.want === this.listWant)?.title ?? ''
@@ -190,7 +209,7 @@ export default {
         case 'asteroid':
           return this.belt.filter((o) => o.type === 'asteroid').map((o) => asteroidRow(o))
         case 'ship':
-          return this.ships.map(shipRow)
+          return [...this.ships.map(shipRow), ...(this.shipsFull ? [{ id: 'more', note: MORE_SHIPS }] : [])]
         case 'yours': {
           const mine = all.filter((o) => o.isMine)
           return [...mine.flatMap((o) => [o.type === 'planet' ? planetRow(o) : asteroidRow(o), ...(stationOf(o) ? [stationRow(stationOf(o), 1)] : [])]), ...this.ships.filter((o) => o.isMine).map(shipRow)]
@@ -226,7 +245,20 @@ export default {
         for (const moon of moons) rows.push(moonRow(planet, moon, 1))
       })
       if (beltAt === -1) pushBelt()
-      if (this.ships.length) rows.push({ id: 'ships', heading: 'Ships here' }, ...this.ships.map(shipRow))
+      // the ships: yours always in view; the others folded into one row with their count, as the planets
+      // fold their moons, open when one of them is selected
+      if (this.ships.length) {
+        const yours = this.ships.filter((o) => o.isMine)
+        const others = this.ships.filter((o) => !o.isMine)
+        rows.push({ id: 'ships-heading', heading: 'Ships here' }, ...yours.map(shipRow))
+        if (others.length) {
+          const open = this.unfolded[SHIPS_KEY] ?? others.some((o) => o.key === this.selected)
+          const count = others.length + (this.shipsFull ? '+' : '')
+          const name = `${count} ${yours.length ? 'other ' : ''}${others.length === 1 && !this.shipsFull ? 'ship' : 'ships'}`
+          rows.push({ id: SHIPS_KEY, key: null, name, sub: this.shipsFull ? 'There may be more, shut down and parked' : 'Every ship transmitting here', title: this.shipsFull ? MORE_SHIPS : null, icon: 'ship', fold: open })
+          if (open) rows.push(...others.map((o) => ({ ...shipRow(o), depth: 1 })))
+        }
+      }
       return rows
     }
   },
@@ -267,10 +299,20 @@ export default {
   padding: 16px 62px 18px 18px;
   color: #e6dcf5;
   text-align: left;
+  --k-pad-top: 16px;
+  --k-pad-left: 18px;
+  --k-pad-right: 62px;
 }
 .objects-panel.narrow {
   width: calc(100vw - 34px);
   padding: 14px 12px 16px;
+  --k-pad-top: 14px;
+  --k-pad-left: 12px;
+  --k-pad-right: 12px;
+}
+/* (the tabs' own margin is the gap under them) */
+.k-stick-top {
+  padding-bottom: 0;
 }
 /* tabs: square, a way to somewhere (docs/ui-guide.md section 11) */
 .tabs {
@@ -533,5 +575,8 @@ h3 {
   margin: 14px;
   color: #bdb5d4;
   text-align: center;
+}
+.none.note {
+  font-size: 12.5px;
 }
 </style>

@@ -4,7 +4,7 @@
        what's fitted, what's out of action, and unloading parts at a planet of yours; damage; and the
        four built-in drones, set between mining and repairing. -->
   <div v-if="ship" class="k-panel ship-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="ship" /><span><b>{{ ship.name }}</b><small>Orbiter 8 · yours</small></span></span>
     </header>
     <p v-if="condition?.retreated" class="state k-needs">Retreated: repair before attacking again (a shipyard, or your drones in time).</p>

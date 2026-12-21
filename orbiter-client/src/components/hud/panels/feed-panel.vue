@@ -3,7 +3,7 @@
        first, from the Battle contract's events. Ones still running are pink: they need someone. Names
        go somewhere: a pilot's to their info card, a planet in this system to the planet. -->
   <div class="k-panel feed-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="siege" /><span><b>Sieges</b><small>Across the galaxy, as they happen</small></span></span>
     </header>
 

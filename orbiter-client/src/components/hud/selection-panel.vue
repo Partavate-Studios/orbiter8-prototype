@@ -16,7 +16,7 @@
     <!-- (in the corner, a menu covers it: away while one is up) -->
     <system-strip v-if="(!sheet || selected != null) && !(inCorner && menuOpen)" class="strip" :compact="sheet" />
 
-    <div v-if="object" class="card3 g-fr" :class="{ ship: isShip, besieged, listed: listOpen }">
+    <div v-if="object && !inCorner" class="card3 g-fr" :class="{ ship: isShip, besieged, listed: listOpen }">
       <!-- the corner brackets, in the home's color (not on the ship's card: Koda's purple frame) -->
       <template v-if="!isShip">
         <i v-for="corner in ['tl', 'tr', 'bl', 'br']" :key="corner" class="bracket" :class="corner" aria-hidden="true" />

@@ -4,18 +4,21 @@
        page's limit in its heading; amounts chosen on sliders, with the button beside them; a good or a
        part opens in place; and anything that can't be done says what it needs. -->
   <div v-if="object && planet" class="k-panel colony-panel" :class="{ narrow }">
-    <!-- the planet's own map (libs/planet-texture.js), faint behind the heading: this is the world you're building on -->
-    <div v-if="worldMap" class="world" :style="{ backgroundImage: 'url(' + worldMap + ')' }" aria-hidden="true" />
-    <header class="k-head">
-      <span class="k-title"><small-icon name="colony" /><span><b>{{ object.name }}</b><small>{{ planetTypeName(planet.class) }} · size {{ planet.size }} · {{ levelName }}</small></span></span>
-    </header>
-    <p v-if="siege" class="state k-needs">Under siege: production has stopped.</p>
-    <p v-else-if="planet.building" class="state">{{ BUILDING_NAMES[planet.building] }} under way: ready {{ readyWords(planet.readyAt) }}.</p>
+    <!-- the world, the heading and the tabs stay put while the page scrolls under them -->
+    <div class="k-stick-top">
+      <!-- the planet's own map (libs/planet-texture.js), faint behind the heading: this is the world you're building on -->
+      <div v-if="worldMap" class="world" :style="{ backgroundImage: 'url(' + worldMap + ')' }" aria-hidden="true" />
+      <header class="k-head">
+        <span class="k-title"><small-icon name="colony" /><span><b>{{ object.name }}</b><small>{{ planetTypeName(planet.class) }} · size {{ planet.size }} · {{ levelName }}</small></span></span>
+      </header>
+      <p v-if="siege" class="state k-needs">Under siege: production has stopped.</p>
+      <p v-else-if="planet.building" class="state">{{ BUILDING_NAMES[planet.building] }} under way: ready {{ readyWords(planet.readyAt) }}.</p>
 
-    <div class="k-tabs pages" role="tablist">
-      <button v-for="tab in pages" :key="tab.key" type="button" role="tab" class="k-tab" :class="{ on: page === tab.key }" :aria-selected="page === tab.key ? 'true' : 'false'" :title="tab.label" @click="go(tab.key)">
-        <small-icon :name="tab.icon" /><span v-if="!narrow || page === tab.key">{{ tab.label }}</span>
-      </button>
+      <div class="k-tabs pages" role="tablist">
+        <button v-for="tab in pages" :key="tab.key" type="button" role="tab" class="k-tab" :class="{ on: page === tab.key }" :aria-selected="page === tab.key ? 'true' : 'false'" :title="tab.label" @click="go(tab.key)">
+          <small-icon :name="tab.icon" /><span v-if="!narrow || page === tab.key">{{ tab.label }}</span>
+        </button>
+      </div>
     </div>
 
     <!-- People: landing colonists from the ship, taking people aboard -->
@@ -456,7 +459,8 @@ export default {
   mask-image: linear-gradient(#000 25%, transparent);
   pointer-events: none;
 }
-.colony-panel > :not(.world) {
+.colony-panel > :not(.k-stick-top),
+.k-stick-top > :not(.world) {
   position: relative;
 }
 .state {

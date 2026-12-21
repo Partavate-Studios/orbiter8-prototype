@@ -38,6 +38,7 @@
         </span>
       </span>
       <button v-if="beside" type="button" class="sib" :title="beside.next.name" :aria-label="'Next: ' + beside.next.name" @click="go(beside.next.key)">›</button>
+      <button type="button" class="info g-med" title="Everything about it (I)" aria-label="Information" @click="info">i</button>
       <button type="button" class="tog g-pill" :class="{ held: ringMenuOpen }" :title="ringMenuOpen ? 'Fold the menu (Esc)' : 'Open the menu, at its own zoom'" :aria-pressed="ringMenuOpen ? 'true' : 'false'" @click="toggle">
         <span class="tog-in">
           <svg viewBox="-12 -12 24 24" aria-hidden="true"><path :d="ringMenuOpen ? FOLD : LINES" /></svg>
@@ -52,13 +53,13 @@
       :key="kid.key"
       type="button"
       class="kid"
-      :class="{ mine: kid.mine, besieged: kid.besieged }"
+      :class="{ mine: kid.mine, besieged: kid.besieged, port: kid.port }"
       :style="{ left: kid.x + 'px', top: kid.y + 'px', width: kid.w + 'px', marginLeft: -kid.w / 2 + 'px' }"
       :title="'Down to ' + kid.name"
       @click="go(kid.key)"
     >
       <span class="gem g-med g-halo">
-        <ring-art :art="kid.art" :size="28" />
+        <ring-art :art="kid.art" :size="kid.port ? 40 : 28" />
         <b v-if="kid.count" class="g-count">{{ kid.count }}</b>
       </span>
       <span class="kid-name">{{ kid.name }}</span>
@@ -76,11 +77,13 @@
       :title="act.key <= 9 ? `${act.option.text} (${act.key})` : act.option.text"
       @click="run(act.option)"
     >
-      <span class="gem g-med g-halo"><small-icon :name="act.icon" /><i v-if="act.isMain" class="g-wash" /></span>
+      <span class="gem g-med"><small-icon :name="act.icon" /></span>
       <span class="words">
         <span class="word">{{ act.word }}</span>
         <small v-if="act.note" class="note" :class="{ pink: act.needsYou }">{{ act.note }}</small>
       </span>
+      <kbd v-if="act.key <= 9" aria-hidden="true">{{ act.key }}</kbd>
+      <i class="g-wash" />
     </button>
   </div>
 </template>
@@ -94,20 +97,22 @@ import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { CARD_THEMES, cardThemeKey } from '@/libs/card-theme'
 import { STAR_CLASSES } from '@/libs/palette'
-import { ASTEROID_ART, DUST_ART, PORT_ART, beltKeys, bodySphere, sphere } from '@/libs/body-art'
+import STATION_ART from '@/assets/art/station-wheel.svg'
+import { ASTEROID_ART, DUST_ART, beltKeys, bodySphere, sphere } from '@/libs/body-art'
 import SmallIcon from './small-icon.vue'
 import { actionsFor, cardButtons, runAction } from './card-actions'
 import { ringOnScreen, dockedAt, RING_MIN_PX } from './ring-geometry'
-import { EDGE, CARD_WIDTH } from './layout'
+import { EDGE } from './layout'
 
 const FOLD = 'M-6 3L0 -3L6 3'
 const LINES = 'M-6 -5H6M-6 0H6M-6 5H6'
 const TYPE_WORDS = { star: 'Star', planet: 'Planet', moon: 'Moon', station: 'Space station', ship: 'Ship', asteroid: 'Asteroid', section: 'Belt' }
-/** A gem is this far across; an action's label needs about this much room beside it. */
+/** A gem is this far across. */
 const GEM = 46
-const LABEL_ROOM = 120
-/** The system strip over the card (selection-panel.vue .strip). */
-const STRIP_WIDTH = 440
+/** The actions' column: how far it stands off the ring, how wide a row is at least, and from one row to the next. */
+const ACT_GAP = 20
+const ACT_WIDTH = 150
+const ACT_STEP = 48
 
 /** A thing's small picture: a sphere, the game's art, or a small icon. */
 const RingArt = {
@@ -204,6 +209,8 @@ export default {
         note,
         count,
         mine: Boolean(c.isMine),
+        // (the port: the chip people look for most, so it's bigger and lit; Koda, 2026-12-21)
+        port: c.type === 'station',
         besieged: Boolean((c.type === 'planet' || c.type === 'asteroid') && c.objectId != null && player.siegeAt?.(c.objectId)),
         art: this.art(c, 28)
       })
@@ -211,7 +218,7 @@ export default {
         const station = objects[owner.stationKey]
         if (station?.type !== 'station') return []
         const docked = dockedAt(station.key, objects).length
-        return [chip(station, docked ? docked + ' docked' : 'station', docked)]
+        return [chip(station, docked ? 'port · ' + docked + ' docked' : 'port', docked)]
       }
       if (o.type === 'star') {
         // the planets, and the belt (one chip for it: its places are beside each other once you're there)
@@ -241,21 +248,15 @@ export default {
       const barY = Math.max(-Rm - 40, -H / 2 + 104 - cy)
       if (!this.ringMenuOpen) return { barY, left: false, kids: [], acts: [], stalks: [] }
 
-      // right is do: on the ring's curve while they fit under the bar, else a straight column beside it
+      // right is do: one column of equal rows beside the ring, centered on it (Koda, 2026-12-21: on the
+      // ring's curve, at different sizes, they had nothing to line up against and didn't flow)
       const n = this.buttons.length
-      const ra = Rm + 32
-      const stepA = Math.asin(Math.min(1, 56 / ra))
-      const onArc = ((n - 1) / 2) * stepA <= Math.asin(Math.max(0, Math.min(1, (Rm - 7) / ra)))
-      const reach = ra + GEM / 2 + LABEL_ROOM
-      // (the right has the card in its corner; the left is taken when the right has no room and it has)
-      const left = cx + reach > W / 2 - (CARD_WIDTH + 2 * EDGE) && reach - cx < W / 2 - EDGE
+      const ra = Rm + ACT_GAP
+      const reach = ra + ACT_WIDTH
+      // (the left is taken when the right has no room and it has)
+      const left = cx + reach > W / 2 - EDGE && reach - cx < W / 2 - EDGE
       const side = left ? -1 : 1
-      const top = Math.max((-(n - 1) / 2) * 54, -Rm + 8)
-      const acts = this.buttons.map((button, i) => {
-        const a = (i - (n - 1) / 2) * stepA
-        const at = onArc ? { x: side * ra * Math.cos(a), y: ra * Math.sin(a) } : { x: side * ra, y: top + i * 54 }
-        return { ...button, x: Math.round(at.x), y: Math.round(at.y) }
-      })
+      const acts = this.buttons.map((button, i) => ({ ...button, x: side * ra, y: Math.round((i - (n - 1) / 2) * ACT_STEP) }))
 
       // down is in: on the curve while they fit under it, else a straight row
       const m = this.children.length
@@ -268,19 +269,16 @@ export default {
         return curved ? { x: rk * Math.cos(a), y: rk * Math.sin(a) } : { x: (i - (m - 1) / 2) * space, y: rk }
       })
       // clear of the actions that come down beside them
-      const low = acts.filter((act) => act.y + GEM / 2 > rk - 34).map((act) => Math.abs(act.x))
+      const low = acts.filter((act) => act.y + ACT_STEP / 2 > rk - 34).map((act) => Math.abs(act.x) + GEM / 2)
       if (low.length && m) {
         const limit = Math.min(...low) - GEM / 2 - 6 - space / 2
         const edge = Math.max(...spots.map((spot) => side * spot.x))
         if (edge > limit) spots = spots.map((spot) => ({ x: spot.x - side * (edge - limit), y: spot.y }))
       }
-      // a straight row stays clear of the card and its strip in the bottom right corner
-      if (!curved && m) {
-        const limit = W / 2 - cx - (STRIP_WIDTH + 2 * EDGE) - space / 2
-        const edge = Math.max(...spots.map((spot) => spot.x))
-        if (edge > limit) spots = spots.map((spot) => ({ x: spot.x - (edge - limit), y: spot.y }))
-      }
-      const floor = H / 2 - cy - 64
+      // (the port's bigger gem keeps its distance from the chip beside it)
+      if (m > 1 && this.children[0].port) spots[0] = { x: spots[0].x - 10, y: spots[0].y }
+      // (over Minerva and the strips along the bottom)
+      const floor = H / 2 - cy - 132
       const kids = this.children.map((kid, i) => ({ ...kid, x: Math.round(spots[i].x), y: Math.round(Math.min(spots[i].y, floor)), w: Math.round(space - 4) }))
       // the stalks: from the ring to each chip on its curve (none for a row, where they'd cross, or
       // when the ring is bigger than the menu's)
@@ -312,7 +310,7 @@ export default {
         const star = STAR_CLASSES[o.spectral] ?? STAR_CLASSES.G
         return { style: { ...sphere(star.core, star.mid, star.glow, size), boxShadow: `0 0 6px ${star.glow}88` } }
       }
-      if (o.type === 'station') return { img: PORT_ART }
+      if (o.type === 'station') return { img: STATION_ART }
       if (o.type === 'asteroid') return { img: ASTEROID_ART[o.composition] ?? ASTEROID_ART[0] }
       if (o.type === 'section') return { img: DUST_ART }
       if (o.type === 'ship') return { icon: 'ship' }
@@ -325,6 +323,10 @@ export default {
     toggle() {
       this.o8audio.playEffect('click')
       useUIStore().toggleScope()
+    },
+    info() {
+      this.o8audio.playEffect('click')
+      useUIStore().openMenu('info')
     },
     run(option) {
       this.o8audio.playEffect('click')
@@ -450,6 +452,17 @@ button:focus-visible {
   background: #ffffff14;
   color: #ffffff;
 }
+.info {
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  color: #ffffff;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 16px;
+  font-style: italic;
+  font-weight: bold;
+  line-height: 1;
+}
 .tog {
   height: 28px;
   margin-left: 4px;
@@ -504,8 +517,7 @@ button:focus-visible {
 .kid .gem {
   --c: inherit;
 }
-.kid:hover .gem,
-.act:hover .gem {
+.kid:hover .gem {
   border-color: #ffffff;
 }
 .kid.mine .gem {
@@ -515,6 +527,65 @@ button:focus-visible {
 .kid.besieged .gem::after {
   inset: -6px;
   border: 1.6px dashed var(--o8-pink-light);
+}
+/* the port: the one people look for. A bigger gem, lit from inside, its halo breathing; still one of
+   the family (the same glass, the same purples) */
+.kid.port {
+  margin-top: -30px;
+  font-size: 13px;
+}
+.kid.port .gem {
+  width: 60px;
+  height: 60px;
+  border-width: 2px;
+  border-color: #efe7ff;
+  background:
+    radial-gradient(circle at 34% 24%, #ffffff88 0 6%, #ffffff00 36%),
+    radial-gradient(circle at 50% 58%, #8b5cf6, #3a2580 62%, #1a1138 92%);
+  box-shadow:
+    0 0 18px #9d7bffaa,
+    inset 0 0 12px #c9b8ff88;
+}
+.kid.port.mine .gem {
+  border-color: var(--o8-yellow-light);
+  box-shadow:
+    0 0 18px color-mix(in srgb, var(--o8-yellow) 60%, transparent),
+    inset 0 0 12px #c9b8ff88;
+}
+.kid.port .gem::after {
+  inset: -7px;
+  border-color: #cdbfffaa;
+  animation: port-breathe 2.6s ease-in-out infinite alternate;
+}
+.kid.port.besieged .gem::after {
+  animation: none;
+}
+.kid.port .kid-name {
+  overflow: visible;
+  font-weight: 700;
+  color: #ffffff;
+}
+.kid.port small {
+  color: #cdbfff;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+@keyframes port-breathe {
+  from {
+    opacity: 0.45;
+    scale: 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1.07;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kid.port .gem::after {
+    animation: none;
+  }
 }
 .kid-name {
   max-width: 100%;
@@ -530,63 +601,74 @@ button:focus-visible {
   color: var(--o8-yellow-light);
 }
 
-/* right is do: every action a round well and its word */
+/* right is do: every action a row of the bar's own dark glass, all one size in one column; the main
+   one is picked out by a lit gem and a brighter edge, never a bigger or a louder shape */
 .act {
   display: flex;
   align-items: center;
   gap: 9px;
+  min-width: 150px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px 0 4px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 45%, #5a4c8c);
+  border-radius: 20px;
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #150f2bee), #130d27ee 55%, #0d0920f2);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 10px color-mix(in srgb, var(--c) 22%, transparent);
   white-space: nowrap;
   text-align: left;
-  text-shadow:
-    0 0 6px #0b0916,
-    0 0 3px #0b0916;
-  transform: translate(-23px, -50%);
+  transform: translate(0, -50%);
 }
 .left .act {
   flex-direction: row-reverse;
+  padding: 0 4px 0 12px;
   text-align: right;
-  transform: translate(calc(-100% + 23px), -50%);
+  transform: translate(-100%, -50%);
+}
+.act:hover {
+  border-color: #ffffff;
 }
 .act .gem {
-  --c: #b9a0ff;
+  --c: #7d6bc0;
+  width: 30px;
+  height: 30px;
   color: #ffffff;
+}
+.act .gem .small-icon {
+  width: 17px;
+  height: 17px;
+}
+.act .words {
+  flex: 1;
 }
 .act .word {
   display: block;
-  color: #efe7ff;
+  color: #e6dcf5;
+  font-size: 13.5px;
 }
-/* the main action: the same well, lit (a brighter rim and a glow), never another shape */
-/* (a bigger gem: it stands as clear of the ring as the others) */
+.act kbd {
+  color: #9088aa;
+  font: inherit;
+  font-size: 10px;
+}
+/* the main action */
 .act.main {
-  transform: translate(-19px, -50%);
-}
-.left .act.main {
-  transform: translate(calc(-100% + 19px), -50%);
+  border-color: color-mix(in srgb, var(--c) 55%, #ffffff);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 14px color-mix(in srgb, var(--c) 50%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--c) 18%, transparent);
 }
 .act.main .gem {
   --c: #8b5cf6;
-  width: 54px;
-  height: 54px;
-  border: 2px solid #efe7ff;
-  background:
-    radial-gradient(circle at 34% 26%, #ffffffaa 0 8%, #ffffff00 36%),
-    linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
-  box-shadow:
-    0 0 20px #8b5cf6dd,
-    0 0 4px #efe7ff99,
-    inset 0 -8px 12px #3a1f9088;
-}
-.act.main .gem::after {
-  inset: -7px;
-  border-color: #b9a0ffaa;
-}
-.act.main .gem .small-icon {
-  width: 26px;
-  height: 26px;
+  border-color: #efe7ff;
 }
 .act.main .word {
   color: #ffffff;
-  font-size: 15px;
   font-weight: bold;
 }
 .note {

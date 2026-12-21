@@ -5,7 +5,7 @@
        with room to grow: achievements and corporate rank have their places, switched off. Everything
        here is public on chain. -->
   <div class="profile-panel" :class="{ narrow }">
-    <header>
+    <header class="k-stick-top">
       <span class="avatar" :class="{ me }"><small-icon name="you" /></span>
       <span class="who">
         <b :style="{ fontSize: nameSize + 'px' }">{{ name }}</b>
@@ -201,15 +201,19 @@ export default {
 .profile-panel.narrow {
   width: calc(100vw - 34px);
   padding: 14px 14px 16px;
+  --k-pad-top: 14px;
+  --k-pad-bottom: 16px;
+  --k-pad-left: 14px;
+  --k-pad-right: 14px;
 }
 header {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding-right: 52px;
+  --k-clear: 52px;
 }
 .narrow header {
-  padding-right: 0;
+  --k-clear: 0px;
 }
 .avatar {
   flex: none;

@@ -40,7 +40,7 @@ const MIN_ROOM_BESIDE_MENU_PX = 180
 const BODIES = ['planet', 'asteroid', 'star']
 /** What can also be looked at that closely in the 3D trial (closestScale). */
 const CLOSE_UPS = ['ship', 'station', 'shell', 'moon']
-const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid']
+const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid', 'info']
 
 /** The old list menus' names still open the list, on that kind (the P key, older callers). */
 const LIST_KINDS = { planets: 'planet', ports: 'station', ships: 'ship' }
@@ -397,6 +397,8 @@ export const useUIStore = defineStore('UI', {
       }
     },
     selectNone() {
+      // (its info goes with it)
+      if (this.hud.menuState.infoMenu) this.closeMenu()
       this.neighborViewPending = false
       this.selectedSprite = null
       this.viewport.xTween = null
@@ -726,6 +728,8 @@ export const useUIStore = defineStore('UI', {
       this.viewport.scaleTween.useGeometric()
     },
     openMenu(menu) {
+      // (the selection's info needs a selection)
+      if (menu === 'info' && this.selectedSprite == null) return
       this.closeMenu()
       if (LIST_KINDS[menu]) {
         this.setList(LIST_KINDS[menu])

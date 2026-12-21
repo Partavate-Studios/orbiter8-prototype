@@ -4,7 +4,7 @@
        screen standard: each group has its limit in its heading; the next step lists what it needs and
        which of those you're short of, so a Build that can't be pressed says why. -->
   <div v-if="asteroid && info" class="k-panel asteroid-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="asteroid" /><span><b>{{ asteroid.name }}</b><small>{{ asteroid.compositionName }} · size {{ asteroid.size }} · yields {{ yieldsText }}</small></span></span>
     </header>
 

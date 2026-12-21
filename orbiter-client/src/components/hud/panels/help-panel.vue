@@ -3,7 +3,7 @@
        grow, was buried). So: how planets grow comes first, as the screen's main way on; then a new
        pilot's first steps, ticked off as they're done (yellow: yours); then the keys. -->
   <div class="k-panel help-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="help" /><span><b>Help</b><small>How the galaxy works</small></span></span>
     </header>
 

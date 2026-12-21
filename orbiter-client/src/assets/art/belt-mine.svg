@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-60 -60 120 120">
+<!-- An asteroid's Mine: a derrick on the rock with its mining drones carrying ore up to it (Orbiter 8 art, 120 units square, centered; drawn for the game's "How planets grow" screen, free to use anywhere) -->
+<defs><clipPath id="bm-rock"><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z"/></clipPath></defs>
+<g transform="translate(-6 14)">
+<path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" fill="#5f6670"/>
+<g clip-path="url(#bm-rock)"><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" transform="translate(-7 -6)" fill="#8d96a3"/><path d="M-30 -24Q-14 -38 4 -33Q24 -36 32 -20Q42 -6 36 8Q38 24 22 30Q6 40 -12 33Q-32 34 -36 18Q-44 3 -38 -10Q-38 -20 -30 -24Z" transform="translate(-16 -14) scale(0.8)" fill="#b9c2cc" opacity="0.55"/><path d="M-30 6L-6 -2L14 10L36 0" stroke="#d9c9a3" stroke-width="2" fill="none" opacity="0.8"/><circle cx="-14" cy="16" r="4" fill="#4a5059"/><circle cx="18" cy="20" r="3" fill="#4a5059"/></g>
+<path d="M-6 -31L0 -56L6 -31Z" fill="none" stroke="#f4eefc" stroke-width="2" stroke-linejoin="round"/><path d="M-4 -40H4M-2.5 -48H2.5" stroke="#f4eefc" stroke-width="1.5"/>
+<path d="M-12 -31H12V-27H-12Z" fill="#e5cfff" stroke="#ffffff" stroke-width="0.8"/>
+<path d="M0 -56V-58" stroke="#ffffff" stroke-width="2"/>
+</g>
+<g fill="#f4eefc"><g transform="translate(30 -22) rotate(-150)"><path d="M5 0L-3.6 -3.8L-1.8 0L-3.6 3.8Z"/></g><g transform="translate(40 -6) rotate(-120)"><path d="M5 0L-3.6 -3.8L-1.8 0L-3.6 3.8Z"/></g><g transform="translate(22 -38) rotate(-170)"><path d="M5 0L-3.6 -3.8L-1.8 0L-3.6 3.8Z"/></g></g>
+<g fill="#ffd65c"><circle cx="34" cy="-20" r="1.6"/><circle cx="44" cy="-3" r="1.6"/><circle cx="27" cy="-37" r="1.6"/></g>
+<path d="M44 6Q38 -30 6 -42" fill="none" stroke="#c3b3da" stroke-width="0.8" stroke-dasharray="2 3" opacity="0.7"/>
+</svg>

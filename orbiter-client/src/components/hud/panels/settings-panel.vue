@@ -3,7 +3,7 @@
        Minerva's voice are; and the way back to the title. Each setting is a row of steps, the current
        one lit (a choice, so squares). In dev builds, the cheat. -->
   <div class="k-panel settings-panel" :class="{ narrow }">
-    <header class="k-head">
+    <header class="k-head k-stick-top">
       <span class="k-title"><small-icon name="settings" /><span><b>Settings</b><small>Kept in this browser</small></span></span>
     </header>
 
