@@ -501,9 +501,9 @@ export default {
   right: 14%;
 }
 .logo :deep(svg) {
-  width: 9.6cqw;
+  width: 7.6cqw;
   height: auto;
-  margin-top: 0.5cqh;
+  margin-top: 0.3cqh;
   overflow: visible;
   filter: drop-shadow(0 0 0.5cqh #8f9bffcc);
 }
