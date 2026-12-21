@@ -113,6 +113,8 @@ export function buildSystem(system, playerAccount) {
       system.keeper === 'federation' ? FEDERATION : system.keeper ? (system.avatarNames[system.keeper] ?? '') : '',
     mayName: system.mayName ?? false,
     namingOwns: system.namingOwns ?? false,
+    // ships here that aren't drawn: past the most recently active (sdk/client.js loadSystem, sdk/crowd.js)
+    shipsNotShown: system.shipsNotShown ?? 0,
     named: system.named ?? true
   })
 

@@ -470,6 +470,25 @@ export function createGame(runner, addresses, { startBlock = 0, logChunk } = {})
       return { pilots: logs.map((l) => l.args[0].toLowerCase()), toBlock }
     },
 
+    /**
+     * Call signs given or changed after `fromBlock` (Registered, CallsignChanged), oldest first, and the
+     * block read up to: [{ pilot, callsign }]. Events, so listing every call sign isn't a call per pilot.
+     */
+    async callsignsSince(fromBlock = -1) {
+      fromBlock = Math.max(fromBlock, startBlock - 1)
+      const latest = await provider.getBlockNumber()
+      if (latest <= fromBlock) return { names: [], toBlock: fromBlock }
+      const [given, changed] = await Promise.all([
+        queryChunked(pilots, pilots.filters.Registered(), fromBlock + 1, latest, logChunk),
+        queryChunked(pilots, pilots.filters.CallsignChanged(), fromBlock + 1, latest, logChunk)
+      ])
+      const names = [...given, ...changed]
+        .filter((l) => l.args[l.fragment.name === 'Registered' ? 2 : 1])
+        .sort((a, b) => a.blockNumber - b.blockNumber || a.index - b.index)
+        .map((l) => ({ pilot: l.args[0].toLowerCase(), callsign: l.args[l.fragment.name === 'Registered' ? 2 : 1] }))
+      return { names, toBlock: latest }
+    },
+
     /** The pilots whose ships are at `cell`, among `addresses`: [{ address, shipId, name, callsign }]. */
     async shipsAt(cell, addresses) {
       const all = await Promise.all(addresses.map((a) => pilots.pilotOf(a).then((p) => [a, p])))

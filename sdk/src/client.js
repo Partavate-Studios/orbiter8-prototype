@@ -18,10 +18,12 @@ import { starTraits, genesisName } from './traits'
 import { planet as derivePlanet, planetCount, looks, moonName, planetName } from './system-gen'
 import { portNames, buyCost, sellProceeds, fee, baysCost, MODE, isSolStation } from './market'
 import { SESSION_HOURS, loadKey, saveKey, forgetKey, newKey, keySigner, sweep } from './session-key'
+import { shipCandidates } from './crowd'
 import { createEventLog } from './event-log'
 import { tradesSinceArrival } from './game/docking'
 import { hasBelt, outsidePlanet, section as beltSection, dust, asteroidName, COMPOSITION_NAMES, SECTIONS } from './belt-gen'
-import { cellOf, indexOf, kindOf, bodyId, KIND } from './body-id'
+import { cellOf, indexOf, bodyId, KIND } from './body-id'
+import { readLeaderboard } from './leaderboard'
 
 /** A trade line's price limit allows this much movement since the prices were read (B23). */
 export const SLIPPAGE = 0.02
@@ -149,6 +151,8 @@ export function createGameClient() {
   let discovered = 0 // stars discovered so far, galaxy-wide (plus Sol: the count the title shows)
   let discoveredBlock = -1
   let leaderboard = null
+  const callsignOf = new Map() // every pilot's call sign, from the events (game.callsignsSince)
+  let callsignsBlock = -1
 
   /** Reads the registrations and discoveries since the last read, so each refresh reads only what's new. */
   async function countPilotsAndStars() {
@@ -414,19 +418,29 @@ export function createGameClient() {
       const pilot = String(address).toLowerCase()
       if ((lastSeen.get(pilot) ?? -1) < block) lastSeen.set(pilot, block)
     }
-    const [planets, ports, sieges, everyone, recentTrades, keeper, naming, capacity] = await Promise.all([
+    // The recent events: who traded and arrived where (and joined: new ships start at Sol).
+    const recent = game.blockNumber().then(async (latest) => {
+      const [all, arrivals, joined] = await Promise.all([logs.trades.update(latest), logs.arrivals.update(latest), logs.registrations.update(latest)])
+      for (const event of all) seen(event.sender, event.block)
+      for (const event of arrivals) seen(event.pilot, event.block)
+      for (const event of joined) seen(event.pilot, event.block)
+      return { all, arrivals }
+    })
+    const keeperRead = game.keeperOf(cell)
+    const siegesRead = game.siegesAt(cell)
+    // Whose ships to read (sdk/crowd.js): everyone in a quiet galaxy; in a crowded one, who the events place here.
+    const shipsRead = Promise.all([recent, keeperRead, siegesRead]).then(async ([{ arrivals }, keeper, sieges]) => {
+      const { read, more } = shipCandidates({ cell, pilots, arrivals, lastSeen, always: [state.account, keeper, ...sieges.map((s) => s.attacker)] })
+      return { ships: await game.shipsAt(cell, read), more }
+    })
+    const [planets, ports, sieges, { ships: everyone, more: moreShips }, recentTrades, keeper, naming, capacity] = await Promise.all([
       star?.state === STATE.STAR ? game.system(cell, goods, planetCount(seed, cell)) : [],
       game.portsAt(cell),
-      game.siegesAt(cell),
-      game.shipsAt(cell, pilots),
+      siegesRead,
+      shipsRead,
       // A trade docks its pilot only if it came after the pilot's latest arrival (docking.js).
-      game.blockNumber().then(async (latest) => {
-        const [all, arrivals] = await Promise.all([logs.trades.update(latest), logs.arrivals.update(latest)])
-        for (const event of all) seen(event.sender, event.block)
-        for (const event of arrivals) seen(event.pilot, event.block)
-        return tradesSinceArrival(all, arrivals)
-      }),
-      game.keeperOf(cell),
+      recent.then(({ all, arrivals }) => tradesSinceArrival(all, arrivals)),
+      keeperRead,
       state.pilot ? game.mayNameStar(cell, state.account) : { may: false, becomesOwner: false },
       // The capacity grows as pilots register; a stale one makes stocks (capacity - shortfall) go
       // negative, which flips buying and selling in the trade menu.
@@ -436,11 +450,12 @@ export function createGameClient() {
     trades = recentTrades
     // A busy star can hold any number of parked ships (Sol, in time, thousands). The system shows the
     // player's own and the SHIPS_SHOWN most recently active; the rest are there but not drawn.
-    const here = everyone
+    const ranked = everyone
       .map((ship) => ({ ship, mine: ship.address === state.account, at: lastSeen.get(ship.address) ?? -1 }))
       .sort((a, b) => b.mine - a.mine || b.at - a.at || b.ship.shipId - a.ship.shipId)
-      .slice(0, SHIPS_SHOWN)
-      .map(({ ship }) => ship)
+    const here = ranked.slice(0, SHIPS_SHOWN).map(({ ship }) => ship)
+    // the ships here that aren't drawn: read but past SHIPS_SHOWN, and those the events place here unread
+    const shipsNotShown = ranked.length - here.length + moreShips
     onProgress(50)
     const names = await Promise.all(planets.map((p) => (p.owner ? game.namesOf(p.id) : null)))
     const mine = planets.filter((p) => p.owner === state.account)
@@ -478,6 +493,7 @@ export function createGameClient() {
       planets: {},
       shipIds: here.map((s) => s.shipId),
       ships: {},
+      shipsNotShown,
       avatarNames,
       recentTrades: trades.map((t) => ({ sender: t.sender, planetId: t.port })),
       // for the screens that show them
@@ -986,7 +1002,8 @@ export function createGameClient() {
       game = createGame(signer, network.contracts, { startBlock: network.startBlock, logChunk: network.logChunkBlocks })
       state.contracts = { ...network.contracts }
       const startBlock = network.startBlock ?? 0
-      pilotsBlock = discoveredBlock = startBlock - 1
+      pilotsBlock = discoveredBlock = callsignsBlock = startBlock - 1
+      callsignOf.clear()
       logs = {
         trades: createEventLog({ read: game.trades, lookback: LOOKBACK_BLOCKS, startBlock }),
         arrivals: createEventLog({ read: game.arrivals, lookback: LOOKBACK_BLOCKS, startBlock }),
@@ -1012,19 +1029,7 @@ export function createGameClient() {
       const fresh = leaderboard && Date.now() - leaderboard.loadedAt < 60_000
       if (!fresh || refresh) {
         await countPilotsAndStars()
-        const [names, bodies] = await Promise.all([game.callsigns(pilots), game.claimedPlanets()])
-        // Planets only: asteroids are claimed too (D72) but don't count as planets here.
-        const claimed = bodies.filter((c) => kindOf(c.id) === KIND.PLANET)
-        const views = await Promise.all(claimed.map((c) => game.planetView(c.id)))
-        const players = await Promise.all(
-          pilots.map(async (address) => ({
-            address,
-            name: names[address],
-            planets: claimed.filter((c) => c.owner === address).length,
-            ports: claimed.filter((c, i) => c.owner === address && views[i].level >= 4).length,
-            credits: await game.balance(address)
-          }))
-        )
+        const players = await readLeaderboard(game, pilots)
         leaderboard = { players, loadedAt: Date.now() }
       }
       return leaderboard
@@ -1053,8 +1058,11 @@ export function createGameClient() {
     /** Every call sign in use, lowercased. */
     async listCallsigns() {
       if (!game) return null
-      await countPilotsAndStars()
-      return new Set(Object.values(await game.callsigns(pilots)).map((c) => c.toLowerCase()))
+      // (from the events, read only since last time: a call per pilot was 20,000 calls in a crowded galaxy)
+      const fresh = await game.callsignsSince(callsignsBlock)
+      for (const { pilot, callsign } of fresh.names) callsignOf.set(pilot, callsign)
+      callsignsBlock = fresh.toBlock
+      return new Set([...callsignOf.values()].map((c) => c.toLowerCase()))
     },
 
     async refreshBalance() {

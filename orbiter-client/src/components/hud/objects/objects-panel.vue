@@ -161,7 +161,15 @@ export default {
     },
     /** As many ships as the client loads: there may be more here, unseen. */
     shipsFull() {
-      return this.ships.length >= SHIPS_SHOWN
+      return this.ships.length >= SHIPS_SHOWN || this.shipsUnseen > 0
+    },
+    /** Ships the client knows are here but doesn't draw (sdk/crowd.js): a count, once the galaxy is crowded. */
+    shipsUnseen() {
+      return this.systemObjects[STAR_KEY]?.shipsNotShown ?? 0
+    },
+    /** "+" for "maybe more", or "+ 340" when the recent events say how many. */
+    plus() {
+      return this.shipsUnseen ? ' + ' + this.shipsUnseen.toLocaleString('en-US') : this.shipsFull ? '+' : ''
     },
     center() {
       const star = this.systemObjects[STAR_KEY]
@@ -178,7 +186,7 @@ export default {
     countWords() {
       const bodies = Object.values(this.systemObjects).filter((o) => o.type !== 'ship' && o.type !== 'section').length
       const ships = this.ships.length
-      return `${bodies} celestial ${bodies === 1 ? 'body' : 'bodies'} · ${ships}${this.shipsFull ? '+' : ''} ${ships === 1 ? 'ship' : 'ships'}`
+      return `${bodies} celestial ${bodies === 1 ? 'body' : 'bodies'} · ${ships}${this.plus} ${ships === 1 && !this.shipsFull ? 'ship' : 'ships'}`
     },
     wantWords() {
       return WANTS.find((w) => w.want === this.listWant)?.title ?? ''
@@ -253,9 +261,9 @@ export default {
         rows.push({ id: 'ships-heading', heading: 'Ships here' }, ...yours.map(shipRow))
         if (others.length) {
           const open = this.unfolded[SHIPS_KEY] ?? others.some((o) => o.key === this.selected)
-          const count = others.length + (this.shipsFull ? '+' : '')
+          const count = others.length + this.plus
           const name = `${count} ${yours.length ? 'other ' : ''}${others.length === 1 && !this.shipsFull ? 'ship' : 'ships'}`
-          rows.push({ id: SHIPS_KEY, key: null, name, sub: this.shipsFull ? 'There may be more, shut down and parked' : 'Every ship transmitting here', title: this.shipsFull ? MORE_SHIPS : null, icon: 'ship', fold: open })
+          rows.push({ id: SHIPS_KEY, key: null, name, sub: this.shipsUnseen ? 'The most recently active shown' : this.shipsFull ? 'There may be more, shut down and parked' : 'Every ship transmitting here', title: this.shipsFull ? MORE_SHIPS : null, icon: 'ship', fold: open })
           if (open) rows.push(...others.map((o) => ({ ...shipRow(o), depth: 1 })))
         }
       }
