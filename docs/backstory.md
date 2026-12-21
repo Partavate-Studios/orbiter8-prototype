@@ -109,10 +109,11 @@ never into the empty dark between them. A bigger bank reaches farther stars, but
 ends at a sun.
 
 The Orbiter 8 was built as a next-generation prototype, with the strongest hull, the most powerful
-engines and the most advanced onboard AI of its day: the latest Minerva console. Under the sole
-command of that console, the Orbiter 8 dove into a charging orbit around our sun, the second ship
-ever to survive one. The first, a customized Orbiter 6, charged, jumped, and was never heard from
-again. It is still out there, somewhere in deep space. The Orbiter 8, however, not only left our solar
+engines and the most advanced onboard AI of its day: the latest Minerva console. With no
+body aboard, only a human mind awake inside that console beside Minerva, the Orbiter 8 dove into a
+charging orbit around our sun, the second ship ever to survive one. The first, a customized Orbiter 6
+flown by a human pilot through a mind link, charged, jumped, and was never heard from again: the link
+was too slow. It is still out there, somewhere in deep space. The Orbiter 8, however, not only left our solar
 system; it came back. It arrived at a foreign star in under 36 hours, dropped into orbit, recharged
 from a sun no human had ever seen up close, and jumped home. It was the first return trip in history.
 
@@ -189,6 +190,10 @@ settled it is.
   check out and still survive, and millions do. It's depressing. The player's character is one of
   them: checked out, surviving, having mostly given up. Then, suddenly, humanity can leave its star
   system, and that is the character's opportunity.
+- **Exploit, not explore (Decided, Koda 2026-11-22).** The new frontier arrives just in time, and
+  humanity is more than ready to exploit it. It should be "explore", but it's really "exploit": everyone
+  has been brainwashed by capitalism for so long that a new place is first of all something to profit
+  from. The story can say so with a straight face.
 - **Every game limit needs an in-world reason (Decided).** Cooldowns, lag, costs and caps come from
   logistics, physics, law or infrastructure, never "because the game says so." Examples already in the
   story: the scan runs while the banks charge; engine range is the size of the bank; Minerva destroys
@@ -251,6 +256,12 @@ pilots came to be (the founding minds).
   subscription gives you. The player starts sponsored (housing, a stipend, no citizenship); piloting
   is the path to citizen, and play continues up the ranks. What each level grants (votes, protections,
   benefits, tax rates) is Later.
+- **What being sponsored means (Decided, Koda 2026-11-22).** You end up sponsored when you've basically
+  failed at life: you have to pick a sponsor to get the basic benefits of housing and food. A sponsored
+  person isn't valuable to the corporation in themselves. They're a pool of desperate people it can
+  leverage. Putting them in jobs is one way, but few jobs are needed and there are a lot of people.
+  **Waking and running an interstellar ship, or a fleet, is the first real demand for work in a long
+  time.**
 - **Anyone can start a corporation (Decided).** Corporations create shell corporations constantly, but
   Minerva is open, so anyone can trace who owns what.
 - **No Federation (Decided, 2026-11-19).** Sol belongs to Minerva's system (see Minerva). If anything
@@ -270,6 +281,9 @@ listings and what citizenship means in play: Later):**
 - **The two Earth giants differ by business model, not culture,** so they read as real, not caricature.
   The orderly, rules-driven feel can live in either, or be split between them.
 - This replaces the earlier safety, wealth and freedom axes.
+- **Placeholder names (Koda, 2026-11-22): Corp X** (the shareholder corporation), **Corp Y** (the
+  family-run conglomerate) and **Corp Z** (the space-born upstart), until each gets its own name and
+  backstory. Which letter goes with which is Claude's assignment, in the table's order.
 
 **Choosing a corporation (Decided, 2026-11-19).** Booting your housing computer for the first time, you
 subscribe to one of the three as your **corporate sponsor**, and only then is the unit fully yours
@@ -322,6 +336,11 @@ territory. Suggestion: where nobody owns anything, only Minerva's base rules app
   claimed or besieged (the game's D49).
 - **Provably neutral (Decided, 2026-11-19):** open code anyone can verify, like the contracts. Open to
   anyone, citizen or not.
+- **Her network runs on subspace (Decided, Koda 2026-11-22):** all of it is connected through subspace
+  now, for communication and for storage, and it's very fast. Each node does its own local computing,
+  and **every ship is a node of the network.** Storing a human mind is easy for her; *running* one
+  needs a powerful node, like the one aboard an Orbiter 8. (Relays stay, Koda 2026-11-22; how they
+  and signal lag work on a subspace network is Later, see Open story questions.)
 - **She's everywhere (Decided):** the AMI aboard your ship, the terminal in your apartment, the voice in
   your HUD, and the library of history.
 - **Minerva is where people's minds live (Decided, 2026-11-18,** made canon by the intro; see The player).
@@ -352,8 +371,8 @@ reporting, but the texture is there if it's ever wanted.)
   planet as harassment, with rising fees.
 - Hiring and registering new pilots: the job application is filed with her (see The player).
 - In the design doc, the cross-universe credit bridge is the "interdimensional Minerva link."
-- Her onboard consoles fly ships: the Orbiter 8's first flight was under the sole command of one. (How
-  that fits "a human mind must be inside": open, see Open story questions.)
+- Her onboard consoles are nodes that run minds: the Orbiter 8's first flight carried no body, only a
+  human mind awake inside its console (Koda, 2026-11-22; see The Orbiter 8 and its pilots).
 
 **The meta-layer (Suggestion):** Minerva maps neatly onto the blockchain itself: neutral, owned by no
 one, enforcing rules everyone agreed to. **In the fiction, the smart contracts are Minerva.** The name
@@ -397,6 +416,35 @@ fits too: Minerva is the Roman goddess of wisdom, and her owl is on the title's 
   uploaded mind flying with Minerva's help is fast enough. Bodies can make the trip; it's the speed of
   thought that can't. It's a hard requirement, not a performance boost (Koda, 2026-11-22).
 - **The pilots need a better name (Later)** than "Orbiter 8 pilots," since they won't all fly Orbiter 8s.
+- **The two first flights (Decided, Koda 2026-11-22).** The Orbiter 6 that never came back had a human
+  pilot connected through a mind-connection apparatus. It was too latent. It left the question that
+  sets the Regrettion's tone: did we just waste an expensive ship and human lives for nothing? The only
+  way to make it work is for the human consciousness to be *inside* the computer with Minerva. The
+  Orbiter 8's first test flight carried only a consciousness, no body, so if the ship were lost, no
+  human would be. It worked, and far better than expected. The pilot's consciousness was later restored
+  to his body with every memory of the flight intact, and he described it as the single most enjoyable
+  experience of his entire life. Seeing that, the corporations decided to spread beyond Sol and build
+  their own empires across the galaxy.
+- **Where the technology came from (Decided, Koda 2026-11-22).** Medicine: a technique designed to move
+  human consciousness out of the body so that more invasive surgeries could be done. After the
+  Orbiter 6, scientists realized those stored minds could be reactivated without being put back into
+  their brains, on the most advanced computing hardware there is, and a lot of it (a little like
+  today's AI and its GPUs, but different).
+
+### Waking (Decided, Koda 2026-11-22)
+
+- **"Waking" is the word for being uploaded to Minerva and having your consciousness activated.** The
+  first time is your **moment of awakening**. (Minerva's first line in the ship was already "You're
+  awake"; Koda made it the world's term.)
+- **What it's like:** you're more aware, alert and smart than you have ever been, and what you sense is
+  more intense than ever: cameras of every wavelength, sensors of every kind exploring the space around
+  you, the sensation of moving well beyond the speed of light and tracking your position as if someone
+  were doing all the math for you in real time. It's overwhelmingly incredible; the first pilot called
+  it the best experience of his life.
+- **The game world refers to your awakening.** It should be stamped on your pilot card, perhaps as a
+  block number: it could be the block in which you claimed your first ship (Leaning; to build, see
+  Open story questions).
+- In the opening chapter (`docs/story-opening-chapter.md`) the awakening is the ending and the reveal.
 
 ### The player: mind, fleet and body
 
@@ -515,6 +563,11 @@ referral perk recorded by Minerva, layered on employment, not a gate on entry. K
 - They **mirror the open-source community against software corporations, or the Bitcoin community
   against banks** (Decided).
 - Pirate groups are **bands**. Like corporations, they can share accounts and assets (design doc).
+- **The fourth option (Decided, Koda 2026-11-22; to add to the game's interface later).** Beside the
+  three corporations, the terminal lists a fourth choice, but it's glitched out and can't be read. It's
+  the pirates' organization. You can't just join: it's under some strange encryption, and Minerva can't
+  interact with it without the right keys. (It fits "Can a new player start as a pirate? No", and the
+  pirates' encryption on Minerva.)
 - Suggestions for their identity in play:
   - **Freedom, not just theft.** Bands share tech and recipes openly (against corporate patents), pool
     resources without corporate taxes, and govern themselves by consensus.
@@ -674,7 +727,9 @@ revived remnants.
       structure in Society).
 - [ ] **The founding minds:** how the first pilots came to be. Koda wants to come back to this soon.
       (One answer is on offer in the Orbiter 8's first flight, below.)
-- [ ] **The Orbiter 8's first flight** (2026-11-22, raised by "a mind must be inside"): the story says it
+- [x] **The Orbiter 8's first flight:** answered by Koda, 2026-11-22: it carried the first awakened mind
+      and no body (The Orbiter 8 and its pilots, "The two first flights"). The question as it stood
+      (2026-11-22, raised by "a mind must be inside"): the story said it
       flew under the sole command of a Minerva console, with no one aboard. Options: (a) it carried the
       first uploaded mind, a volunteer whose name is now history, which would also answer the founding
       minds (Suggestion); (b) the console alone barely managed one test flight and can't run the ship
@@ -697,6 +752,12 @@ revived remnants.
       over, resets or partly transfers.
 - [ ] **Minerva's news items:** the last bitcoin mined, and others that fit the world.
 - [ ] **The fake company registry** for ads, bills and mail (`STORY_UPDATE_INTRO.md`).
+- [ ] **The awakening on the pilot card:** stamp the moment of awakening on the card, perhaps the block
+      number of the first ship's claim (Koda, 2026-11-22). To design and build.
+- [ ] **The fourth, glitched sponsor option** in the intro's terminal (Koda, 2026-11-22): how it looks,
+      what Minerva says about it, and what the keys are. To design and build.
+- [ ] **Relays on a subspace network:** relays stay (Koda, 2026-11-22); how they work now that the
+      network is "very fast" over subspace (lag, pairing, what they extend) is to be worked out later.
 - [ ] Minerva's hidden agenda (Parked).
 
 **Design and art** (in `docs/demo4-plan.md`): the animated Minerva face (Koda will brief it), then UI
@@ -707,6 +768,21 @@ library; the pilot card's "United Federation of Planets".
 ---
 
 ## History
+
+### 2026-11-22 (later): the first flights, waking, the fourth option
+
+From Koda's notes while the opening chapter (`docs/story-opening-chapter.md`) was being written.
+
+| Change | Source |
+|---|---|
+| **The Orbiter 6 had a human pilot on a mind link, too latent; the Orbiter 8's first flight carried only a consciousness.** It worked far better than expected; the pilot was restored to his body with his memories and called it the best experience of his life. The story's "under the sole command of that console" is rewritten. | Koda, 2026-11-22 |
+| **The technology came from surgery:** consciousness moved out of the body for invasive operations, then found to run without a brain on enough hardware. | Koda, 2026-11-22 |
+| **Minerva's network runs on subspace;** every ship is a node; storing a mind is easy, running one needs a powerful node. | Koda, 2026-11-22 |
+| **"Waking" and the "moment of awakening"** are the world's terms; the awakening is to be stamped on the pilot card, perhaps as a block number. | Koda, 2026-11-22 |
+| **What being sponsored means:** the safety net for people who've failed; a pool the corporations can leverage; piloting is the first real demand for work in a long time. | Koda, 2026-11-22 |
+| **Exploit, not explore:** the frontier comes just in time, and humanity is ready to exploit it. | Koda, 2026-11-22 |
+| **A fourth, glitched option beside the three corporations:** the pirates' organization, encrypted, unreadable to Minerva without the keys. | Koda, 2026-11-22 |
+| **Corp X, Corp Y, Corp Z** as placeholder names. | Koda, 2026-11-22 |
 
 ### 2026-11-22: purpose, the mind inside, membership levels
 

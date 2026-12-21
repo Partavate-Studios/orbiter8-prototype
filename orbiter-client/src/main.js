@@ -1,3 +1,5 @@
+// The game's fonts, built in (assets/fonts/fonts.css): nothing is fetched from another site.
+import './assets/fonts/fonts.css'
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
