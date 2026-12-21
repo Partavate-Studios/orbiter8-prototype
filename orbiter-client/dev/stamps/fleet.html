@@ -1,11 +1,12 @@
 <!doctype html>
-<!-- The Polygon in 3D (src/three/ships/polygon.js), to look at: from above with the SVG ship's outline
-     over it, then from the front, the back and the side, and beside the Orbiter 8 at the same length.
-     Open with the dev server up: /dev/stamps/polygon.html  (?spin=1 turns the big one). -->
+<!-- The fleet's other ships in 3D (src/three/ships/), to look at: from above with the SVG ship's
+     outline over it, then from the front, the back, the side and behind, and beside the Orbiter 8 at
+     the same length. Open with the dev server up: /dev/stamps/fleet.html?ship=polygon (or boba,
+     moonbeam); ?spin=1 turns them. -->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Polygon, in 3D</title>
+    <title>The fleet, in 3D</title>
     <style>
       html, body { margin: 0; background: #130e24; color: #cfc6ea; font: 13px sans-serif; }
       .views { display: grid; grid-template-columns: repeat(3, 440px); gap: 8px; padding: 8px; }
@@ -19,7 +20,7 @@
     <div class="views" id="views"></div>
     <script type="module">
       import * as THREE from 'three'
-      import { createPolygonHull } from '@/three/ships/polygon.js'
+      import { FLEET_HULLS } from '@/three/ships/index.js'
       import { createShip } from '@/three/bodies/ship.js'
       import { SHIP_DESIGNS } from '@orbiter8/sdk/ship-designs'
       import { SHIP_LENGTH } from '@/libs/sprite-types'
@@ -27,11 +28,13 @@
       const W = 440
       const H = 400
       const rad = (d) => (d * Math.PI) / 180
-      const spin = new URLSearchParams(location.search).has('spin')
+      const query = new URLSearchParams(location.search)
+      const spin = query.has('spin')
+      const fleet = FLEET_HULLS[query.get('ship')] ?? FLEET_HULLS.polygon
 
-      /** The Polygon turned as the Orbiter 8's hull is: nose down the screen's y, dorsal toward the viewer. */
+      /** The ship turned as the Orbiter 8's hull is: nose down the screen's y, dorsal toward the viewer. */
       function polygon() {
-        const { group } = createPolygonHull()
+        const { group } = fleet.create()
         const hull = new THREE.Group()
         hull.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)))
         hull.add(group)
@@ -81,12 +84,12 @@
         camera.position.set(0, 0, 10)
         if (overlay) {
           // the SVG ship's outline, nose down as the hull lies, at the same scale
-          const design = SHIP_DESIGNS.polygon
+          const design = SHIP_DESIGNS[fleet.design]
           const px = H / (2 * half) // pixels to a unit
-          const k = px / 1968
+          const k = px / fleet.length
           figure.insertAdjacentHTML(
             'beforeend',
-            `<svg viewBox="0 0 ${W} ${H}"><g transform="translate(${W / 2} ${H / 2}) scale(${k}) rotate(90) translate(-984 -700)"><path d="${design.d}" fill="none" stroke="#e3ff6a" stroke-width="${1.5 / k}"/></g></svg>`
+            `<svg viewBox="0 0 ${W} ${H}"><g transform="translate(${W / 2} ${H / 2}) scale(${k}) rotate(90) translate(${-fleet.length / 2} ${-fleet.axis})"><path d="${design.d}" fill="none" stroke="#e3ff6a" stroke-width="${1.5 / k}"/></g></svg>`
           )
         }
         const draw = (now) => {
