@@ -1342,3 +1342,15 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
 - **R12:** a scan the pilot declined to record isn't offered again until the page reloads (harmless).
 - The UI plan's own open items are in `ui-plan.md` section 15; the Polkadot ones in
   `polkadot-direction.md`, "Still open".
+- **HUD menus should open, close and look like the title deck's display** (Koda, 2026-12-21). The way
+  the display switches on and off on the title deck (`#/title-deck`, `components/title/title-deck.vue`:
+  a white line, then the picture, like an old television) is how the menus that pop up in the game
+  should open and close, and their styling should borrow from that display's. Not done yet: the HUD's
+  holograms (`components/hud/menu-sheet.vue`) unfold from Minerva's light with their own frame. The
+  title deck itself is to be used and merged once it has had a few updates, with the scene outside its
+  window rebuilt from the 3D assets.
+- **The other ships in 3D** (Koda, 2026-12-21). The Polygon is built as a first trial
+  (`orbiter-client/src/three/ships/polygon.js`; look at it on `/dev/stamps/polygon.html` with the dev
+  server up; a still is `docs/mockups/ship-3d/polygon.png`). It is not in the game or the title yet.
+  Boba and Moonbeam wait on his view of this one, and Moonbeam on whether its crescent is a flat wing
+  or a half ring.

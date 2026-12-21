@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- The Polygon in 3D (src/three/ships/polygon.js), to look at: from above with the SVG ship's outline
+     over it, then from the front, the back and the side, and beside the Orbiter 8 at the same length.
+     Open with the dev server up: /dev/stamps/polygon.html  (?spin=1 turns the big one). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Polygon, in 3D</title>
+    <style>
+      html, body { margin: 0; background: #130e24; color: #cfc6ea; font: 13px sans-serif; }
+      .views { display: grid; grid-template-columns: repeat(3, 440px); gap: 8px; padding: 8px; }
+      figure { position: relative; margin: 0; background: #1a1233; }
+      canvas, svg { display: block; width: 440px; height: 400px; }
+      svg { position: absolute; inset: 0; }
+      figcaption { position: absolute; left: 10px; top: 8px; }
+    </style>
+  </head>
+  <body>
+    <div class="views" id="views"></div>
+    <script type="module">
+      import * as THREE from 'three'
+      import { createPolygonHull } from '@/three/ships/polygon.js'
+      import { createShip } from '@/three/bodies/ship.js'
+      import { SHIP_DESIGNS } from '@orbiter8/sdk/ship-designs'
+      import { SHIP_LENGTH } from '@/libs/sprite-types'
+
+      const W = 440
+      const H = 400
+      const rad = (d) => (d * Math.PI) / 180
+      const spin = new URLSearchParams(location.search).has('spin')
+
+      /** The Polygon turned as the Orbiter 8's hull is: nose down the screen's y, dorsal toward the viewer. */
+      function polygon() {
+        const { group } = createPolygonHull()
+        const hull = new THREE.Group()
+        hull.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0)))
+        hull.add(group)
+        const rig = new THREE.Group()
+        rig.add(hull)
+        return rig
+      }
+
+      function view(title, { pitch = 0, roll = 0, yaw = 0, half = 0.62, overlay = false, pair = false }) {
+        const figure = document.createElement('figure')
+        const canvas = document.createElement('canvas')
+        figure.append(canvas)
+        figure.insertAdjacentHTML('beforeend', `<figcaption>${title}</figcaption>`)
+        document.getElementById('views').append(figure)
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+        renderer.setPixelRatio(2)
+        renderer.setSize(W, H, false)
+        renderer.toneMapping = THREE.ACESFilmicToneMapping
+        renderer.toneMappingExposure = 1.15
+        const scene = new THREE.Scene()
+        const key = new THREE.DirectionalLight(0xfff4ea, 3.2)
+        key.position.set(-1, 1.1, 1.3)
+        const fill = new THREE.DirectionalLight(0xb9a6ff, 1.0)
+        fill.position.set(1, -0.6, 0.8)
+        const rim = new THREE.DirectionalLight(0xd9ccff, 2.2)
+        rim.position.set(1.2, 0.8, -1)
+        scene.add(key, fill, rim, new THREE.AmbientLight(0x8a78c8, 0.35))
+        const rig = polygon()
+        rig.rotation.order = 'ZXY'
+        rig.rotation.set(rad(pitch), rad(roll), rad(yaw))
+        scene.add(rig)
+        let other = null
+        if (pair) {
+          rig.position.x = -0.42
+          other = createShip({ type: 'ship', fitted: null })
+          const holder = new THREE.Group()
+          // (the game's ship is SHIP_LENGTH long: bring it to one unit, like the Polygon)
+          holder.add(other.group)
+          holder.rotation.order = 'ZXY'
+          holder.rotation.set(rad(pitch), rad(roll), rad(yaw))
+          holder.position.x = 0.42
+          holder.scale.setScalar(1 / SHIP_LENGTH)
+          scene.add(holder)
+          other.holder = holder
+        }
+        const camera = new THREE.OrthographicCamera((-half * W) / H, (half * W) / H, half, -half, -100, 100)
+        camera.position.set(0, 0, 10)
+        if (overlay) {
+          // the SVG ship's outline, nose down as the hull lies, at the same scale
+          const design = SHIP_DESIGNS.polygon
+          const px = H / (2 * half) // pixels to a unit
+          const k = px / 1968
+          figure.insertAdjacentHTML(
+            'beforeend',
+            `<svg viewBox="0 0 ${W} ${H}"><g transform="translate(${W / 2} ${H / 2}) scale(${k}) rotate(90) translate(-984 -700)"><path d="${design.d}" fill="none" stroke="#e3ff6a" stroke-width="${1.5 / k}"/></g></svg>`
+          )
+        }
+        const draw = (now) => {
+          if (spin && !overlay) rig.rotation.z = rad(yaw) + now / 1500
+          if (other) {
+            other.update({ sprite: { transit: false, power: 0, spin: 0 }, sprites: {}, objects: {}, stage: { bodyOf: () => null }, now, scale: 1 })
+          }
+          renderer.render(scene, camera)
+          requestAnimationFrame(draw)
+        }
+        requestAnimationFrame(draw)
+      }
+
+      view('From above, with the outline', { overlay: true })
+      view('Front quarter', { pitch: -62, yaw: 205 })
+      view('Back quarter', { pitch: -58, yaw: 35 })
+      view('From the side', { pitch: -90, yaw: 90 })
+      view('From behind', { pitch: 62, yaw: 22 })
+      view('Beside the Orbiter 8', { pitch: -50, yaw: 200, half: 0.95, pair: true })
+      setTimeout(() => (window.ready = true), 2500)
+    </script>
+  </body>
+</html>
