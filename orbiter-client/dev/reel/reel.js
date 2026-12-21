@@ -1,6 +1,7 @@
-// The reel (Koda, 2026-12-20): half a minute of the game's own 3D bodies, shot with a free camera in
-// the handheld style of Firefly and Battlestar Galactica's space shots. Not part of the game: a page
-// of its own (http://localhost:8080/dev/reel/index.html with `npm run local` running).
+// The reel (Koda, 2026-12-20): about 1 min 45 s of the game's own 3D bodies in one continuous take,
+// shot with a free, hand-held camera. Not part of the game: a page of its own
+// (http://localhost:8080/dev/reel/index.html with `npm run local` running). How to preview and render
+// it, how the take runs, and Koda's calls on it: README.md beside this file.
 //
 // Everything on screen is a function of the time alone, so the same page previews in the browser
 // (play, scrub, step) and is rendered frame by frame into a video with no hiccups (shoot.mjs).

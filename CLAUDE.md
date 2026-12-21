@@ -77,6 +77,8 @@ asking him); and it gives where things stand, how to run and see the game, and w
 - `docs/archive/`: finished briefs and historical documents, kept for the record.
 - `UPGRADE_NOTES.md`: the client's modernization history (older; some of it describes the old contracts).
 - `orbiter-client/dev/harness/README.md`: the screenshot and play harness.
+- `orbiter-client/dev/reel/README.md`: the promotional reel (2026-12-20): one continuous take built from
+  the game's own assets, rendered to video for a demo release. How to render it again, and Koda's calls on it.
 - `docs/mockups/planet-maps/`: a hex map on every planet, grown from a seed, with buildings placed on it
   (a demo page and its write-up, 2026-12-17; an idea to come back to).
 - `docs/tech-trees/`: the tech trees. The Markdown files are the source of truth; the pictures are
