@@ -92,3 +92,20 @@ Koda picked first person ("let's run with that"); Fable is to improve the hand. 
 - **Desktop is the target.** Phones are a distant second: don't break them, but don't port the sequences;
   on a phone the intro can be plain flat screens with words and a form.
 - **Minerva's console gets its own pass, by Fable:** keep its content, change the UI around it so it flows.
+
+## Koda's answers (third round)
+
+- **The ID reader is outside the door**, in the hallway: filing your name (the first transaction) makes
+  Minerva open the door on the dark room. **Choosing a corporation at the console turns the power on**
+  (it's the housing sponsorship), and you watch the lights come on from there. So the TV is never on before
+  a corporation is chosen: the job of tempting you to pick one moves to the neon adverts outside (seen
+  through the glass in the dark, one per corporation, and from the balcony) and to each corporation's
+  "we need pilots" pitch on Minerva's choice screen. Once on, the TV shows your corporation's adverts and
+  the film list, and changes when you switch.
+- **Naming the ship happens floating in white:** "you're literally in a computer".
+- **The welcome mail calls you sponsored.**
+- **Minerva's messages in the game are a new piece:** an icon on her plate when she has one, opened by
+  clicking; only the wake-up message for now, more later (such as "you are under siege").
+- **No SVG intro to keep:** without 3D (the Efficient setting, no WebGL, phones) the intro is the plain
+  flat version. The game is moving off SVG generally.
+- **This is the next piece of work**, starting when Koda says go.
