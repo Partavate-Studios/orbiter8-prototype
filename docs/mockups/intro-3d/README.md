@@ -72,3 +72,23 @@ Koda picked first person ("let's run with that"); Fable is to improve the hand. 
    in place, Minerva's first message (today's wake-up text) pops up. Normally her messages never pop up by
    themselves: an icon on her plate shows she has one, and you click to read it. This is the one
    exception.
+
+## Koda's answers (2026-12-23, second round)
+
+- **Nobody opens the door: Minerva does.** The car is autonomous too ("your transportation has arrived").
+  New voice lines (MP3s) get cut later.
+- **Switching corporations stays.** The TV and the console change with it; the adverts outside don't.
+  Each of the three corporations needs its own "we need pilots" advert.
+- **Until choosing a corporation is a transaction, fake one:** at least 4 s of progress on Minerva's screen
+  ("registering your choice", "creating your account", … "registration complete") before the switch.
+- **The TV, window and vape keep everything they do now.** The TV also lists films to watch (a documentary
+  on the Great Regression, Need for Speed 142, other mock titles); choosing one says you need
+  entertainment credits in your account: try getting a job.
+- **Skip intro and Title stay**, with a design review. Known glitch: skipping before choosing a corporation
+  takes you to the choice, and after choosing you have to press Skip intro again.
+- **Use Minerva's animations a lot**, all the way through.
+- **A pilot with a ship never sees the intro again:** the title takes them straight into the game. Quitting
+  after the freeze but before naming the ship is fine: next time the same scene plays again.
+- **Desktop is the target.** Phones are a distant second: don't break them, but don't port the sequences;
+  on a phone the intro can be plain flat screens with words and a form.
+- **Minerva's console gets its own pass, by Fable:** keep its content, change the UI around it so it flows.
