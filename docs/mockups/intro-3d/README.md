@@ -37,3 +37,38 @@ look around, and hands are hard to make look good. The figure is still worth bui
 with less at stake, for the people on the title deck and the station.
 
 Fable is to do the real build once Koda picks.
+
+## Decided: first person (Koda, 2026-12-23), and the sequence
+
+Koda picked first person ("let's run with that"); Fable is to improve the hand. His sequence:
+
+1. **Arrival.** Start outside the unit's door, looking in. The door opens in front of you on a dark room,
+   lit only by Minerva's console. You step in and turn in one motion to see the door close and lock you
+   in. As it locks, Minerva starts speaking on the console. You can look around (the dark room, the world
+   outside), but the only thing you can move to is the console; using it turns on the room's power.
+2. **The room.** Its shape can change if the scene flows better. The TV's adverts try to get you to pick a
+   corporation, and change once you have. A light switch: bright, cold fluorescent that takes a second to
+   come on and now and then blinks a little, washing the room out so you want it off again. The bed: sit
+   and vape; click the pillow to lie back looking at the ceiling (as boring as it sounds); any click sits
+   you back up. Outside the balcony, annoying lights (neon signs on the building just out of sight) that
+   change often enough that nobody could sleep here; from the balcony you can see the signs, with at
+   least one advert for every corporation.
+3. **Choosing a corporation** on Minerva's console. Kept simple for now (it's stored in the browser);
+   at the next contract change it becomes a recorded step on chain, which also gets the player used to
+   the wallet, with a little wallet guidance on Minerva's screen. Once chosen, the corporation's logo sits
+   in a corner of her screen. The console's screens need the lit glass treatment and will grow later:
+   build them so content is easy to add.
+4. **Welcome mail:** corporate sponsored housing. Through the gratitude and grace of the corporation
+   you're one of its sponsored (backstory.md: sponsored is the step before citizen), invited on the path
+   to citizenship; as a first step, use the job database to find your purpose. (The gist, not the words.)
+5. **The job.** Accept it as now. Then a timer on the screen: a car has been dispatched for you, be
+   ready in: (time). A blink, and the timer is at 3 s... 2... 1... The door slides open on a bright
+   hallway and the scene fades to white.
+6. **The freeze**, redone in 3D, with the camera moving a little through it for depth. Fade to white.
+7. **Naming the ship.** Out of the white, Minerva's console: the process is complete, you've been given
+   your own Orbiter 8, and it needs a name.
+8. **Waking in the game itself**, not a separate screen: very close on your ship with no HUD; as the fade
+   ends the camera eases out to the usual zoom for a selected ship while the HUD fades in; when the HUD is
+   in place, Minerva's first message (today's wake-up text) pops up. Normally her messages never pop up by
+   themselves: an icon on her plate shows she has one, and you click to read it. This is the one
+   exception.
