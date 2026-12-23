@@ -333,9 +333,9 @@ export function createIntroScene(canvas, options = {}) {
     sway.shift += (want.shift - sway.shift) * ease1
     const turn = parallax * sway.turn
     const shift = parallax * sway.shift
-    // (the view turns toward the pointer: right looks right, Koda; yaw grows to the left)
+    // (the view turns toward the pointer: right looks right, up looks up, Koda; yaw grows to the left)
     const yaw = pose.yaw + look.yaw - mouse.x * 0.012 * turn
-    const pitch = THREE.MathUtils.clamp(pose.pitch + look.pitch + mouse.y * 0.008 * turn, -1.5, 1.5)
+    const pitch = THREE.MathUtils.clamp(pose.pitch + look.pitch - mouse.y * 0.008 * turn, -1.5, 1.5)
     camera.rotation.set(pitch, yaw, 0)
     forward.set(-Math.sin(yaw), 0, -Math.cos(yaw))
     right.set(Math.cos(yaw), 0, -Math.sin(yaw))
