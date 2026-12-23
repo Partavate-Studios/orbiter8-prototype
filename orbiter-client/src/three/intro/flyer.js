@@ -85,7 +85,8 @@ export function flyerParts() {
 export function flybySound() {
   let ctx = null
   return {
-    play({ distance, pan = 0, sweep = 0, speed = 12 }, volume) {
+    /** `loud` and `long` scale it (outside on the balcony it's louder and longer than through the glass). */
+    play({ distance, pan = 0, sweep = 0, speed = 12 }, volume, { loud = 1, long = 1 } = {}) {
       if (!(volume > 0) || typeof AudioContext === 'undefined') return
       if (globalThis.navigator?.userActivation && !globalThis.navigator.userActivation.hasBeenActive) return
       try {
@@ -96,10 +97,10 @@ export function flybySound() {
           return
         }
         const near = Math.max(0, 1 - distance / 20)
-        const peak = 0.11 * volume * near * near
+        const peak = Math.min(0.6, 0.11 * loud * volume * near * near)
         if (peak < 0.002) return
         const t = ctx.currentTime
-        const T = Math.max(1.2, Math.min(2.6, 26 / speed))
+        const T = Math.max(1.2, Math.min(2.6, 26 / speed)) * long
         const pitch = 70 + speed * 3.2
         const out = ctx.createGain()
         out.gain.setValueAtTime(0.0001, t)

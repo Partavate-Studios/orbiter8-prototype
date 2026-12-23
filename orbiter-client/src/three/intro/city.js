@@ -3,7 +3,7 @@
 // and the rest of what's sold here), the signs on our own wall that light the room and never settle,
 // the drizzle, and the traffic far below. Metres, y up; the outside is x < 0, the street runs along z.
 import * as THREE from 'three'
-import { builders, glow, std, stream, textureOf } from './kit.js'
+import { builders, glow, makeCanvas, std, stream, textureOf } from './kit.js'
 import { bladeSign, windowsTile, wordBoard } from './screens.js'
 import { BALCONY, HALL, ROOM } from './room.js'
 import { FLYER_PAINTS, flyerParts } from './flyer.js'
@@ -455,6 +455,112 @@ export function buildCity({ corps, ads }) {
     body.instanceMatrix.needsUpdate = true
   }
 
+  // ---- the street, far below, in a haze (Koda: fog down there, with lights) ----
+  // Glows under drifting fog sheets: traffic lights at the crossings cycling red, green, amber; headlights
+  // creeping along; signs and windows here and there. Sprites, so they bloom through the fog.
+  const haloTexture = textureOf(
+    makeCanvas(64, 64, (g) => {
+      const halo = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+      halo.addColorStop(0, 'rgba(255,255,255,1)')
+      halo.addColorStop(0.25, 'rgba(255,255,255,0.55)')
+      halo.addColorStop(1, 'rgba(255,255,255,0)')
+      g.fillStyle = halo
+      g.fillRect(0, 0, 64, 64)
+    })
+  )
+  const haloMaterial = (color, opacity = 1) =>
+    // (out of the scene's fog: down there the fog would wash them to its own colour; the sheets are the haze)
+    new THREE.SpriteMaterial({ map: haloTexture, color, opacity, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })
+  const halo = (material, x, y, z, size) => {
+    const sprite = new THREE.Sprite(material)
+    sprite.position.set(x, y, z)
+    sprite.scale.setScalar(size)
+    root.add(sprite)
+    return sprite
+  }
+  const STREET_X = -12
+  const CROSSINGS = [-110, -45, 22.5, 52]
+  const SIGNAL = ['#ff2a3c', '#3dff7a', '#ffb52a']
+  const signals = []
+  for (const z of CROSSINGS)
+    for (const [dx, dz] of [
+      [-6, -6],
+      [6, 6]
+    ]) {
+      const material = haloMaterial(SIGNAL[0])
+      signals.push({ material, phase: rnd() * 12 })
+      halo(material, STREET_X + dx, GROUND + 12, z + dz, 6)
+    }
+  const creepers = []
+  for (let i = 0; i < 18; i++) {
+    const way = i % 2 ? 1 : -1
+    const sprite = halo(haloMaterial(way > 0 ? '#fff1d6' : '#ff4a5a', 0.8), STREET_X + way * 2.2, GROUND + 6, 0, 4)
+    creepers.push({ sprite, way, z: (rnd() - 0.5) * 300, speed: 4 + rnd() * 5 })
+  }
+  const STRAY = ['#b9a0ff', '#58d8ff', '#ff6ab0', '#ffd27a', '#7affc8']
+  const strays = []
+  for (let i = 0; i < 70; i++) {
+    const material = haloMaterial(STRAY[i % STRAY.length], 0.5 + rnd() * 0.4)
+    // (in the canyon between our block and the towers across, where you can see down into it)
+    const x = STREET_X + (rnd() - 0.5) * 20
+    halo(material, x, GROUND + 8 + rnd() * 38, (rnd() - 0.5) * 260, 2.5 + rnd() * 6)
+    strays.push({ material, base: material.opacity, rate: 0.3 + rnd() * 2, seed: rnd() * 10, flicker: rnd() < 0.3 })
+  }
+  // fog sheets over the street, drifting
+  const fogTexture = textureOf(
+    makeCanvas(256, 256, (g) => {
+      for (let i = 0; i < 70; i++) {
+        const x = rnd() * 256
+        const y = rnd() * 256
+        const rr = 20 + rnd() * 60
+        const puff = g.createRadialGradient(x, y, 0, x, y, rr)
+        puff.addColorStop(0, 'rgba(255,255,255,0.22)')
+        puff.addColorStop(1, 'rgba(255,255,255,0)')
+        g.fillStyle = puff
+        g.fillRect(x - rr, y - rr, rr * 2, rr * 2)
+      }
+    })
+  )
+  fogTexture.wrapS = fogTexture.wrapT = THREE.RepeatWrapping
+  fogTexture.repeat.set(3, 3)
+  // (in the canyon, about halfway down: as deep as you can see from the balcony)
+  const fogSheets = [33, 38, 43, 48].map((up, i) => {
+    const material = new THREE.MeshBasicMaterial({
+      map: fogTexture.clone(),
+      color: '#7a68c0',
+      transparent: true,
+      opacity: 0.5 - i * 0.08,
+      depthWrite: false,
+      fog: false,
+      side: THREE.DoubleSide
+    })
+    material.map.repeat.set(0.4 + i * 0.1, 4 + i)
+    material.map.needsUpdate = true
+    add(new THREE.PlaneGeometry(26, 320), material, STREET_X, GROUND + up, 0, { ...off, rx: -Math.PI / 2 })
+    return material
+  })
+  function street(t, reduced) {
+    const slow = reduced ? 0.25 : 1
+    for (const one of signals) {
+      // red 5 s, green 5 s, amber 2 s
+      const at = (t * slow + one.phase) % 12
+      one.material.color.set(SIGNAL[at < 5 ? 0 : at < 10 ? 1 : 2])
+    }
+    for (const one of creepers) {
+      const z = ((((one.z + one.way * one.speed * slow * t + 150) % 300) + 300) % 300) - 150
+      one.sprite.position.z = z
+    }
+    for (const one of strays) {
+      const wave = 0.75 + 0.25 * Math.sin(t * one.rate + one.seed)
+      const cut = one.flicker && !reduced && Math.sin(t * 9 + one.seed * 7) > 0.92 ? 0.15 : 1
+      one.material.opacity = one.base * wave * cut
+    }
+    fogSheets.forEach((material, i) => {
+      material.map.offset.x = t * 0.004 * slow * (i % 2 ? 1 : -0.7)
+      material.map.offset.y = t * 0.002 * slow
+    })
+  }
+
   // ---- beacons on the tallest roofs ----
   const beaconMaterial = glow('#ff2a2a')
   for (const [x, z, , , top] of NEAR)
@@ -491,6 +597,7 @@ export function buildCity({ corps, ads }) {
     update(t, { reduced, pixels, eye, onFlyby }) {
       rainMaterial.uniforms.time.value = t
       fly(t, reduced, { eye, onFlyby })
+      street(t, reduced)
       trafficMaterial.uniforms.time.value = t
       trafficMaterial.uniforms.scale.value = pixels / 900
       mixed.setRGB(0, 0, 0)

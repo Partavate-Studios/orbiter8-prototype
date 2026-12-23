@@ -299,7 +299,9 @@ export default {
       onUse: (key) => this.use(key),
       onHover: (key) => (this.hoverKey = key),
       onMiss: () => this.clickScene(),
-      onFlyby: (pass) => this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0)
+      // (inside, through the glass, as it is; out on the balcony, next to a noisy lane: louder and longer, Koda)
+      onFlyby: (pass) =>
+        this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0, this.stop === 'balcony' ? { loud: 2.6, long: 1.7 } : {})
     })
     if (this.subscription) this.scene.set({ corp: this.subscription })
     await this.scene.goTo('hall', { instant: true })

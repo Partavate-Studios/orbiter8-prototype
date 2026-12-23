@@ -380,7 +380,7 @@ export const SAY = {
   recognized: 'Card read. You’re on file. Welcome back.',
   // the dark room, as the door locks behind you
   arrive:
-    'Welcome home. This is unit 7-2216, and I’m Minerva, your building’s network. The power is off. Your card goes in the slot by the door.',
+    'Welcome home. This is unit 7-2216, and I’m Minerva. You can reach my services through the building’s network. The power is off. Your card goes in the slot by the door.',
   noPower: 'No power yet. Your card goes in the slot by the door.',
   // your card in the slot, after the power is on (a hotel's rule: the card out, the power off)
   cardStays: 'Leave it in. The card comes out, the power goes off.',
@@ -417,7 +417,7 @@ export const SAY = {
   // she says only the first words of opening and lightsOn aloud (speech/intro-welcome.txt,
   // speech/intro-signed-in.txt); the rest is read
   opening:
-    'Welcome home. This is Minerva, your building’s network. The unit stays shut until it has a registered occupant. Hold your ID card to the reader by the door, and sign in.',
+    'Welcome home. This is Minerva. You can reach my services through the building’s network. The unit stays shut until it has a registered occupant. Hold your ID card to the reader by the door, and sign in.',
   locked: 'Locked. Curfew runs until five.',
   // (you've lived here a while: Minerva knows you; the name is how she checks it's you, Koda 2026-12-23)
   askName: 'Card read. Verification step required: please provide your name.',
