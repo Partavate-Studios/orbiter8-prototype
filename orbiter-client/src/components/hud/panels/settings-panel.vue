@@ -16,7 +16,7 @@
       </div>
     </section>
 
-    <section class="foot">
+    <section class="foot" :class="{ 'k-stick-bottom': onTitle }">
       <!-- on the title's display (title/settings-panel.vue): it only closes -->
       <button v-if="onTitle" type="button" class="k-quiet" @click="$emit('close')">Close</button>
       <button v-else type="button" class="k-quiet" @click="backToTitle"><small-icon name="back" />Back to title</button>
@@ -164,5 +164,9 @@ export default {
   align-items: center;
   gap: 10px;
   margin-top: 20px;
+}
+/* on the title, Close stays in reach while the panel scrolls (kit.css .k-stick-bottom) */
+.foot.k-stick-bottom {
+  margin: 20px calc(-1 * var(--k-pad-right, 22px)) calc(-1 * var(--k-pad-bottom, 20px)) calc(-1 * var(--k-pad-left, 22px));
 }
 </style>

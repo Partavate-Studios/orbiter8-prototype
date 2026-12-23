@@ -119,7 +119,7 @@ input {
   height: 46px;
   box-sizing: border-box;
   padding: 0 16px;
-  border: 1.5px solid color-mix(in srgb, var(--base) 60%, transparent);
+  border: 1.5px solid #b9a0ffb3;
   border-radius: 23px;
   background: #150f28;
   color: #ffffff;

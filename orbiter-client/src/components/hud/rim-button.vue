@@ -129,9 +129,15 @@ svg {
 }
 .rim-button.on .disc {
   border-color: #ffffff;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 85%, #ffffff), color-mix(in srgb, var(--c) 40%, #140e2a) 78%);
   box-shadow:
     0 0 16px var(--c),
-    inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+    inset 0 0 12px color-mix(in srgb, var(--c) 60%, transparent);
+}
+.rim-button.on .disc::before {
+  border-color: color-mix(in srgb, var(--c) 70%, #ffffff);
 }
 .rim-button:focus-visible {
   outline: none;

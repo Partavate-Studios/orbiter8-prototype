@@ -130,6 +130,47 @@ RELEASE = [
     ("Motion", "Menus slid up from below the screen into the grey modal (hud/menu-sheet.vue, a CSS transition); not pictured.", []),
 ]
 
+# One design language, first round (2026-12-22, plan.md): (before in img/now, after in img/after) by role.
+AFTER = [
+    ("The one main action", "Everywhere the lit purple pill, white words, a sheen now and then. Before, each menu's main took the menu's color with dark words. (After pictures marked “enabled” have the button switched on by hand, to show it lit.)", [
+        ("t-main", "t-main", "Title: Launch", "Unchanged; now drawn by glass.css"),
+        ("m-trade", "m-trade-on", "Trade: Make Trade", "Enabled"),
+        ("m-yard", "m-yard-on", "Shipyards: Fit holds", "Enabled; its picture in a well"),
+        ("m-armory", "m-armory-on", "Armory", "The Yards link is now a lavender outline"),
+        ("m-chat", "m-chat-on", "Chat: Send", "Was teal (the chat's color)"),
+    ]),
+    ("Choosing one of a few", "The kit's square tabs, one set of words. The title's Settings is the game's own panel.", [
+        ("t-settings", "t-settings", "Title: Settings", "Was round pills, 1/2/3, Moderate"),
+        ("m-settings", "m-settings", "Game: Settings", "The same panel"),
+        ("t-ranks", "t-ranks", "Title: Ranks", "On the menus' ground; galaxy choice as tabs"),
+        ("k-quiet", "k-quiet", "A second action", "A lavender outline, not the menu's color"),
+    ]),
+    ("Gems", "One glass gem, colored by what it opens.", [
+        ("h-more-open", "h-more-open", "The More fan", "Was colored rims drawn in the icons"),
+        ("t-tools", "d-tools", "Title gems", "Unchanged; now drawn by glass.css"),
+    ]),
+]
+PHONES = [
+    ("t-settings-phone", "Title: Settings"), ("m-settings-phone", "Game: Settings"), ("m-trade-on-phone", "Trade (enabled)"),
+    ("m-yard-on-phone", "Shipyards (enabled)"), ("m-chat-on-phone", "Chat (enabled)"), ("t-ranks-phone", "Title: Ranks"),
+    ("p-tabs", "The phone's tabs"), ("p-more", "The phone's More"),
+]
+
+
+def pairs():
+    out = []
+    for title, note, items in AFTER:
+        rows = []
+        for before, after, label, n in items:
+            b = figure("now", before, "Before", "", "")
+            a = figure("after", after, "After", "", "")
+            rows.append(f"<div class='pair'><h4>{html.escape(label)}<small>{html.escape(n)}</small></h4><div class='grid'>{b}{a}</div></div>")
+        out.append(f"<section class='group'><h3>{html.escape(title)}</h3><p class='gnote'>{html.escape(note)}</p>{''.join(rows)}</section>")
+    phones = "".join(figure("after", pid, label, "", "") for pid, label in PHONES)
+    out.append(f"<section class='group'><h3>On a phone (390 × 844)</h3><div class='grid'>{phones}</div></section>")
+    return "".join(out)
+
+
 OBSERVATIONS = [
     "<b>Two Settings, two languages.</b> In the game: square tabs reading Low, Medium, Full and graphics "
     "\"Normal\". On the title: round pills reading 1, 2, 3 and \"Moderate\". The same settings.",
@@ -206,6 +247,7 @@ def main():
     page = TEMPLATE.format(
         observations="".join(f"<li>{o}</li>" for o in OBSERVATIONS),
         stats=stat_rows,
+        after=pairs(),
         now=section("now", NOW),
         release=section("release", RELEASE),
         colors_now=swatches(colors["cur"]),
@@ -263,6 +305,9 @@ figcaption i {{ font-style:normal; font-size:13px; color:var(--text2); }}
 .sw.tok span {{ outline:2px solid var(--lav); outline-offset:2px; }}
 .sw small {{ color:var(--text3); font-size:11px; }}
 .abandoned h3 {{ color:#ff6fb0; }}
+.pair {{ margin:18px 0 26px; }}
+.pair h4 {{ margin:0 0 8px; font-weight:500; font-size:15px; display:flex; gap:12px; align-items:baseline; }}
+.pair h4 small {{ color:var(--text3); font-weight:400; font-size:13px; }}
 </style>
 </head>
 <body>
@@ -272,10 +317,14 @@ figcaption i {{ font-style:normal; font-size:13px; color:var(--text2); }}
 design language. Pictures are taken from the running game, not redrawn. <b>Now</b> is branch
 <code>polkadot</code> (2026-12-22); <b>Abandoned</b> is what the last release (<code>testnet-2026-11-19</code>) had
 that the game no longer uses. Not exhaustive: the intro, Minerva's console pages and the star map's art are left out.</p>
-<nav class="jump"><a href="#notes">What stands out</a><a href="#now">Now</a><a href="#color">Color and type</a><a href="#abandoned">Abandoned</a></nav>
+<nav class="jump"><a href="#after">Before → after</a><a href="#notes">What stands out</a><a href="#now">Now</a><a href="#color">Color and type</a><a href="#abandoned">Abandoned</a></nav>
 </header>
 <main>
-<h2 id="notes">What stands out</h2>
+<h2 id="after">Before → after: one design language, first round (2026-12-22)</h2>
+<p>Fable's review of this page, turned into rules (<code>plan.md</code>, checked by Fable before building). The rest of the page is the inventory as it was taken before the change.</p>
+{after}
+
+<h2 id="notes">What stands out (before the change)</h2>
 <ul class="obs">{observations}</ul>
 <table><thead><tr><th>Distinct values in the components' CSS</th><th>Release</th><th>Now</th></tr></thead><tbody>{stats}</tbody></table>
 

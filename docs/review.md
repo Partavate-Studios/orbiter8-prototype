@@ -1264,6 +1264,32 @@ title deck, the menu sheet), two window grounds (lit glass and the title's flat 
 lines), no type or radius scale, and far more colors, radii, sizes and shadows than the release
 (260 colors against 117), most of them not palette tokens. No changes made; these wait on Koda.
 
+## 24. One design language, first round (Koda, 2026-12-22: "work with Fable to implement it")
+
+Plan in `mockups/ui-inventory/plan.md` (from Fable's review of the inventory; Fable checked it before
+building and reviewed the pictures after). Before and after, by role: the top of `mockups/ui-inventory/index.html`.
+- **D1. One main action, the lit purple pill** (kit.css `.k-main` = glass.css `.g-main`, the title's
+  Launch) on every menu: Make Trade, the yards' and armory's Fit, Send, Land, Order, siege and asteroid
+  mains. **This reverses Koda's call of 2026-11-21** (the main took the menu's color with dark words
+  because "the brand purple clashed with the menus' background"); the menus' inside is a quiet gray now
+  and the purple sits well on every menu color pictured. Revert = kit.css `.k-main` alone.
+- **D2. A menu's color is for headings, its icon, the current tab and the lit row, never buttons**
+  (ui-guide section 11, color-guide). `.k-quiet` and the chat's input are lavender outlines. In Ranks
+  the current tab is lit white, not gold, so gold rings mean only "you" there. Row hover is neutral.
+- **D3. The title's Settings is the game's panel** (same tabs, same words: Normal, not Moderate;
+  Off/Low/Medium/Full), with "Your ship (a preview)" now on the title too, and Close kept in reach.
+- **D4. The title's panels sit on the menus' inside** (`--o8-inside`, palette.js `MENU_INSIDE`) instead
+  of the flat `#280b4b`; on the title deck its buttons take the kit's two looks. The flat title, the
+  intro and the labs keep theirs. The menu sheet keeps its own frame copy for now.
+- **D5. The HUD's round buttons are the title's glass gem** in each button's color (rim-button.vue).
+  Open or current ones light at the core.
+- **D6. Tokens** in App.vue: radius and type-size scales, the glass edge and ink. Used where they
+  matched exactly; the type scale isn't applied yet (12.5 → 12 would be visible).
+- **Not in this round, Koda's to decide:** one card (the title's shine card is the pilot's ship; the
+  selection card is everything's, and is the art he keeps) and whether a card returns to the hand on
+  the HUD; bigger action words, as the release had; whether Settings and More's gray tints should be
+  a touch more lavender (Fable); `.o8-pill`, Minerva's buttons, left as they are.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

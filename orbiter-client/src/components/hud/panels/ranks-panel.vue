@@ -129,6 +129,10 @@ export default {
 
 <style src="../kit.css"></style>
 <style scoped>
+/* the current tab lit white, not in Ranks' gold: gold rings here would read as "yours", like the You row */
+.k-tab.on {
+  border-color: var(--o8-glass-edge);
+}
 .by {
   margin-top: 14px;
 }

@@ -155,7 +155,7 @@
   background: #ffffff26;
 }
 .k-quiet:disabled {
-  border-color: color-mix(in srgb, var(--base) 45%, transparent);
+  border-color: #b9a0ff44;
   color: #ffffff66;
 }
 .k-quiet .small-icon {
@@ -178,7 +178,7 @@
   text-align: left;
 }
 button.k-row:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  border-color: #ffffff33;
   background: #ffffff10;
 }
 .k-row.on {
@@ -253,6 +253,11 @@ button.k-row:hover:not(:disabled) {
   border: 2.2px solid var(--accent);
   background: #ffffff1c;
   color: #ffffff;
+}
+.k-panel.narrow .k-tab {
+  padding: 0 8px;
+  font-size: 13px;
+  white-space: nowrap;
 }
 .k-tab .small-icon {
   width: 20px;

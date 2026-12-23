@@ -528,7 +528,8 @@ h2 {
   padding-bottom: 6px;
 }
 .narrow .make {
-  min-width: 200px;
+  flex: 1;
+  min-width: 0;
 }
 .narrow .readouts {
   gap: 4px 14px;

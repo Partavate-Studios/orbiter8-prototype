@@ -49,13 +49,13 @@ export default {
 
 <style scoped>
 /* The game's sheet gives the panel its color and its ground; here the title does: Ranks' gold
-   (libs/palette.js HUD_TINT.leaderboard) on the title's panels' purple. */
+   (libs/palette.js HUD_TINT.leaderboard) on the menus' inside color (palette.js MENU_INSIDE). */
 .title-ranks {
   --accent: #ffc94d;
   --base: #8b5cf6;
-  border: 1px solid #ffffff40;
+  --inside: var(--o8-inside);
   border-radius: 0.8em;
-  background: #280b4bf2;
+  background: var(--o8-inside);
   font-size: 14px;
 }
 .title-ranks :deep(.k-panel) {
@@ -81,7 +81,11 @@ export default {
   color: #bdb5d4;
   font-size: 12.5px;
 }
-/* the choice of galaxy: the kit's square tabs (kit.css .k-tab), a little smaller */
+/* the choice of galaxy: the kit's square tabs (kit.css .k-tab), a little smaller; the current one lit
+   white, as Ranks' own tabs are (gold there would read as "yours", like the You row) */
+.galaxies .k-tab.on {
+  border-color: var(--o8-glass-edge);
+}
 .galaxies .k-tab {
   height: 34px;
   font-family: inherit;
