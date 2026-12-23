@@ -105,6 +105,25 @@ export function buildRoom({ tvTexture, consoleTexture }) {
   const lockLight = glow('#3ddc84')
   block(4.0, 1.28, D - 0.02, 0.05, 0.08, 0.02, dark, { cast: false })
   block(4.015, 1.325, D - 0.024, 0.02, 0.02, 0.006, lockLight, { cast: false, receive: false })
+  // the card slot under it, as in a hotel: your ID card in it keeps the power on (Koda)
+  // (a soft glow of its own, so you find it in the dark, Koda)
+  const slotPanel = block(
+    3.975,
+    1.02,
+    D - 0.04,
+    0.1,
+    0.16,
+    0.04,
+    std('#4a4270', { roughness: 0.5, metalness: 0.3, emissive: '#3b2f78', emissiveIntensity: 0.9 })
+  )
+  const slotGlow = glow('#c9b6ff')
+  block(3.99, 1.16, D - 0.042, 0.07, 0.008, 0.004, slotGlow, { cast: false, receive: false })
+  const slotLight = new THREE.PointLight('#b9a0ff', 0.25, 0.9, 2)
+  slotLight.position.set(4.025, 1.12, D - 0.15)
+  root.add(slotLight)
+  const slotCard = block(3.997, 1.14, D - 0.032, 0.056, 0.085, 0.004, std('#cfc8ea', { roughness: 0.6 }), { cast: false })
+  slotCard.visible = false
+  thing('slot', slotPanel, [slotPanel, proxy(3.92, 0.95, D - 0.12, 0.21, 0.32, 0.12)])
   thing('door', doorFrame, [slab, proxy(DOOR.x0, 0, D, DOOR.x1 - DOOR.x0, DOOR.top, 0.1)])
 
   // ---- the high window, its broken blind, and the sliding glass ----
@@ -500,6 +519,7 @@ export function buildRoom({ tvTexture, consoleTexture }) {
     consoleScreen,
     vape,
     rocker,
+    slotCard,
     glows: { lampOn, tube, strips, lockLight, readerLight, detector, radioDial, glare, readerScreen },
     glareSheet,
     cardTexture: () => textureOf(cardFace())

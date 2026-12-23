@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { builders, glow, std, stream, textureOf } from './kit.js'
 import { bladeSign, windowsTile, wordBoard } from './screens.js'
 import { BALCONY, HALL, ROOM } from './room.js'
+import { FLYER_PAINTS, flyerParts } from './flyer.js'
 
 const GROUND = -70
 const FOG = { color: '#171236', density: 0.0135 }
@@ -381,13 +382,28 @@ export function buildCity({ corps, ads }) {
   traffic.frustumCulled = false
   root.add(traffic)
 
-  // ---- flying cars, near: blocks with lights for now (Koda: see it with cubes before a car model) ----
+  // ---- flying cars, near: one plain model (flyer.js), the paint the only difference between them ----
   // Lanes along the street (z), at about your height, some above and below; each car goes one way.
   const FLYERS = 26
   const flyers = []
-  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.7, 3.8), std('#463d6e', { roughness: 0.45, metalness: 0.3 }), FLYERS)
-  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.26, 0.06), glow('#fff4e0'), FLYERS)
-  const tailLights = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.2, 0.06), glow('#ff3050'), FLYERS)
+  const parts = flyerParts()
+  const paintwork = std('#ffffff', { roughness: 0.4, metalness: 0.35, vertexColors: true, flatShading: true })
+  // (hardly any light reaches them out there: the paint shows a little by itself, more on what faces up)
+  paintwork.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      '#include <normal_fragment_maps>\n  totalEmissiveRadiance += diffuseColor.rgb * (0.16 + 0.5 * max(0.0, normal.y * 0.5 + 0.5));'
+    )
+  }
+  const body = new THREE.InstancedMesh(parts.body, paintwork, FLYERS)
+  const heads = new THREE.InstancedMesh(parts.heads, glow('#fff4e0'), FLYERS)
+  const tailLights = new THREE.InstancedMesh(parts.tails, glow('#ff3050'), FLYERS)
+  const under = new THREE.InstancedMesh(
+    parts.under,
+    glow('#58d8ff', { vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    FLYERS
+  )
+  const paint = new THREE.Color()
   for (let i = 0; i < FLYERS; i++) {
     const way = i % 2 ? 1 : -1
     flyers.push({
@@ -396,23 +412,47 @@ export function buildCity({ corps, ads }) {
       y: 1.6 + (rnd() - 0.45) * 24,
       z: (rnd() - 0.5) * 300,
       way,
-      speed: 7 + rnd() * 9
+      speed: 7 + rnd() * 9,
+      /** where it was along the street, from the listener, a frame ago (for the pass-by) */
+      before: NaN
     })
+    body.setColorAt(i, paint.set(FLYER_PAINTS[(i * 5 + (i >> 1)) % FLYER_PAINTS.length]))
   }
-  for (const mesh of [body, heads, tailLights]) {
+  // (one set of matrices for all four parts: they're one car)
+  heads.instanceMatrix = tailLights.instanceMatrix = under.instanceMatrix = body.instanceMatrix
+  for (const mesh of [body, heads, tailLights, under]) {
     mesh.frustumCulled = false
     root.add(mesh)
   }
   const flyAt = new THREE.Matrix4()
-  function fly(t, reduced) {
+  const turned = new THREE.Matrix4().makeRotationY(Math.PI)
+  /** A car heard from further than this isn't heard; and they're heard no more often than this (seconds). */
+  const HEARD = 18
+  const HEARD_GAP = 3.5
+  let heardAt = -HEARD_GAP
+  /** @param {{ eye?: THREE.Vector3, onFlyby?: Function }} view  a car about to pass `eye` close by is reported */
+  function fly(t, reduced, { eye, onFlyby } = {}) {
     for (let i = 0; i < FLYERS; i++) {
       const f = flyers[i]
       const z = ((((f.z + f.way * f.speed * (reduced ? 0.3 : 1) * t + 150) % 300) + 300) % 300) - 150
-      body.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z))
-      heads.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z + f.way * 1.93))
-      tailLights.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z - f.way * 1.93))
+      if (f.way > 0) flyAt.identity()
+      else flyAt.copy(turned)
+      body.setMatrixAt(i, flyAt.setPosition(f.x, f.y, z))
+      if (!eye || !onFlyby || reduced) continue
+      // just short of level with you (the sound takes a moment to swell): negative coming, positive gone
+      const along = f.way * (z - eye.z) + f.speed * 0.6
+      if (f.before < 0 && along >= 0 && f.before > -4 && t - heardAt >= HEARD_GAP) {
+        const dx = f.x - eye.x,
+          dy = f.y - eye.y
+        const distance = Math.hypot(dx, dy)
+        if (distance < HEARD) {
+          heardAt = t
+          onFlyby({ distance, dx, dy, way: f.way, speed: f.speed })
+        }
+      }
+      f.before = along
     }
-    body.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = tailLights.instanceMatrix.needsUpdate = true
+    body.instanceMatrix.needsUpdate = true
   }
 
   // ---- beacons on the tallest roofs ----
@@ -443,10 +483,14 @@ export function buildCity({ corps, ads }) {
     fog: new THREE.FogExp2(FOG.color, FOG.density),
     background: fogColor.clone().multiplyScalar(0.5),
     neon,
-    /** @param {number} t seconds @param {{ reduced: boolean, pixels: number }} view */
-    update(t, { reduced, pixels }) {
+    /**
+     * @param {number} t seconds
+     * @param {{ reduced: boolean, pixels: number, eye?: THREE.Vector3, onFlyby?: Function }} view
+     *   `onFlyby({ distance, dx, dy, way, speed })`: a flying car is passing `eye` close by (not with reduced motion)
+     */
+    update(t, { reduced, pixels, eye, onFlyby }) {
       rainMaterial.uniforms.time.value = t
-      fly(t, reduced)
+      fly(t, reduced, { eye, onFlyby })
       trafficMaterial.uniforms.time.value = t
       trafficMaterial.uniforms.scale.value = pixels / 900
       mixed.setRGB(0, 0, 0)

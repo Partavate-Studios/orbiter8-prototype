@@ -138,6 +138,7 @@ const LABELS = {
   glass: 'Balcony',
   window: 'Window',
   'rail-console': 'Minerva',
+  slot: 'Card slot',
   inside: 'Back inside'
 }
 /** The car: how long it says it'll be (s), how long that's shown before the blink (ms), and the blink (ms). */
@@ -208,7 +209,7 @@ export default {
     usableKeys() {
       if (this.busy || this.overlay || !this.sceneReady) return []
       if (this.phase === 'hall') return ['reader']
-      if (this.phase === 'dark') return ['console', 'switch']
+      if (this.phase === 'dark') return ['slot', 'console', 'switch']
       if (this.phase !== 'lit') return []
       switch (this.stop) {
         case 'bed':
@@ -223,7 +224,7 @@ export default {
           return ['tv', 'console', 'bed', 'switch', 'glass', 'window', 'door']
         default: {
           // in the room, and at the window or the door: everything in the room but where you stand
-          const all = ['console', 'tv', 'bed', 'switch', 'glass', 'window', 'door']
+          const all = ['console', 'tv', 'bed', 'switch', 'glass', 'window', 'door', 'slot']
           return all.filter((key) => key !== this.stop)
         }
       }
@@ -246,7 +247,7 @@ export default {
     hint() {
       if (this.overlayOpen || this.busy || !this.sceneReady) return ''
       if (this.phase === 'hall') return 'Click the ID reader by the door'
-      if (this.phase === 'dark') return 'Click Minerva’s console on the desk'
+      if (this.phase === 'dark') return 'Put your ID card in the slot by the door'
       return ''
     },
     /** Skipping jumps to the next thing that needs you; nothing skips a move on its way, or a transaction. */
@@ -289,13 +290,16 @@ export default {
     this.onIntroCommand = (event) => event.detail?.command === 'back' && this.back()
     window.addEventListener('o8-intro', this.onIntroCommand)
     const { createIntroScene } = await import('@/three/intro/index.js')
+    const { flybySound } = await import('@/three/intro/flyer.js')
     if (this.gone) return
+    this.flybySound = flybySound()
     this.scene = createIntroScene(this.$refs.canvas, {
       reduced: this.reduced,
       corps: this.corps,
       onUse: (key) => this.use(key),
       onHover: (key) => (this.hoverKey = key),
-      onMiss: () => this.clickScene()
+      onMiss: () => this.clickScene(),
+      onFlyby: (pass) => this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0)
     })
     if (this.subscription) this.scene.set({ corp: this.subscription })
     await this.scene.goTo('hall', { instant: true })
@@ -312,6 +316,7 @@ export default {
     this.timers?.forEach(clearTimeout)
     clearTimeout(this.noticeTimer)
     clearInterval(this.carClock)
+    this.flybySound?.dispose()
     window.removeEventListener('keydown', this.onKeyDown)
     window.removeEventListener('o8-intro', this.onIntroCommand)
     this.o8audio?.speaking?.pause()
@@ -369,15 +374,18 @@ export default {
           if (!this.power) return this.say('No power', SAY.noPower, { state: 'skeptical' })
           this.fluorescent = !this.fluorescent
           return this.scene.set({ fluorescent: this.fluorescent })
+        case 'slot':
+          if (this.phase === 'dark') return this.cardIn()
+          return this.say('Minerva', SAY.cardStays, { state: 'skeptical' })
         case 'console':
         case 'rail-console':
+          if (this.phase === 'dark') return this.say('No power', SAY.noPower, { state: 'skeptical' })
           return this.toConsole(key === 'rail-console')
         case 'tv':
           if (this.stop === 'tv') return this.nextChannel()
           return this.goTo('tv')
         case 'bed':
-          // sit first; the vape is in your hand from there
-          this.scene.set({ hand: 'vape' })
+          // sit first; the vape comes up as you sit (the scene's bed stop holds it)
           return this.goTo('bed')
         case 'vape':
           return this.hit()
@@ -492,30 +500,38 @@ export default {
       // facing the door as it locks; she speaks, and you turn back to the room
       this.say('Minerva', SAY.arrive, { hold: true })
       this.o8audio?.speak('introWelcome')
-      if (this.skipping) return this.toConsole()
-      await this.wait(1800)
-      if (this.gone || this.phase !== 'dark' || this.stop !== 'door' || this.busy) return
-      await this.goTo('room')
+      // (facing the door: the card slot beside it is where the power comes from)
+      if (this.skipping) return this.cardIn()
     },
 
     // ---- the console: the power, the sponsor, the job
-    async toConsole(fromRail = false) {
-      // In the dark, a click on the terminal does one thing: the power, from where you stand, and you watch
-      // the lamps come up. Minerva says it in a notice; her console opens on the next click (Koda: going
-      // into it to turn the power on felt clunky, more so with a sponsor already chosen). Skipping opens it.
-      if (this.phase === 'dark') {
-        this.busy = true
-        if (this.stop !== 'room') await this.scene.goTo('room')
-        this.stop = 'room'
-        await this.scene.play('powerOn')
-        this.busy = false
-        this.power = true
-        this.phase = 'lit'
-        this.scene.set({ power: true, tv: this.corp ? 'ads' : 'sponsor' })
-        this.o8audio?.startRadio()
-        this.say('Minerva', this.corp ? SAY.powerOnSponsored(this.corp.name) : SAY.powerOn, { hold: true })
-        if (!this.skipping) return
+    /** Your card in the slot by the door, as in a hotel: the power comes on, and you turn to watch the lamps come up. */
+    async cardIn() {
+      if (this.phase !== 'dark' || this.busy) return
+      this.busy = true
+      this.notice = null
+      if (this.stop !== 'door') {
+        this.stop = 'door'
+        await this.scene.goTo('door')
       }
+      this.scene.set({ hand: 'card' })
+      await this.wait(1100)
+      this.scene.set({ hand: null })
+      const lighting = this.scene.play('powerOn')
+      this.o8audio?.playEffect('click')
+      await this.wait(500)
+      this.stop = 'room'
+      await this.scene.goTo('room')
+      await lighting
+      this.busy = false
+      this.power = true
+      this.phase = 'lit'
+      this.scene.set({ power: true, tv: this.corp ? 'ads' : 'sponsor' })
+      this.o8audio?.startRadio()
+      this.say('Minerva', this.corp ? SAY.powerOnSponsored(this.corp.name) : SAY.powerOn, { hold: true })
+      if (this.skipping) this.toConsole()
+    },
+    async toConsole(fromRail = false) {
       if (!fromRail) await this.goTo('console')
       this.openConsole()
     },
@@ -641,7 +657,7 @@ export default {
       if (this.phase === 'hall') return this.openScanner(this.haveAvatar ? 'known' : 'name')
       if (this.phase === 'dark') {
         this.skipping = true
-        return this.toConsole()
+        return this.cardIn()
       }
       if (this.phase === 'lit') {
         this.scene.set({ lying: false, hand: null })

@@ -60,6 +60,7 @@ export const STOPS = {
 export const THINGS = [
   'reader',
   'door',
+  'slot',
   'console',
   'switch',
   'tv',
@@ -116,10 +117,24 @@ const VEIL = {
  *   onUse?: (key: string) => void,     // a usable thing was clicked, or chosen with useFocused()
  *   onHover?: (key: string | null) => void,   // null when the pointer (or the focus) is on nothing
  *   onMiss?: () => void,               // a click on nothing (not the end of a drag)
+ *   onFlyby?: (pass: { distance: number, pan: number, sweep: number, speed: number }) => void,
+ *                                      // a flying car passes within earshot (metres; pan and sweep -1 left to 1 right;
+ *                                      // sweep is the way it crosses). Rate-limited; never with reduced motion
  *   parallax?: number                  // how much the mouse shifts the view: 1 as designed, 0 off, negative the other way
  * }} options
  */
 export function createIntroScene(canvas, options = {}) {
+  const rightward = new THREE.Vector3()
+  /** A flying car passing close, as the listener hears it: where it is (pan) and which way it crosses (sweep). */
+  function flyby({ distance, dx, dy, way, speed }) {
+    rightward.setFromMatrixColumn(camera.matrixWorld, 0)
+    options.onFlyby({
+      distance,
+      pan: (dx * rightward.x + dy * rightward.y) / Math.max(1, distance),
+      sweep: way * rightward.z,
+      speed
+    })
+  }
   const reduced = !!options.reduced
   const corps = options.corps?.length ? options.corps : CORP_LOOKS.map((_, i) => corporation(i + 1))
   const parallax = options.parallax ?? 1
@@ -383,6 +398,7 @@ export function createIntroScene(canvas, options = {}) {
 
   function arrive(name) {
     now.stop = name
+    now.holdBack = false
     levels.glassTo = OUTSIDE(name) ? 1 : 0
     levels.hallTo = name === 'hall' ? 1 : 0
     if (name !== 'hall') levels.locked = !state.doorOpen
@@ -423,7 +439,10 @@ export function createIntroScene(canvas, options = {}) {
       now.stop = name
       levels.hallTo = name === 'hall' ? 1 : 0
       const T = THREE.MathUtils.clamp(1.2 + far * 0.5 + turn * 0.7, 1.6, 4.2)
+      // (a stop's own hand, the vape at the bed, comes up only as you arrive, Koda)
+      now.holdBack = Boolean(to.hand)
       return run(T, (t) => {
+        if (t > T * 0.85) now.holdBack = false
         between(from, to, smoother(t / T))
         if (t >= T) arrive(name)
       })
@@ -661,6 +680,7 @@ export function createIntroScene(canvas, options = {}) {
     glows.glare.opacity = levels.glare
     room.glareSheet.visible = levels.glare > 0.002
     glows.lockLight.color.set(levels.locked ? '#ff3344' : '#3ddc84')
+    room.slotCard.visible = state.power
     glows.readerLight.color
       .set(now.stop === 'hall' && !motion ? '#b9a0ff' : '#3ddc84')
       .multiplyScalar(reduced ? 1 : 0.7 + 0.3 * Math.sin(now.t * 2.4))
@@ -830,7 +850,12 @@ export function createIntroScene(canvas, options = {}) {
       applyPose(dt)
       updateTv(dt)
       updateLight(dt)
-      city.update(now.t, { reduced, pixels: canvas.clientHeight || 900 })
+      city.update(now.t, {
+        reduced,
+        pixels: canvas.clientHeight || 900,
+        eye: camera.position,
+        onFlyby: options.onFlyby && now.mode === 'world' ? flyby : undefined
+      })
       const held = now.holdBack ? null : (state.hand ?? STOPS[now.stop].hand)
       hand.hold(held)
       hand.update(dt, { camera, reduced, light: vaporLight })

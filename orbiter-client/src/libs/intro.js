@@ -380,8 +380,10 @@ export const SAY = {
   recognized: 'Card read. You’re on file. Welcome back.',
   // the dark room, as the door locks behind you
   arrive:
-    'Welcome home. This is unit 7-2216, and I’m Minerva, your building’s network. The power is off. You can turn it on from the terminal on the desk.',
-  noPower: 'No power yet. It comes on at the terminal on the desk.',
+    'Welcome home. This is unit 7-2216, and I’m Minerva, your building’s network. The power is off. Your card goes in the slot by the door.',
+  noPower: 'No power yet. Your card goes in the slot by the door.',
+  // your card in the slot, after the power is on (a hotel's rule: the card out, the power off)
+  cardStays: 'Leave it in. The card comes out, the power goes off.',
   // the door, before a sponsor (after one, the sponsor's own curfew notice: corp.curfew)
   curfew:
     'Locked. Curfew runs from ten at night until five in the morning. There’s violence in Block 7 tonight, and nobody is paid to come if you call.',
