@@ -84,6 +84,7 @@ import SiegesIcon from '@/components/star-map/hud/icons/sieges-icon.svg'
 import TrophyIcon from '@/components/star-map/hud/icons/trophy-icon.svg'
 import BroadcastIcon from '@/components/star-map/hud/icons/broadcast-icon.svg'
 import GearIcon from '@/components/star-map/hud/icons/gear-icon.svg'
+import PowerIcon from '@/components/star-map/hud/icons/power-icon.svg'
 import MoreIcon from './more-icon.svg.vue'
 import ListIcon from './list-icon.svg.vue'
 import MapRimIcon from './map-rim-icon.svg.vue'
@@ -111,6 +112,7 @@ export default {
     TrophyIcon,
     BroadcastIcon,
     GearIcon,
+    PowerIcon,
     MoreIcon,
     ListIcon,
     MapRimIcon,
@@ -179,15 +181,20 @@ export default {
         { menu: 'ports', small: 'station', bind: { label: 'Ports', title: 'Every port in this system', tint: HUD_TINT.ports, rest: HUD_REST.ports, on: at(null) } }
       ]
     },
-    /** Help, sieges, ranks, chat, settings: tinted by what they open (libs/palette.js). */
+    /**
+     * Back to the title, settings, help, sieges, ranks, chat: tinted by what they open (libs/palette.js).
+     * What you'd hunt for now and then on the left, what you use most on the right, next to the gem (Koda,
+     * 2026-12-23). The title's power key was Settings' "Back to title".
+     */
     dockButtons() {
       const on = this.menuState
       return [
+        { menu: 'title', icon: 'power-icon', bind: { label: 'Title', title: 'Back to the title', tint: HUD_TINT.settings, rest: HUD_REST.settings } },
+        { menu: 'settings', icon: 'gear-icon', bind: { label: 'Settings', tint: HUD_TINT.settings, rest: HUD_REST.settings, on: on.settingsMenu } },
         { menu: 'help', icon: 'help-icon', bind: { label: 'Help', title: 'First steps (H)', tint: HUD_TINT.help, rest: HUD_REST.help, badge: this.stepsLeft, on: on.helpMenu } },
         { menu: 'feed', icon: 'sieges-icon', bind: { label: 'Sieges', title: 'Siege feed (F)', tint: HUD_TINT.sieges, rest: HUD_REST.sieges, alert: this.besieged, on: on.feedMenu } },
         { menu: 'leaderboard', icon: 'trophy-icon', bind: { label: 'Ranks', title: 'Leaderboard (L)', tint: HUD_TINT.leaderboard, rest: HUD_REST.leaderboard, on: on.leaderboardMenu } },
-        this.chatButton,
-        { menu: 'settings', icon: 'gear-icon', bind: { label: 'Settings', tint: HUD_TINT.settings, rest: HUD_REST.settings, on: on.settingsMenu } }
+        this.chatButton
       ]
     }
   },
@@ -223,6 +230,10 @@ export default {
     },
     /** A dock button opens its menu, swaps it for the open one, or closes it when it's the open one. */
     toggleMenu(menu) {
+      if (menu === 'title') {
+        this.closeMenu()
+        return this.$router.push('/')
+      }
       if (this.menuState[menu + 'Menu']) this.closeMenu()
       else this.openMenu(menu)
     },

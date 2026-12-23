@@ -28,6 +28,7 @@ import SiegesIcon from '@/components/star-map/hud/icons/sieges-icon.svg'
 import TrophyIcon from '@/components/star-map/hud/icons/trophy-icon.svg'
 import BroadcastIcon from '@/components/star-map/hud/icons/broadcast-icon.svg'
 import GearIcon from '@/components/star-map/hud/icons/gear-icon.svg'
+import PowerIcon from '@/components/star-map/hud/icons/power-icon.svg'
 import MoreIcon from './more-icon.svg.vue'
 import ListIcon from './list-icon.svg.vue'
 import RimButton from './rim-button.vue'
@@ -36,7 +37,7 @@ const TUCK_MS = 450
 
 export default {
   name: 'MoreGem',
-  components: { AvatarIcon, HelpIcon, SiegesIcon, TrophyIcon, BroadcastIcon, GearIcon, MoreIcon, ListIcon, RimButton },
+  components: { AvatarIcon, HelpIcon, SiegesIcon, TrophyIcon, BroadcastIcon, GearIcon, PowerIcon, MoreIcon, ListIcon, RimButton },
   props: {
     /** The dock's buttons (hud-overlay.vue dockButtons): { menu, icon, bind }; `small` in place of `icon` names a small icon. */
     buttons: { type: Array, required: true },
