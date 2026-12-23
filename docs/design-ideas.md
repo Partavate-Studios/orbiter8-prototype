@@ -444,6 +444,12 @@ Real people are the players at launch, but the world can also hold NPCs: pilots 
 - **Trust.** The game can't vouch for a third party's NPC. The badge should say "run by a third party", and the client should never present an NPC's offer as the game's own.
 - **Fairness.** NPCs that play the game, not just offer services, compete with people. Do they get limits, or areas where they can't go?
 
+**Where NPCs could run (Suggestion, from Claude, after Koda asked about JAM):**
+- **AI never runs on chain.** Validators must all get the same result, and model inference is too heavy and not exactly repeatable. AI-driven NPCs stay on someone's server.
+- **NPCs that react** (a shop, a bank, a poker house that runs when a player sits down) can be ordinary contracts on Polkadot Hub next to the game, with no server: they can't go down and hold only what players pay them. Hidden cards on a public chain need commit-reveal or zero-knowledge proofs.
+- **NPCs that act on their own** (a pirate, a trader) need something to start each move: a script that pays to poke them, or players' own moves waking them, the way the game's timers already work.
+- **JAM:** scripted (not AI) NPCs could in principle be JAM services paying for their own compute from what they earn, which suits the no-free-money rule. But JAM wasn't live as of Claude's knowledge (mid-2026, unchecked since), and reaching the game's contracts on the Hub would mean slow, asynchronous cross-chain messages. Revisit once it's live.
+
 Related: the simulated pilots for testing (scripts on Koda's server, `docs/review.md` and the plan to come) are the first NPCs in practice. The same marking rule applies to them on testnet.
 
 ## Platform: chains, gas and decentralization
