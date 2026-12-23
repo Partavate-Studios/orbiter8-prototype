@@ -9,10 +9,10 @@
 //   hand.js    your hand, the vape, the card, the vapor   freeze.js  body storage, a scene of its own
 //   screens.js every picture (adverts, the TV's card, signs, grime)
 import * as THREE from 'three'
-import { CORP_LOOKS, corporation } from '../../libs/intro.js'
+import { CORP_LOOKS, ENTERTAINMENT_CREDITS, FILMS, corporation } from '../../libs/intro.js'
 import { YELLOW } from '../../libs/palette.js'
 import { disposeTree, ease, lerp, makeCanvas, rad, smoother, span, textureOf } from './kit.js'
-import { loadCorpArt, paintConsole, paintSlide, paintStatic, sponsorCard } from './screens.js'
+import { filmGuide, loadCorpArt, paintConsole, paintSlide, paintStatic, sponsorCard } from './screens.js'
 import { buildRoom } from './room.js'
 import { buildCity } from './city.js'
 import { buildHand } from './hand.js'
@@ -227,8 +227,10 @@ export function createIntroScene(canvas, options = {}) {
       slide(art.ads[corp.id].brand, 'SPONSORED · ' + corp.name.toUpperCase()),
       slide(art.ads[corp.id].pilots, 'SPONSORED · ' + corp.name.toUpperCase())
     ]
-    const perCorp = Object.fromEntries(corps.map((corp) => [corp.id, adsOf(corp)]))
-    const everyone = [0, 1].flatMap((which) => corps.map((corp) => perCorp[corp.id][which]))
+    // (the film guide comes round between the adverts, on every channel list)
+    const films = slide(filmGuide(FILMS, ENTERTAINMENT_CREDITS), 'ON DEMAND')
+    const perCorp = Object.fromEntries(corps.map((corp) => [corp.id, [...adsOf(corp), films]]))
+    const everyone = [...[0, 1].flatMap((which) => corps.map((corp) => adsOf(corp)[which])), films]
     tv = {
       canvas: tvCanvas,
       context: tvCanvas.getContext('2d'),
@@ -309,9 +311,14 @@ export function createIntroScene(canvas, options = {}) {
   const right = v(),
     forward = v()
   /** How much the mouse sways the view at each stop (Koda: the hallway's is right; lots on the balcony). */
-  const SWAY = { balcony: { turn: 8, shift: 2 } }
+  const SWAY = { balcony: { turn: 14, shift: 2 } }
   const sway = { turn: 1, shift: 1 }
   function applyPose(dt) {
+    // the pointer near the left or right edge turns you that way (within the stop's limits): how you find
+    // what's behind you without knowing to drag. Not while something is open over the scene (nothing usable).
+    const edge = Math.abs(pointerNdc.x)
+    if (mouse.inside && !drag.active && !motion && usableKeys.length && edge > 0.82)
+      turnBy(-Math.sign(pointerNdc.x) * ((edge - 0.82) / 0.18) * 1.3 * dt, 0)
     // the drag eases to where it was pulled; the mouse's shift eases to the pointer
     const pull = 1 - Math.exp(-dt * 9)
     look.yaw += (look.toYaw - look.yaw) * pull
@@ -326,7 +333,8 @@ export function createIntroScene(canvas, options = {}) {
     sway.shift += (want.shift - sway.shift) * ease1
     const turn = parallax * sway.turn
     const shift = parallax * sway.shift
-    const yaw = pose.yaw + look.yaw + mouse.x * 0.012 * turn
+    // (the view turns toward the pointer: right looks right, Koda; yaw grows to the left)
+    const yaw = pose.yaw + look.yaw - mouse.x * 0.012 * turn
     const pitch = THREE.MathUtils.clamp(pose.pitch + look.pitch + mouse.y * 0.008 * turn, -1.5, 1.5)
     camera.rotation.set(pitch, yaw, 0)
     forward.set(-Math.sin(yaw), 0, -Math.cos(yaw))
@@ -427,7 +435,10 @@ export function createIntroScene(canvas, options = {}) {
     const mid = { pos: v(), yaw: 0, pitch: 0 }
     now.stop = name
     levels.glassTo = 1
+    // (going out, the vape comes up only as you reach the rail, Koda)
+    now.holdBack = out
     return run(T, (t) => {
+      if (t > T * 0.72) now.holdBack = false
       between(from, via, smoother(span(t, 0, T * 0.6)), mid)
       between(mid, to, smoother(span(t, T * 0.36, T)))
       if (!out && t > T * 0.7) levels.glassTo = 0
@@ -820,7 +831,7 @@ export function createIntroScene(canvas, options = {}) {
       updateTv(dt)
       updateLight(dt)
       city.update(now.t, { reduced, pixels: canvas.clientHeight || 900 })
-      const held = state.hand ?? STOPS[now.stop].hand
+      const held = now.holdBack ? null : (state.hand ?? STOPS[now.stop].hand)
       hand.hold(held)
       hand.update(dt, { camera, reduced, light: vaporLight })
       room.vape.visible = hand.holding() !== 'vape'

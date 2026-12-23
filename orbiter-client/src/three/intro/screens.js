@@ -4,6 +4,7 @@
 import { adArt, artDefs, corpLogo } from '../../libs/intro-art.js'
 import { svgToCanvas } from '../../libs/raster.js'
 import { makeCanvas, stream } from './kit.js'
+import { ART_ORIGIN, PARTS } from '../../components/minerva/minerva-parts.js'
 
 const SMOKE = '#d8d4e4'
 const LAVENDER = '#b9a0ff'
@@ -86,23 +87,22 @@ export async function loadCorpArt(corps) {
   return { ads, logos }
 }
 
-/** Minerva's mark: the line from the comparison scene, a soft glow behind it. */
+/** Minerva's mark: her owl emblem (the same eight parts as her face, Koda: "Minerva on it, not a W"), a soft glow behind. */
 function minervaMark(g, cx, cy, s, color = '#e6dcf5') {
   const halo = g.createRadialGradient(cx, cy, s * 0.05, cx, cy, s * 1.6)
   halo.addColorStop(0, 'rgba(185,160,255,0.5)')
   halo.addColorStop(1, 'rgba(185,160,255,0)')
   g.fillStyle = halo
   g.fillRect(cx - s * 1.7, cy - s * 1.7, s * 3.4, s * 3.4)
-  g.strokeStyle = color
-  g.lineWidth = s * 0.09
-  g.lineJoin = g.lineCap = 'round'
-  g.beginPath()
-  g.moveTo(cx - s, cy - s * 0.45)
-  g.lineTo(cx - s * 0.36, cy + s * 0.42)
-  g.lineTo(cx, cy - s * 0.08)
-  g.lineTo(cx + s * 0.36, cy + s * 0.42)
-  g.lineTo(cx + s, cy - s * 0.45)
-  g.stroke()
+  // the owl is about 178 units wide: 2s across
+  const k = (2 * s) / 178
+  g.save()
+  g.translate(cx, cy)
+  g.scale(k, k)
+  g.translate(-ART_ORIGIN, -ART_ORIGIN)
+  g.fillStyle = color
+  for (const part of PARTS) g.fill(new Path2D(part.d))
+  g.restore()
 }
 function scanlines(g, w, h, alpha = 0.16) {
   g.fillStyle = `rgba(0,0,0,${alpha})`
@@ -132,6 +132,44 @@ export function sponsorCard(unit = '7-2216') {
     g.fillStyle = '#9088aa'
     g.font = `20px ${SANS}`
     g.fillText('Use the housing terminal to compare sponsors', w / 2, 544)
+    scanlines(g, w, h)
+  })
+}
+
+/** The TV's film guide: what's on, and what it costs (entertainment credits you don't have). */
+export function filmGuide(films, credits = 0) {
+  return makeCanvas(936, 600, (g, w, h) => {
+    const bg = g.createLinearGradient(0, 0, 0, h)
+    bg.addColorStop(0, '#16112e')
+    bg.addColorStop(1, '#09070f')
+    g.fillStyle = bg
+    g.fillRect(0, 0, w, h)
+    g.textAlign = 'left'
+    g.fillStyle = LAVENDER
+    g.font = `600 22px ${SANS}`
+    g.fillText('O N   D E M A N D', 56, 70)
+    g.fillStyle = '#f1eefa'
+    g.font = `700 44px ${SANS}`
+    g.fillText('Tonight’s films', 56, 124)
+    films.slice(0, 6).forEach((film, i) => {
+      const y = 186 + i * 58
+      g.fillStyle = '#f1eefa'
+      g.font = `600 28px ${SANS}`
+      g.fillText(film.title, 56, y)
+      g.fillStyle = '#9088aa'
+      g.font = `20px ${SANS}`
+      g.fillText(film.kind, 56, y + 24)
+      g.textAlign = 'right'
+      g.fillStyle = '#cfc6ea'
+      g.font = `600 24px ${SANS}`
+      g.fillText(`${film.credits} credits`, w - 56, y)
+      g.textAlign = 'left'
+    })
+    g.fillStyle = 'rgba(0,0,0,0.45)'
+    g.fillRect(0, h - 62, w, 62)
+    g.fillStyle = '#ff8ab8'
+    g.font = `600 22px ${SANS}`
+    g.fillText(`Entertainment credits: ${credits}. Try getting a job.`, 56, h - 23)
     scanlines(g, w, h)
   })
 }

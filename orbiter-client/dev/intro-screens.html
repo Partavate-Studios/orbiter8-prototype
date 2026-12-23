@@ -23,16 +23,6 @@
         font-family: 'Ubuntu', system-ui, sans-serif;
         text-align: left;
       }
-      .fake-tv {
-        position: absolute;
-        left: 8%;
-        top: 22%;
-        width: 46%;
-        aspect-ratio: 468 / 300;
-        border: 6px solid #15131c;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #3a4462, #11141f);
-      }
       .bar {
         position: fixed;
         left: 0;
@@ -82,7 +72,6 @@
       import IntroConsole from '/src/components/intro/intro-console.vue'
       import IntroScanner from '/src/components/intro/intro-scanner.vue'
       import IntroNotice from '/src/components/intro/intro-notice.vue'
-      import IntroTv from '/src/components/intro/intro-tv.vue'
       import IntroNaming from '/src/components/intro/intro-naming.vue'
       import { HEALTH, SAY, VAPE_HITS_BEFORE, corporation } from '/src/libs/intro.js'
 
@@ -151,10 +140,6 @@
             onClose: log('close'),
             onDone: log('done')
           }),
-        tv: () => [
-          h('div', { class: 'fake-tv' }),
-          h(IntroTv, { corp: s.corp ? corps[s.corp - 1] : null, corps, onNext: log('next'), onClose: log('close') })
-        ],
         naming: () =>
           h(IntroNaming, {
             registration: registration('ship'),
@@ -179,7 +164,7 @@
       ]
       const bar = () => {
         const parts = [...pick('screen', Object.keys(screens))]
-        if (['console', 'tv', 'naming'].includes(s.screen)) parts.push(...pick('corp', [null, 1, 2, 3], 'sponsor'))
+        if (['console', 'naming'].includes(s.screen)) parts.push(...pick('corp', [null, 1, 2, 3], 'sponsor'))
         if (s.screen === 'console') {
           parts.push(...pick('job', ['board', 'job', 'car']), ...pick('count', [1799, 3, 2, 1, 0]), ...pick('fresh', [false, true]))
           parts.push(h('button', { onClick: () => s.hits++ }, 'vape'))

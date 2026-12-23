@@ -381,6 +381,40 @@ export function buildCity({ corps, ads }) {
   traffic.frustumCulled = false
   root.add(traffic)
 
+  // ---- flying cars, near: blocks with lights for now (Koda: see it with cubes before a car model) ----
+  // Lanes along the street (z), at about your height, some above and below; each car goes one way.
+  const FLYERS = 26
+  const flyers = []
+  const body = new THREE.InstancedMesh(new THREE.BoxGeometry(1.7, 0.7, 3.8), std('#463d6e', { roughness: 0.45, metalness: 0.3 }), FLYERS)
+  const heads = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.26, 0.06), glow('#fff4e0'), FLYERS)
+  const tailLights = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.2, 0.06), glow('#ff3050'), FLYERS)
+  for (let i = 0; i < FLYERS; i++) {
+    const way = i % 2 ? 1 : -1
+    flyers.push({
+      // (over the street's canyon, x about -12, where the towers leave room)
+      x: -7.5 - rnd() * 9,
+      y: 1.6 + (rnd() - 0.45) * 24,
+      z: (rnd() - 0.5) * 300,
+      way,
+      speed: 7 + rnd() * 9
+    })
+  }
+  for (const mesh of [body, heads, tailLights]) {
+    mesh.frustumCulled = false
+    root.add(mesh)
+  }
+  const flyAt = new THREE.Matrix4()
+  function fly(t, reduced) {
+    for (let i = 0; i < FLYERS; i++) {
+      const f = flyers[i]
+      const z = ((((f.z + f.way * f.speed * (reduced ? 0.3 : 1) * t + 150) % 300) + 300) % 300) - 150
+      body.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z))
+      heads.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z + f.way * 1.93))
+      tailLights.setMatrixAt(i, flyAt.makeTranslation(f.x, f.y, z - f.way * 1.93))
+    }
+    body.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = tailLights.instanceMatrix.needsUpdate = true
+  }
+
   // ---- beacons on the tallest roofs ----
   const beaconMaterial = glow('#ff2a2a')
   for (const [x, z, , , top] of NEAR)
@@ -412,6 +446,7 @@ export function buildCity({ corps, ads }) {
     /** @param {number} t seconds @param {{ reduced: boolean, pixels: number }} view */
     update(t, { reduced, pixels }) {
       rainMaterial.uniforms.time.value = t
+      fly(t, reduced)
       trafficMaterial.uniforms.time.value = t
       trafficMaterial.uniforms.scale.value = pixels / 900
       mixed.setRGB(0, 0, 0)

@@ -8,7 +8,8 @@
     your ship floating in white (the second transaction), and you wake in the game itself.
 
     This file is the story: what happens when, what can be used, every word and overlay. The scene draws and
-    moves; Minerva's screens (intro-scanner, intro-console, intro-tv, intro-naming, intro-notice) talk.
+    moves; Minerva's screens (intro-scanner, intro-console, intro-naming, intro-notice) talk. The TV is
+    worked on the TV itself (Koda: no menu for it): at the set, a click on it changes the channel.
     Phones, the Efficient setting and machines without WebGL get the plain version (intro-plain.vue).
   -->
   <div class="intro-screen" :class="{ plain }">
@@ -82,9 +83,6 @@
           @close="closeConsole"
         />
       </transition>
-      <transition name="intro-grow">
-        <intro-tv v-if="overlay === 'tv'" :style="growFrom('tv')" :corp="corp" :corps="corps" @next="nextChannel" @close="back" />
-      </transition>
       <transition name="intro-slide">
         <intro-notice v-if="notice" :key="notice.key" v-bind="notice" @close="notice = null" />
       </transition>
@@ -123,7 +121,6 @@ import {
 } from '@/libs/intro'
 import IntroScanner from './intro-scanner.vue'
 import IntroConsole from './intro-console.vue'
-import IntroTv from './intro-tv.vue'
 import IntroNaming from './intro-naming.vue'
 import IntroNotice from './intro-notice.vue'
 import IntroPlain from './intro-plain.vue'
@@ -150,7 +147,7 @@ const wantsPlain = () => !THREE_MODE || window.innerWidth < 760 || window.innerW
 
 export default {
   name: 'IntroScreen',
-  components: { IntroScanner, IntroConsole, IntroTv, IntroNaming, IntroNotice, IntroPlain },
+  components: { IntroScanner, IntroConsole, IntroNaming, IntroNotice, IntroPlain },
   data() {
     return {
       LABELS,
@@ -159,7 +156,7 @@ export default {
       phase: 'hall',
       /** Where you stand (the scene's stops). */
       stop: 'hall',
-      /** scanner · console · tv · null */
+      /** scanner · console · null */
       overlay: null,
       scannerPhase: 'name',
       consoleTab: 'Account',
@@ -222,7 +219,8 @@ export default {
         case 'balcony':
           return ['vape', 'rail-console', 'inside']
         case 'tv':
-          return []
+          // at the set: the set itself (the channel), and the rest of the room
+          return ['tv', 'console', 'bed', 'switch', 'glass', 'window', 'door']
         default: {
           // in the room, and at the window or the door: everything in the room but where you stand
           const all = ['console', 'tv', 'bed', 'switch', 'glass', 'window', 'door']
@@ -235,7 +233,8 @@ export default {
       if (!key || !this.usableKeys.includes(key) || !this.scene) return null
       const at = this.scene.anchor(key)
       if (!at) return null
-      return { text: LABELS[key], style: { left: `${at.x}px`, top: `${Math.max(56, at.y - 18)}px` } }
+      const text = key === 'tv' && this.stop === 'tv' ? 'Next channel' : LABELS[key]
+      return { text, style: { left: `${at.x}px`, top: `${Math.max(56, at.y - 18)}px` } }
     },
     statusText() {
       const narrow = window.innerWidth < 900
@@ -374,10 +373,8 @@ export default {
         case 'rail-console':
           return this.toConsole(key === 'rail-console')
         case 'tv':
-          await this.goTo('tv')
-          this.scene.set({ hand: null })
-          this.overlay = 'tv'
-          return
+          if (this.stop === 'tv') return this.nextChannel()
+          return this.goTo('tv')
         case 'bed':
           // sit first; the vape is in your hand from there
           this.scene.set({ hand: 'vape' })
@@ -388,7 +385,7 @@ export default {
           this.scene.set({ lying: true, hand: null })
           return this.goTo('lying')
         case 'glass':
-          this.scene.set({ hand: 'vape' })
+          // (the vape comes up as you reach the rail: the scene's balcony stop)
           return this.goTo('balcony')
         case 'inside':
           this.scene.set({ hand: null })
@@ -404,7 +401,7 @@ export default {
     /** A click on nothing (the scene's onMiss: not the end of a drag) steps back. */
     clickScene() {
       // with her console or the TV open, a click outside it closes it (not while it's busy: a registration, the car)
-      if (this.overlay === 'console' || this.overlay === 'tv') {
+      if (this.overlay === 'console') {
         if (!this.$refs.console?.locked) this.back()
         return
       }
@@ -416,12 +413,6 @@ export default {
       if (this.busy) return
       if (this.overlay === 'scanner') return this.closeScanner()
       if (this.overlay === 'console') return this.closeConsole()
-      if (this.overlay === 'tv') {
-        this.click()
-        this.overlay = null
-        this.scene.set({ hand: 'vape' })
-        return this.goTo('bed')
-      }
       if (this.phase !== 'lit') return
       if (this.stop === 'lying') {
         this.click()
@@ -460,9 +451,10 @@ export default {
         })
       })
     },
+    /** The next picture: adverts (every sponsor's, before you choose; then your sponsor's) and the film guide. */
     nextChannel() {
       this.channel++
-      this.scene.set({ channel: this.channel })
+      this.scene.set({ tv: 'ads', channel: this.channel })
     },
 
     // ---- the hallway: your name, the first transaction
@@ -533,6 +525,8 @@ export default {
       this.click()
       this.overlay = null
       this.powerFresh = false
+      // closing it steps back from the desk too (Koda: one click, not two)
+      if (this.stop === 'console') this.goTo('room')
     },
     /** Chosen (after the console's registration): the TV, the console's band and the mail change with it. */
     subscribe(id) {
