@@ -60,6 +60,8 @@ asking him); and it gives where things stand, how to run and see the game, and w
 ## Where things are documented
 
 - `docs/polkadot-direction.md`: the Polkadot direction (D62–D66), branches, unknowns and the spike.
+- `docs/polkadot-app-golden-path.md`: how to build, test and publish a Polkadot App Product, step by step,
+  with the gotchas, from Polkadice's experience and the docs (2026-12-23). Read it before the App work.
 - `docs/demo4-plan.md`: decisions D1–D66, milestones with checkboxes, and calls B1–B56 (guesses made
   while building, for Koda's review).
 - `docs/ui-guide.md` and `docs/color-guide.md`: how screens are built and colored, and why; read them before

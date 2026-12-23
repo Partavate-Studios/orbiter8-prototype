@@ -25,7 +25,7 @@ decisions:** its accounts and signer, personhood, names, NFTs and hosting over o
 | D64 | **No clunky wallets.** Players use the App's per-Product account, its signer and its allowances; no MetaMask, no network step, no session keys if AutoSigning does the job. |
 | D65 | **Things become tradable:** ships (pilots will have several, so a ship is a collectible), planets, and possibly the goods traded at ports. Turns B15 and B30 (bound ships and deeds) into "for now". |
 | D66 | **The UI may be rethought for the App,** choosing the best-performing approach for a good UI there. Explored later, after the spike measures how the current client runs inside the App. |
-| D101 | **The Product is named `orbiter8game`**: `orbiter8game.testnet` on Previewnet, `orbiter8game.dot` on mainnet. At 9+ characters, anyone may register it. (Koda, 2026-11-18.) First decided the same day as `orbiter8` (`orbiter8.paseo` on the testnet, `orbiter8.dot` on mainnet), to pursue although it's in dotNS's restricted 6–8 band (a verified person and the short-name switch on the testnet; a governance grant or a Product path on mainnet); changed because dotNS won't sell it on the public path. Not registered yet. |
+| D101 | **The Product is named `orbiter8game`**: `orbiter8game.testnet` on Previewnet, `orbiter8game.dot` on mainnet. At 9+ characters, anyone may register it. (Koda, 2026-11-18.) First decided the same day as `orbiter8` (`orbiter8.paseo` on the testnet, `orbiter8.dot` on mainnet), to pursue although it's in dotNS's restricted 6–8 band (a verified person and the short-name switch on the testnet; a governance grant or a Product path on mainnet); changed because dotNS won't sell it on the public path. Not registered yet. *(2026-12-23: Previewnet is gone from the docs; the testnet name would now be `orbiter8game.paseo` on Paseo Next v2 or `orbiter8game.dot` on the Products Devnet: [`polkadot-app-golden-path.md`](polkadot-app-golden-path.md).)* |
 | D102 | **Personhood: one pilot per person**, keyed by the person's alias in our context (`PersonhoodGate`, step 5). Nothing else gated for now. (Koda, 2026-11-18) |
 | D103 | **Signing: both.** AutoSigning when the App grants it; otherwise our session keys (D41), sent through the host. Outside the App, today's wallet and session keys. (Koda, 2026-11-18) |
 | D104 | **Players without PAS sign each move** (a phone approval per move, paid with PGAS) until they hold PAS; then session keys. The game doesn't sponsor session gas. (Koda, 2026-11-18) |
@@ -122,6 +122,10 @@ open; see "Still open".)*
   Pocket itself is still to see. Step 6.)*
 - **The runtime changes often** (the research's finding): contract-visible behavior shifts with
   runtime upgrades every few weeks.
+- *(2026-12-23, from Polkadice: the SDK and the Hosts change often too.* The newest SDK, 0.38.x of
+  `product-sdk-host` on TrUAPI 0.34, isn't detected inside the newest Desktop, 0.9.23, and Desktop
+  can't get a product account from the phone on Paseo Next (issue #106). See
+  [`polkadot-app-golden-path.md`](polkadot-app-golden-path.md), gotchas 1 and 2.)
 
 ## The spike (milestone 7)
 
@@ -153,9 +157,46 @@ The game itself plays on Polkadot Hub TestNet from the dev client and the web bu
 bytecode (redeployed 2026-11-19, tagged `testnet-2026-11-19`). The current addresses are in
 `sdk/src/chain/networks.js`; addresses written below are earlier deployments, kept for the record.
 
+### What Polkadice learned (2026-12-23)
+
+Koda's sibling project Polkadice (`/home/koda/dev/polkadice`) went down the Polkadot App's golden
+path in December 2026: a Product on Parity's test Host, a Rust contract on PolkaVM that mints
+Scarcity NFTs, and payments research. The full path, with every item marked as learned there,
+confirmed in the docs (2026-12-23) or unverified, is in
+**[`polkadot-app-golden-path.md`](polkadot-app-golden-path.md)**. What it answers or changes here:
+
+- **Two test networks, and we're on the other one.** Parity's main track is **Paseo Next v2**
+  (`paseo` preset, Asset Hub para 1500), with the latest SDK, Desktop's default and the nightly
+  Android App. Polkadot Hub TestNet, where the game plays, is the PCF's **Products Devnet** (`devnet`,
+  para 1000), where the SDK is pinned at 0.39. Which network the App's test builds use (asked below)
+  is answered: Parity's builds use Paseo Next v2, the PCF's use the devnet. **For Koda:** which track.
+- **Previewnet is gone from the docs.** Names are `.paseo` on Paseo Next v2 (published with the
+  `playground` CLI, served at `<name>.paseo.li`) and `.dot` on the devnet (`pad` and `dotns`, served at
+  `<name>.dev-dot.li`). D101's `orbiter8game.testnet` is out of date; the 9+ character rule still holds.
+- **The docs describe only PolkaVM contracts,** deployed and named through `cdm` as immutable versions
+  (a change is a new address with empty storage). This weighs on D14 (UUPS) and on staying with EVM
+  bytecode. Polkadot Hub still runs EVM bytecode, and UUPS works; neither is forbidden.
+- **PolkaVM's long reads have a known cause:** Solidity never frees memory within a call, so building
+  results by growing them traps on resolc's small default heap. Writing into preallocated buffers
+  fixes it (Polkadice ran a 13 KB `tokenURI` at the default heap that way).
+- **D107 and D105 conflict, as D107 feared.** A Scarcity value is at most 256 bytes, and the
+  collection's `tokenURI` is a stored value (a CID on the Bulletin Chain), so the App can't call our
+  contract to draw a ship. Polkadice chose pre-rendered pictures plus per-NFT attributes. **For Koda.**
+- **PGAS storage deposits are mostly burned:** when a player's call pays its storage deposit in PGAS,
+  only 10% comes back on release (Paseo Next's runtime). Scarcity mints are paid by the owning contract
+  in PAS, about 0.2 PAS per metadata entry; Polkadice makes the buyer pay it.
+- **A mint to a fresh key can be lost:** a new key's 20-byte address doesn't resolve until the key has
+  an account on chain. Check `ReviveApi.account_id` before minting a ship to a purse key.
+- **AutoSigning:** still `NotAvailable` on both phone wallets (docs, 2026-12-23). D103 and D104 stand.
+- **drand:** Paseo Next has BN254 pairing but no BLS12-381 precompiles, so our `evmnet` check carries
+  over. Its clock lagged up to a minute, so the scan delay may need to grow there (unverified).
+- **A dev loop without the phone:** Parity's test Host (`@parity/truapi-host`) runs the real TrUAPI
+  core against live Paseo Next with dev accounts and no prompts, and a headless browser can drive it.
+
 ### Still open
 
-One list of what's unresolved, from the steps and sections below:
+One list of what's unresolved, from the steps and sections below *(see also "What Polkadice
+learned", above, and the golden path's "What it means for Orbiter 8")*:
 
 **Needs Koda (with his phone):**
 - **The phone session** (steps 3, 4 and 6): the game in the phone App and on `dot.li`, how the signing
@@ -166,10 +207,13 @@ One list of what's unresolved, from the steps and sections below:
 **To find out:**
 - Whether the host lets a Product submit a bare `Revive.eth_transact` extrinsic (the session-key path,
   step 4).
-- Whether the App's test builds run against Previewnet or Polkadot Hub TestNet: dotNS (our product id)
-  is on Previewnet, the game's contracts on Polkadot Hub TestNet ("After the spike").
+- ~~Whether the App's test builds run against Previewnet or Polkadot Hub TestNet.~~ *Answered
+  2026-12-23: Parity's builds use Paseo Next v2, the PCF's the Products Devnet (Polkadot Hub TestNet's
+  chain); Previewnet is gone from the docs. Which to build on is Koda's call.*
 - For D107 with D105: whether the App can show a Scarcity NFT's picture from our contract's `tokenURI`
   (a metadata pointer it resolves). If it can't, the two decisions conflict: bring it to Koda.
+  *(2026-12-23: it can't, as far as the chain shows: Scarcity's `tokenURI` is a stored value of at most
+  256 bytes. The conflict is real and waits on Koda.)*
 - How the event feed is read inside the App: a remote permission for eth-rpc, an indexer, or Statement
   Store (step 4, migration step 5).
 - drand inside the App: a remote permission for `api.drand.sh`, or the relays behind an address the
@@ -733,3 +777,5 @@ read each, 8 now): adding goods or per-body data should be checked with `read-co
   [trinity-user-agents#1218](https://github.com/paritytech/trinity-user-agents/issues/1218) (PGAS pays every fee).
 - [Polkadot App on Google Play](https://play.google.com/store/apps/details?id=io.pcf.polkadotapp&hl=en_US)
 - The earlier research: [`research/polkadot-hub-2026-11.md`](research/polkadot-hub-2026-11.md)
+- Added 2026-12-23: Polkadice's findings and the docs checked that day, listed in
+  [`polkadot-app-golden-path.md`](polkadot-app-golden-path.md#sources).
