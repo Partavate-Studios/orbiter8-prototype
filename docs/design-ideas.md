@@ -452,6 +452,16 @@ Real people are the players at launch, but the world can also hold NPCs: pilots 
 
 Related: the simulated pilots for testing (scripts on Koda's server, `docs/review.md` and the plan to come) are the first NPCs in practice. The same marking rule applies to them on testnet.
 
+## Battles simulated in detail, on JAM (Koda, 2026-12-23; an idea for when JAM is live)
+
+Where you place a weapon on a planet should matter. A railgun's spot on the planet's map decides when, and from what angle, it can hit a ship overhead: the planet turns, the ship moves, and buildings and terrain block the line of fire. That's far too much calculation for a contract, but it suits JAM: run the battle in a JAM service's heavy, off-chain step, keep the details in JAM's temporary storage (about 28 days), and write only the outcome to the chain. Koda also expects JAM to make randomness safer.
+
+**Notes (Suggestion, from Claude):**
+- **Store the inputs, replay the battle.** If the simulation is deterministic (same inputs and seed, same result), the chain only needs the inputs, the seed and the outcome. The client runs the same simulation code to replay the battle as an animation, so nothing frame by frame is ever stored. Write the simulation once and use it in both places.
+- **Randomness.** JAM's chain keeps a randomness value built from its block producers' VRF outputs, which is much harder to steer than a block hash. Still use the commit-then-resolve pattern: fix the battle's inputs in one block, and roll with randomness from a later one, so nobody can see the roll before committing. (Today's plan for randomness is drand, D35.)
+- **A start before JAM:** Polkadot Hub contracts already run on PolkaVM, the same kind of virtual machine JAM uses. A coarse version (a few firing windows per pass, worked out from the map) might fit in a contract now, and grow into the full simulation on JAM later. Unverified; measure before planning on it.
+- **Ties to** `planet-development.md` (buildings placed on a planet's hex map; open question about fair randomness for the roll).
+
 ## Platform: chains, gas and decentralization
 
 The platform is undecided between Ethereum (L2s) and Polkadot. Gas is the Achilles heel, and everything must work with no servers.
