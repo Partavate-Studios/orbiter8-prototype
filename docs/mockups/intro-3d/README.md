@@ -109,3 +109,26 @@ Koda picked first person ("let's run with that"); Fable is to improve the hand. 
 - **No SVG intro to keep:** without 3D (the Efficient setting, no WebGL, phones) the intro is the plain
   flat version. The game is moving off SVG generally.
 - **This is the next piece of work**, starting when Koda says go.
+
+## Koda's answers (fourth round): the corporation comes after the room
+
+- **Changed his mind on the power:** choosing a corporation before you've seen what they offer pushes a
+  choice with no idea of its consequences. The room is usable before you choose, so you can compare the
+  corporations: their adverts on the TV and outside, and the detail on the terminal. Minerva makes it
+  logical: "please select a corporate sponsor within 24 hours to prevent any interruption to your
+  utilities". The TV's very first picture is "please choose your corporate sponsor". (So the TV is on
+  before the choice again, cycling every corporation's adverts until you pick; then yours.) The power is a
+  24-hour grace: the console's first use turns it on, and the lights come on while you're there.
+- **The light switch before the power:** a dead click, nothing happens.
+- **A failed filing at the hallway reader:** a plain error from the reader explaining why; you must file to
+  go on.
+- **Minerva's voice:** her words on screen and her talking animation, with today's recordings where they
+  fit, for now. Koda will record new lines, so the words can change freely in this redesign.
+- **The hand shows only while you hold something** (the vape, the ID card at the reader). Its look is
+  Fable's call: solid, an outline, whatever works.
+- **The radio keeps playing in the room** at its own volume.
+- **Film titles and the three "we need pilots" adverts:** Fable writes them; no approval step, Koda
+  will say if anything needs changing once he sees them in place.
+- **No more mockups:** the comparison scene was enough; the next step is the full build, when Koda says go.
+- **Returning without a ship:** you start at the hallway again; the reader knows your card (no new
+  filing), and the room is as you left it.
