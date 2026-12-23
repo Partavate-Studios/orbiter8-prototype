@@ -40,7 +40,12 @@ FONT = "font-family=\"Ubuntu, 'Noto Sans', sans-serif\""
 
 # the window
 WX, WY, WW, WH, WR = 258, 225, 1407, 577, 62
+# The title's deck (Koda, 2026-12-23: space was wasted under the strip): the window is taller there, its
+# sill and the crew at it DROP lower, and the lit strip in the floor is lower still (STRIP, its top edge).
+DROP = 50 if FRAME else 0
+WH += DROP
 SILL = WY + WH
+STRIP = 990 if FRAME else 930
 # the glass, cut out of the wall when the frame is drawn alone (the view behind it is someone else's)
 HOLE = (f'M{WX + WR},{WY}H{WX + WW - WR}A{WR},{WR} 0 0 1 {WX + WW},{WY + WR}V{WY + WH - WR}'
         f'A{WR},{WR} 0 0 1 {WX + WW - WR},{WY + WH}H{WX + WR}A{WR},{WR} 0 0 1 {WX},{WY + WH - WR}'
@@ -86,7 +91,7 @@ add(f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}
 <defs>
   <clipPath id="win"><rect x="{WX}" y="{WY}" width="{WW}" height="{WH}" rx="{WR}"/></clipPath>
   <clipPath id="planet"><circle cx="{PCX}" cy="{PCY}" r="{PR}"/></clipPath>
-  <clipPath id="near-floor"><rect x="-3000" y="{SILL}" width="8000" height="{930 - SILL}"/></clipPath>
+  <clipPath id="near-floor"><rect x="-3000" y="{SILL}" width="8000" height="{STRIP - SILL}"/></clipPath>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0" stop-color="#0c0920"/><stop offset="1" stop-color="#1d1756"/>
   </linearGradient>
@@ -623,6 +628,7 @@ people = [(766, 823, 108, 'tablet', False), (899, 821, 103, 'stand', False), (93
           (1712, 804, 84, 'stand', False)]
 if TITLE:
     people = [p for p in people if p[3] != 'walk']  # the walker walks, below
+people = [(x, y + DROP, h, pose, flip) for x, y, h, pose, flip in people]
 add('<g clip-path="url(#near-floor)">')
 SWAY = {938: 'sway', 147: 'sway late'} if FRAME else {}  # by the glass: a slow shift of weight, feet planted
 
@@ -642,7 +648,7 @@ for x, y, h, pose, flip in people:
         add(f'<ellipse cx="{x}" cy="{y}" rx="{16 * s:.0f}" ry="{3.5 * s:.1f}" fill="{INK}" opacity="0.8"/>')
     add(f'<g transform="translate({x} {y}) scale({s})"{' filter="url(#rim)"' if FRAME else ''}>{crew(x, pose, flip)}</g>')
 # the tablet's glow
-add(f'<path{' class="tablet"' if FRAME else ''} d="M790,747 L805,740" stroke="{BRAND_300}" stroke-width="2" stroke-linecap="round" opacity="0.9"/>')
+add(f'<path{' class="tablet"' if FRAME else ''} d="M790,{747 + DROP} L805,{740 + DROP}" stroke="{BRAND_300}" stroke-width="2" stroke-linecap="round" opacity="0.9"/>')
 
 if TITLE and not FRAME:
     # someone crossing the deck: two poses, swapped on each step
@@ -655,9 +661,9 @@ if TITLE and not FRAME:
     add('</g>')
 
 # ---------------------------------------------------------------- the lit strip in the floor
-add(f'<rect x="0" y="930" width="{W}" height="56" fill="#030207"/>')
-add(f'<rect x="0" y="929" width="{W}" height="1.5" fill="{BRAND_300}" opacity="0.18"/>')
-add(f'<rect x="0" y="986" width="{W}" height="1.5" fill="{BRAND_300}" opacity="0.10"/>')
+add(f'<rect x="0" y="{STRIP}" width="{W}" height="56" fill="#030207"/>')
+add(f'<rect x="0" y="{STRIP - 1}" width="{W}" height="1.5" fill="{BRAND_300}" opacity="0.18"/>')
+add(f'<rect x="0" y="{STRIP + 56}" width="{W}" height="1.5" fill="{BRAND_300}" opacity="0.10"/>')
 for i in range(9):
     x = 147 + i * 203.25
     rot = -(x - 960) / 813 * 40
@@ -665,11 +671,11 @@ for i in range(9):
         continue  # the main button sits here
     if FRAME and i in (1, 2, 4, 6, 7):
         continue  # the title's parts sit here: the network's pill, Minerva's console, the Settings and Network gems
-    add(f'<g class="lamp" style="animation-delay:{i * 0.4:.1f}s"><g transform="translate({x:.0f} 958) rotate({rot:.1f})">'
+    add(f'<g class="lamp" style="animation-delay:{i * 0.4:.1f}s"><g transform="translate({x:.0f} {STRIP + 28}) rotate({rot:.1f})">'
         f'<rect x="-12" y="-22" width="24" height="44" rx="12" fill="{GOODS["HE3"]}" opacity="0.75" filter="url(#blur10)"/>'
         f'<rect x="-4.5" y="-15" width="9" height="30" rx="4.5" fill="#dfe6ff"/>'
         f'<rect x="-2" y="-11" width="4" height="22" rx="2" fill="#ffffff"/></g></g>')
-    add(f'<ellipse cx="{x:.0f}" cy="1002" rx="34" ry="10" fill="{GOODS["HE3"]}" opacity="0.16" filter="url(#blur10)"/>')
+    add(f'<ellipse cx="{x:.0f}" cy="{STRIP + 72}" rx="34" ry="10" fill="{GOODS["HE3"]}" opacity="0.16" filter="url(#blur10)"/>')
 
 add(f'<rect width="{W}" height="{H}" fill="url(#vignette)"/>')
 add('</svg>')

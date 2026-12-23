@@ -8,16 +8,17 @@
        - the logo has a panel of its own, hung top middle between the deck's four;
        - Minerva's console stands in front of you, on the lit strip in the floor: her line on its screen,
          and one power key, which switches the pilot's display on;
-       - every display (the pilot's, Settings, Network, the connect panel) is projected on the glass by
-         the console: it switches on like an old television, on one solid pane of glass, and the crew by
-         the window stand under it;
+       - every display (the pilot's, Settings, Network, the connect panel) is a hologram the console
+         projects into the air just above itself, in front of you (Koda, 2026-12-23: on the window's
+         glass it read as a viewscreen): it stands on a fan of light from the console, nearer than the
+         window, over the sill and the crew there, and switches on like an old television;
        - the pilot's display is the ship's card and the pilot's panel, with the one big button;
        - the network's pill (left) and the Settings and Network gems (right) are set in the strip, where
          its lamps would be; on a phone they sit on the window's top edge.
        The frames' styles are the lab's; they aren't the game's yet. -->
   <div
     class="title-screen title-deck"
-    :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone, out: toolsOut }]"
+    :class="[shown ? 'k-' + shown : '', { on: lit, shut, phone, wide, beaming, out: toolsOut }]"
     :style="{ '--s': scale, '--sc': consoleScale, '--sd': displayScale }"
     @pointerdown.capture="unlockAudio"
     @keydown.capture="unlockAudio"
@@ -31,8 +32,7 @@
 
     <div class="stage">
       <img class="deck" :src="deckFrame" alt="" />
-      <!-- A display lights the window's edge and the floor before it. -->
-      <i class="glass"></i>
+      <!-- A display lights the floor under it. -->
       <i class="floor-light"></i>
 
       <span class="logo" role="img" aria-label="Orbiter 8"><orbiter8-logo /></span>
@@ -71,7 +71,22 @@
       </div>
     </div>
 
-    <!-- The display, on the glass. One at a time: the pilot's, or one of the title's own panels. -->
+    <!-- The projector's light: a fan from the console's top edge (which stays put) up to the display's
+         lower edge, as that edge is drawn at the moment: it follows the display while it switches on
+         and off (trackFan), and is no part of it, so the display's own scaling never squeezes it. In
+         screen pixels. -->
+    <svg class="fan" aria-hidden="true">
+      <defs>
+        <linearGradient id="deck-fan" ref="fanFade" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="1" y2="0">
+          <stop offset="0" stop-color="#e2d8ff" stop-opacity="0.77" />
+          <stop offset="1" stop-color="#cdbfff" stop-opacity="0.22" />
+        </linearGradient>
+      </defs>
+      <path ref="fanShape" fill="url(#deck-fan)" />
+      <path ref="fanEdge" class="lip" />
+    </svg>
+
+    <!-- The display, in the air over the console. One at a time: the pilot's, or one of the title's own panels. -->
     <div class="display-spot">
       <div ref="you" class="you">
         <div v-if="shown === 'pilot'" class="rowy">
@@ -174,8 +189,8 @@
     </div>
 
     <!-- Minerva's console: something you'd walk up to. Its screen carries what she says; the power key
-         switches the pilot's display on the glass on and off. -->
-    <div class="console-spot">
+         switches the pilot's display on and off, in the air above it. -->
+    <div ref="consoleSpot" class="console-spot">
       <button type="button" class="console" :aria-pressed="lit ? 'true' : 'false'" aria-label="Minerva: switch the display on or off" @click="power">
         <i class="stand"></i>
         <span class="top">
@@ -220,7 +235,11 @@ const TROPHY =
 // A four-point star.
 const GLINT = 'M0 -1 L0.16 -0.16 L1 0 L0.16 0.16 L0 1 L-0.16 0.16 L-1 0 L-0.16 -0.16 Z'
 
-// How long the display takes to switch off (ms): the tv-off animation below.
+// The tallest the deck's art gets, in screen heights (--sh below): beyond it, a very wide screen would
+// crop away the logo's panel above and the console's strip below.
+const WIDEST = 1.22
+// How long the display takes to switch on and off (ms): the tv-on and tv-off animations below.
+const ON_MS = 550
 const OFF_MS = 420
 
 export default {
@@ -243,6 +262,8 @@ export default {
       shown: null,
       lit: false,
       shut: false,
+      // The projector's fan is drawn (while a display is lit, switching on or switching off).
+      beaming: false,
       width: window.innerWidth,
       height: window.innerHeight
     }
@@ -312,9 +333,13 @@ export default {
     phone() {
       return this.width / this.height < 1.25
     },
+    /** Wider than the deck is ever cropped to (--sh below): it stops growing, its sides fade out. */
+    wide() {
+      return this.width / this.height > 1.6 * WIDEST
+    },
     /** The deck's art is 1920 x 1200, covering the screen; the lab's parts were drawn for a 900-high deck. */
     scale() {
-      const deckHeight = Math.max(this.height, this.width * 0.625)
+      const deckHeight = Math.max(this.height, Math.min(this.width * 0.625, this.height * WIDEST))
       return Math.min(1.5, Math.max(0.6, deckHeight / 900))
     },
     consoleScale() {
@@ -333,12 +358,17 @@ export default {
     this.onKey = (event) => event.key === 'Escape' && this.closeDisplay()
     window.addEventListener('keydown', this.onKey)
     window.addEventListener('resize', this.onResize)
+    // The display's own size changes (a panel's content arrives): the fan follows.
+    this.resizes = new ResizeObserver(() => this.lit && this.trackFan(0))
+    this.resizes.observe(this.$refs.you)
     if (this.wanted) this.show(this.wanted)
   },
   unmounted() {
     window.removeEventListener('keydown', this.onKey)
     window.removeEventListener('resize', this.onResize)
     clearTimeout(this.swapTimer)
+    this.resizes.disconnect()
+    cancelAnimationFrame(this.fanFrame)
   },
   methods: {
     ...mapActions(useOnboardingStore, ['closeWizard']),
@@ -376,18 +406,51 @@ export default {
         if (!next) return
         this.$nextTick(() => {
           this.lit = true
+          this.trackFan(ON_MS + 100)
         })
       }
       if (this.lit) {
         this.lit = false
         this.shut = true
+        this.trackFan(OFF_MS + 40)
         this.swapTimer = setTimeout(turnOn, OFF_MS + 10)
       } else if (this.shut) this.swapTimer = setTimeout(turnOn, OFF_MS + 10)
       else turnOn()
     },
+    /**
+     * Draws the projector's fan: from the console's top edge, which never moves, to the display's lower
+     * edge where it is on screen right now. Every frame for `ms` while the display switches on or off
+     * (its box is read as the animation has it: a dot, a line, a picture), and once more as it settles.
+     */
+    trackFan(ms) {
+      cancelAnimationFrame(this.fanFrame)
+      this.beaming = true
+      // A second call while the display is still moving doesn't cut the first one short.
+      const until = (this.fanUntil = Math.max(this.fanUntil ?? 0, performance.now() + ms))
+      const draw = () => {
+        if (!this.$refs.you) return
+        const box = this.$refs.you.getBoundingClientRect()
+        const base = this.$refs.consoleSpot.getBoundingClientRect()
+        const x = base.left + base.width / 2
+        const half = base.width * 0.34
+        const y = base.top + 1
+        const inset = box.width * 0.03
+        const top = Math.min(box.bottom + 3, y)
+        const edge = `M${box.left + inset} ${top}L${box.right - inset} ${top}`
+        this.$refs.fanShape.setAttribute('d', `${edge}L${x + half} ${y}L${x - half} ${y}Z`)
+        this.$refs.fanEdge.setAttribute('d', edge)
+        this.$refs.fanFade.setAttribute('y1', y)
+        this.$refs.fanFade.setAttribute('y2', top)
+        if (performance.now() < until) this.fanFrame = requestAnimationFrame(draw)
+        else if (!this.lit) this.beaming = false
+      }
+      // Next frame, once the animation has begun.
+      this.fanFrame = requestAnimationFrame(draw)
+    },
     onResize() {
       this.width = window.innerWidth
       this.height = window.innerHeight
+      if (this.lit) this.trackFan(100)
     }
   }
 }
@@ -395,15 +458,15 @@ export default {
 
 <style src="../hud/glass.css"></style>
 <style scoped>
-/* The deck covers the screen, centered: wider screens crop its floor and ceiling, narrower ones its
-   walls. A phone held upright sees the middle of the window. --sw and --sh are the deck's size; things
+/* The deck covers the screen, centered: wider screens crop its floor and ceiling (to a limit: past about
+   2:1 the deck stops growing, and its sides fade into the dark), narrower ones its walls. A phone held upright sees the middle of the window. --sw and --sh are the deck's size; things
    on it are placed in percent of the art (1920 x 1200). The lab's parts are drawn in pixels for a deck
    900 high, and zoomed with the deck (--s; --sc the console, --sd the pilot's display, which also have
    to fit the screen's width). Every glow is a gradient or a box-shadow on an HTML box; what moves is
    transforms and opacities. */
 .title-deck {
-  --sw: max(100vw, 160vh);
-  --sh: max(100vh, 62.5vw);
+  --sh: max(100vh, min(62.5vw, 122vh));
+  --sw: calc(var(--sh) * 1.6);
   /* the deck's top edge on screen, for parts outside the stage: use in `top` and `bottom` only */
   --deck-top: calc(50% - var(--sh) / 2);
   --s1: #1b1531;
@@ -441,12 +504,12 @@ export default {
   user-select: none;
 }
 
-/* The window's glass is art x 258–1665, y 225–802: the scene fills the part of it on screen (the deck's
+/* The window's glass is art x 258–1665, y 225–852: the scene fills the part of it on screen (the deck's
    frame covers its corners). */
 .view {
   position: absolute;
   width: min(100vw, var(--sw) * 0.7328);
-  height: calc(var(--sh) * 0.4808);
+  height: calc(var(--sh) * 0.5225);
   left: calc(50vw - min(100vw, var(--sw) * 0.7328) / 2);
   top: calc(50vh - var(--sh) / 2 + var(--sh) * 0.1875);
   container-type: size;
@@ -456,32 +519,20 @@ export default {
   --u: min(100cqw / 1600, 100cqh / 900);
 }
 
-/* A display lights the window at its edge only (the glass stays clear), along the frame's inner line… */
-.glass {
+/* (a very wide screen: the deck's sides fade out) */
+.wide .stage::after {
+  content: '';
   position: absolute;
-  left: 13.854%;
-  top: 19.417%;
-  width: 72.448%;
-  height: 46.75%;
-  border-radius: 2.81cqw;
-  border: 1.5px solid #e2d8ff00;
-  transition:
-    border-color 0.5s 0.25s,
-    box-shadow 0.5s 0.25s;
+  inset: 0;
+  background: linear-gradient(90deg, #07060f, transparent 7%, transparent 93%, #07060f);
 }
-.on .glass {
-  border-color: #e2d8ffb0;
-  box-shadow:
-    0 0 10px #cdbfff66,
-    inset 0 0 16px #cdbfff80;
-}
-/* …and the polished floor before it catches the light. */
+/* The polished floor under a display catches its light. */
 .floor-light {
   position: absolute;
   left: 22%;
   width: 56%;
-  top: 66.9%;
-  height: 10.6%;
+  top: 71.1%;
+  height: 11%;
   background: radial-gradient(50% 130% at 50% 0, #cdbfff66, transparent 70%);
   opacity: 0;
   transition: opacity 0.5s 0.3s;
@@ -642,11 +693,11 @@ button:hover .wash::after {
   text-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--lav)) 70%, transparent);
 }
 
-/* ── set in the floor's strip (art y 930–986, its lamps left out here): the network's pill on the
+/* ── set in the floor's strip (art y 990–1046, its lamps left out here): the network's pill on the
       left, the gems on the right, either side of Minerva's console ── */
 .spot {
   position: absolute;
-  top: 79.83%;
+  top: 84.83%;
   pointer-events: none;
   /* tucked behind the console (--tx, --ty: how far from its place), until the console is on */
   --tx: 0px;
@@ -782,18 +833,45 @@ button:focus-visible {
   outline-offset: 3px;
 }
 
-/* ── the display: on the glass, hung under the small logo, over the heads of the crew at the window.
-      It switches on like an old television: a dot, a line, a picture. A panel taller than the glass
-      comes down toward the console. ── */
+/* ── the projector's light (drawn by trackFan, in screen pixels, behind the display) ── */
+.fan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.beaming .fan {
+  opacity: 1;
+}
+.fan .lip {
+  fill: none;
+  stroke: #e9e2ff;
+  stroke-opacity: 0.8;
+  stroke-width: 1.5;
+}
+.phone .fan {
+  display: none;
+}
+
+/* ── the display: a hologram in the air over Minerva's console, in front of you. It is nearer than the
+      window, so it is placed from the console, not from the window's frame: its lower edge a little
+      above the console's top (--gap), over the sill and the crew there, on a fan of the console's
+      light (.fan). It switches on like an old television: a dot, a line, a picture. A taller panel grows
+      upward, as far as the logo's panel. ── */
 .display-spot {
+  --gap: calc(30px * var(--s));
   position: absolute;
   left: 0;
   right: 0;
   top: calc(var(--deck-top) + var(--sh) * 0.262);
-  bottom: calc(var(--deck-top) + var(--sh) * 0.225 + 22px * var(--s));
+  /* (the console's top edge is at --deck-top + --sh * 0.8483 - 34px * --sc: .console-spot) */
+  bottom: calc(100% - var(--deck-top) - var(--sh) * 0.8483 + 34px * var(--sc) + var(--gap));
   display: flex;
   justify-content: center;
-  align-items: flex-start;
+  align-items: flex-end;
   pointer-events: none;
 }
 .display-spot:has(.scroll) {
@@ -807,7 +885,7 @@ button:focus-visible {
   opacity: 0;
   pointer-events: none;
   transform-origin: 50% 50%;
-  filter: drop-shadow(0 0 10px #8b5cf655);
+  filter: drop-shadow(0 0 14px #8b5cf680);
 }
 /* faint scan lines, and the white of the tube as it warms up */
 .you::before {
@@ -1325,7 +1403,7 @@ button:focus-visible {
 .console-spot {
   position: absolute;
   left: 50%;
-  top: calc(var(--deck-top) + var(--sh) * 0.7983 - 34px * var(--sc));
+  top: calc(var(--deck-top) + var(--sh) * 0.8483 - 34px * var(--sc));
   bottom: 0;
   width: calc(500px * var(--sc));
   transform: translateX(-50%);
@@ -1500,6 +1578,14 @@ button:focus-visible {
     0 1px 0 #17112e,
     0 0 22px #ccff0088;
 }
+/* (its top edge is the projector: lit while a display is up) */
+.on .console .top {
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 -5px 16px #cdbfff99,
+    0 10px 26px #000c,
+    0 0 30px #8b5cf655;
+}
 .on .console .key {
   background: radial-gradient(circle at 35% 30%, #fff, #b9a0ff 55%, #7b4fe6);
 }
@@ -1584,12 +1670,16 @@ button:focus-visible {
   width: 48px;
   font-size: 10px;
 }
+/* (the display stays where it was, hung from the top of the window: there is no room to stand it apart) */
 .phone .display-spot {
   top: calc(var(--deck-top) + var(--sh) * 0.288);
+  bottom: calc(var(--deck-top) + var(--sh) * 0.175 + 22px * var(--s));
+  align-items: flex-start;
 }
+
 .phone .display-spot:has(.scroll) {
   top: calc(var(--deck-top) + var(--sh) * 0.246);
-  bottom: calc(var(--deck-top) + var(--sh) * 0.225 + 12px);
+  bottom: calc(var(--deck-top) + var(--sh) * 0.175 + 12px);
 }
 .phone .rowy {
   width: 360px;
@@ -1650,7 +1740,7 @@ button:focus-visible {
   font-size: 17px;
 }
 .phone .console-spot {
-  top: calc(var(--deck-top) + var(--sh) * 0.7983 - 30px * var(--sc));
+  top: calc(var(--deck-top) + var(--sh) * 0.8483 - 30px * var(--sc));
 }
 .phone .ctl {
   left: 50%;

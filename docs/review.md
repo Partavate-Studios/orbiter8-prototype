@@ -1319,6 +1319,24 @@ software WebGL; phone at 390×844). The old SVG intro (intro-world, -vista, -pod
 - **Fixed on the way:** the map never read `arrivalStage`, so the HUD's fade-in after waking didn't apply
   (from the arrival commit, 1fe551e).
 
+## 26. The title deck: a taller window, the pilot panel a hologram (Koda, 2026-12-23, built by Fable)
+
+Koda: the window could be taller and the strip lower; the panel "just hangs" over the window; he liked it
+as a hologram above the console in front of you; later, the light fan scaled with the panel as it switched on.
+
+- **T1. The window is taller, the bottom strip lower** (`docs/mockups/observation-deck.py`: the sill down 50,
+  the strip down 60; the frame SVG regenerated from it).
+- **T2. The panel hangs from the console**, not the window: anchored above the console, straddling the sill,
+  so it reads as nearer than the glass. A fan of light runs from the console's top edge to its lower edge.
+- **T3. The fan is drawn in screen space**, not inside the panel, so the switch-on/off scale doesn't squash
+  it: its base stays on the console, its top follows the panel's drawn edge every frame (dot, line, picture).
+  It lost its faint stripes in the move (a plain gradient and a bright lip).
+- **T4. Past about 1.95:1 the deck stops growing** and fades to dark at the sides (logo and buttons were cut off).
+- **For Koda:** the panel covers the crew and the docked ship while it's up (a bigger gap or a smaller
+  panel shows more); dark margins or cropping on ultrawide; the fan's strength; during the "line" phase the
+  fan reaches up to the picture's mid-height (it could stay below the panel's final edge); the panel's
+  scale cap (1.5); the side consoles didn't move.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
