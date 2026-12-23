@@ -1319,8 +1319,8 @@ software WebGL; phone at 390×844). The old SVG intro (intro-world, -vista, -pod
 - **Fixed on the way:** the map never read `arrivalStage`, so the HUD's fade-in after waking didn't apply
   (from the arrival commit, 1fe551e).
 
-- **The hand is an outline** (Koda, 2026-12-23: "I like the outline, lets go with that"): a yellow edge over a
-  faint see-through fill; only each part's nearest edge shows. `?hand=ink` or `?hand=solid` still draws the others.
+- **The hand is drawn in ink** (Koda, 2026-12-23: first "I like the outline", then "oh, I like ink"): a near-black
+  silhouette with a light lavender edge, like the title's crew. `?hand=outline` or `?hand=solid` still draws the others.
 
 ## 26. The title deck: a taller window, the pilot panel a hologram (Koda, 2026-12-23, built by Fable)
 

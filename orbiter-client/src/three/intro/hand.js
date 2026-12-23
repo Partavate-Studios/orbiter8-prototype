@@ -1,8 +1,8 @@
 // Your hand, seen only while it holds something: the vape, or your ID card at the hallway reader.
 //
 // It's a right hand built from soft capsules (a palm, four fingers of three joints, a thumb of two), drawn
-// as an outline: a yellow edge (yellow is you) over a faint see-through fill (Koda chose it, 2026-12-23,
-// over the solid lavender and a dark silhouette, which `look` still draws). The joints
+// in ink: a near-black silhouette with a light lavender edge, like the title's crew (Koda chose it,
+// 2026-12-23, over the solid lavender and a see-through yellow outline, which `look` still draws). The joints
 // really curl, so it grips what it holds instead of hiding a fist behind it. Its own axes: the fingers
 // point along +y, the thumb is on +x, the palm faces +z. It hangs from the camera, low and to the right.
 import * as THREE from 'three'
@@ -102,8 +102,8 @@ function lineMaterial(fill, look) {
 }
 const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })
 
-/** @param {{ look?: 'outline' | 'ink' | 'solid' }} [options]  outline unless asked */
-export function buildHand({ look = 'outline' } = {}) {
+/** @param {{ look?: 'ink' | 'outline' | 'solid' }} [options]  ink unless asked */
+export function buildHand({ look = 'ink' } = {}) {
   const rig = new THREE.Group()
   const arm = new THREE.Group()
   rig.add(arm)

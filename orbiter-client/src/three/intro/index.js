@@ -117,7 +117,7 @@ const VEIL = {
  *   onUse?: (key: string) => void,     // a usable thing was clicked, or chosen with useFocused()
  *   onHover?: (key: string | null) => void,   // null when the pointer (or the focus) is on nothing
  *   onMiss?: () => void,               // a click on nothing (not the end of a drag)
- *   hand?: 'outline' | 'ink' | 'solid',  how the hand is drawn (outline unless asked) (three/intro/hand.js LOOKS)
+ *   hand?: 'ink' | 'outline' | 'solid',  how the hand is drawn (ink unless asked) (three/intro/hand.js LOOKS)
  *   onFlyby?: (pass: { distance: number, pan: number, sweep: number, speed: number, in: number }) => void,
  *                                      // a flying car passes within earshot (metres; pan and sweep -1 left to 1 right;
  *                                      // sweep is the way it crosses). Rate-limited; never with reduced motion
