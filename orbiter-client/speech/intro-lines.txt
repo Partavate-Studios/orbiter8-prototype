@@ -1,0 +1,27 @@
+Hold your ID card to the reader.
+
+Card read. Verification step required. Please provide your name.
+
+Verified. Welcome home.
+
+Welcome home. This is Minerva. You can reach my services through the building's network.
+
+The power is off. Your card goes in the slot by the door.
+
+No power yet. Your card goes in the slot by the door.
+
+Power is on, for now. Please select a corporate sponsor within twenty-four hours.
+
+Leave it in. The card comes out, the power goes off.
+
+Locked. Curfew runs from ten at night until five in the morning.
+
+A car has been dispatched to pick you up. It drives itself. Be ready.
+
+Your transportation has arrived. I've opened the door.
+
+The process is complete. You've been given your own Orbiter Eight. It needs a name.
+
+Registered. Waking you now.
+
+That didn't go through. Nothing was signed.

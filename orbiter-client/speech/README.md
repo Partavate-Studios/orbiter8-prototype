@@ -15,25 +15,33 @@ shows, and the rest is read, not heard (Koda, 2026-12-14: the signed-in line ran
 
 | File | When it plays |
 |---|---|
-| `intro-hallway.txt` | In the corridor, at the start |
-| `intro-verify.txt` | A new pilot at the reader |
-| `intro-verified.txt` | The name has gone through |
-| `intro-welcome.txt` | The door locks behind you (key `introWelcome`; reworded 2026-12-23) |
-| `intro-power-off.txt` | Right after the welcome, in the dark |
-| `intro-no-power.txt` | The console or the light switch, in the dark |
-| `intro-power-on.txt` | The lights come up, with no sponsor yet |
-| `intro-card-stays.txt` | The card slot, clicked again |
-| `intro-curfew.txt` | Trying the door |
-| `intro-car.txt` | The job accepted |
-| `intro-car-arrived.txt` | The car is outside |
-| `intro-processed.txt` | The white room, before naming the ship |
-| `intro-ship-done.txt` | The ship's name has gone through |
-| `intro-ship-failed.txt` | The ship's name failed |
+| `intro-welcome.txt` | The door locks behind you (key `introWelcome`; the recording in the game, older words) |
 | `intro-signed-in.txt` | Retired (2026-12-23): the power now comes from the card slot, not the sign-in |
+| `intro-lines.txt` | The reworked intro's lines (2026-12-23), one file to record in one go; listed below |
 | the other fifteen | The eleven older lines and the four added 2026-12-14. Keys and moments are in `docs/voice-lines.md` |
 
-The intro lines of 2026-12-23 avoid names (the pilot's, the sponsor's): a recording can't say them, so
-those stay on screen. They're not played yet: each gets a key in `VOICE_LINES` once its MP3 is in.
+`intro-lines.txt`, in order, a blank line between them (the recording is cut at those pauses into one
+MP3 each, named as here):
+
+| # | MP3 | When it plays |
+|---|---|---|
+| 1 | `intro-hallway` | In the corridor, at the start |
+| 2 | `intro-verify` | A new pilot at the reader |
+| 3 | `intro-verified` | The name has gone through |
+| 4 | `intro-welcome` | The door locks behind you (replaces the older recording) |
+| 5 | `intro-power-off` | Right after the welcome, in the dark |
+| 6 | `intro-no-power` | The console or the light switch, in the dark |
+| 7 | `intro-power-on` | The lights come up, with no sponsor yet |
+| 8 | `intro-card-stays` | The card slot, clicked again |
+| 9 | `intro-curfew` | Trying the door |
+| 10 | `intro-car` | The job accepted |
+| 11 | `intro-car-arrived` | The car is outside |
+| 12 | `intro-processed` | The white room, before naming the ship |
+| 13 | `intro-ship-done` | The ship's name has gone through |
+| 14 | `intro-ship-failed` | The ship's name failed |
+
+They avoid names (the pilot's, the sponsor's): a recording can't say them, so those stay on screen.
+They're not played yet: each gets a key in `VOICE_LINES` once its MP3 is in.
 
 The intro's on-screen text starts with the same words (`SAY.opening` and `SAY.lightsOn` in
 `src/libs/intro.js`): if you change how a spoken line starts, change the start of that text too.
