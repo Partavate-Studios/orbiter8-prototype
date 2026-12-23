@@ -5,7 +5,7 @@
        taller than the screen. It is the title's display (title/title-deck.vue; Koda, 2026-12-21): one
        pane of lit glass, switched on and off like an old television. Its frame keeps a tint of the
        menu's colors (libs/card-theme.js menuTheme). -->
-  <Transition name="tv" @after-enter="reportPlace">
+  <Transition name="tv" @after-enter="reportPlace" @before-leave="leaving = $event" @after-leave="left">
     <div v-if="menu" ref="sheet" :key="menu" class="menu-sheet" :class="{ phone, holo, beside }" :style="[frame, besidePlace]" role="dialog" :aria-label="menu + ' menu'">
       <!-- the white of the tube as it warms up, and its scan lines -->
       <i class="tube" aria-hidden="true"></i>
@@ -27,20 +27,20 @@
       </button>
     </div>
   </Transition>
-  <!-- The trade menu is a hologram (docs/mockups/in-world-ui, Koda 2026-12-20): projected from the station,
-       as the title prototype's display is from its console (title/title-lab.vue). Faint lines from the
-       station to the panel's corners, and a cone of light along its near edge. In screen pixels. -->
-  <svg v-if="holo && beams" class="beams" :viewBox="'0 0 ' + screenSize.width + ' ' + screenSize.height" preserveAspectRatio="none" aria-hidden="true">
+  <!-- Every menu is a hologram, projected by Minerva as the title's display is by its console
+       (title/title-deck.vue; Koda, 2026-12-23: its fan of light, not the lines to the corners this had):
+       a soft fan from the top of her plate, which stays put, to the window's near edge, as that edge is
+       drawn at the moment: it follows the window while it switches on and off (trackBeams), and is no
+       part of it, so the window's own scaling never squeezes it. In screen pixels. -->
+  <svg v-if="beams" class="beams" :viewBox="'0 0 ' + screenSize.width + ' ' + screenSize.height" preserveAspectRatio="none" aria-hidden="true">
     <defs>
-      <linearGradient id="holo-beam" gradientUnits="userSpaceOnUse" :x1="beams.from.x" :y1="beams.from.y" :x2="beams.far.x" :y2="beams.far.y">
-        <stop offset="0" stop-color="#cdbfff" stop-opacity="0.4" />
-        <stop offset="1" stop-color="#cdbfff" stop-opacity="0.08" />
+      <linearGradient id="holo-fan" gradientUnits="userSpaceOnUse" :x1="beams.from.x" :y1="beams.from.y" :x2="beams.to.x" :y2="beams.to.y">
+        <stop offset="0" stop-color="#e2d8ff" :stop-opacity="0.77 * beams.strength" />
+        <stop offset="1" stop-color="#cdbfff" :stop-opacity="0.22 * beams.strength" />
       </linearGradient>
     </defs>
-    <path class="cone" :d="beams.cone" />
-    <path class="lines" :d="beams.lines" stroke="url(#holo-beam)" />
-    <!-- light running up the lines, from her to the window -->
-    <path class="run" :d="beams.lines" />
+    <path class="fan" :d="beams.fan" fill="url(#holo-fan)" />
+    <path class="lip" :d="beams.lip" />
     <!-- what the window is about: a line from it to the selection's ring -->
     <g v-if="beams.tie" class="tie">
       <path class="lines" :d="beams.tie.d" />
@@ -48,8 +48,6 @@
       <circle :cx="beams.tie.x1" :cy="beams.tie.y1" r="3.2" />
       <circle :cx="beams.tie.x2" :cy="beams.tie.y2" r="3.2" />
     </g>
-    <circle :cx="beams.from.x" :cy="beams.from.y" r="9" class="halo" />
-    <circle :cx="beams.from.x" :cy="beams.from.y" r="3.5" class="lens" />
   </svg>
 </template>
 
@@ -102,8 +100,11 @@ const HTML_MENUS = {
 const MENUS = {}
 /** The menus that are about the selected thing. */
 const ABOUT_SELECTION = ['trade', 'info', 'shipyard', 'armory', 'colony', 'loadout', 'siege', 'asteroid']
-/** The beams end this far inside the window's box: its corners are round. */
-const BEAM_INSET = 12
+/** The fan stops this far short of the window's edge, and this far in from its (round) corners. */
+const FAN_GAP = 3
+const FAN_INSET = 0.03
+/** Half the width of the fan's base on Minerva's plate, at most (px). */
+const FAN_BASE = 110
 /** A window beside the selection keeps at least this far from the right edge (the More gem's column). */
 const MIN_RIGHT_PX = 76
 // The menus were drawn for a panel this wide at most, a screen (960 units) tall, centered on 0.
@@ -121,7 +122,7 @@ export default {
     phone: { type: Boolean, default: false }
   },
   data() {
-    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, sheetWidth: 0 }
+    return { top: -HALF_HEIGHT, bottom: HALF_HEIGHT, beams: null, sheetWidth: 0, leaving: null }
   },
   computed: {
     ...mapState(useUIStore, ['selected', 'viewport', 'groupPixels', 'screenSize']),
@@ -197,10 +198,8 @@ export default {
     holo: {
       immediate: true,
       handler(on) {
-        this.stopBeams?.()
-        this.stopBeams = null
-        this.beams = null
-        if (on) this.stopBeams = onFrame(this.trackBeams)
+        // (switched off, the fan follows the window down until it is gone: trackBeams stops itself)
+        if (on && !this.stopBeams) this.stopBeams = onFrame(this.trackBeams)
       }
     },
     besidePlace() {
@@ -233,38 +232,58 @@ export default {
       this.o8audio.playEffect('click')
       this.closeMenu()
     },
-    /** Where the hologram's light comes from: Minerva, at the bottom middle (the top of her plate), in screen pixels. */
+    /** The window has switched off. */
+    left() {
+      this.leaving = null
+    },
+    /**
+     * Where the hologram's light comes from: the top of Minerva's plate, at the bottom middle, in screen
+     * pixels: its middle, and half its width.
+     */
     projector() {
       const her = document.querySelector('.hud .minerva')?.getBoundingClientRect?.()
-      if (her?.width) return { x: her.left + her.width / 2, y: her.top + 2 }
-      return { x: this.screenSize.width / 2, y: this.screenSize.height - 60 }
+      if (her?.width) return { x: her.left + her.width / 2, y: her.top + 2, half: Math.min(FAN_BASE, her.width * 0.4) }
+      return { x: this.screenSize.width / 2, y: this.screenSize.height - 60, half: FAN_BASE }
     },
-    /** Every frame while the hologram is up: its lines from the projector to the panel's four corners. */
+    /**
+     * Every frame while the hologram is up, switching on or switching off: the fan from the projector
+     * to the window's near edge, where that edge is on screen right now (a dot, a line, a picture).
+     */
     trackBeams() {
-      const sheet = this.$refs.sheet
+      const sheet = this.holo ? this.$refs.sheet : this.leaving
       const box = sheet?.getBoundingClientRect?.()
-      const from = box?.width ? this.projector(box) : null
+      const from = box?.width ? this.projector() : null
       if (!from) {
         this.beams = null
+        if (!this.holo) {
+          this.stopBeams?.()
+          this.stopBeams = null
+        }
         return
       }
-      // (the page's pixels, whatever the HUD's zoom: the beams' box is the whole screen)
-      const corners = [
-        [box.left + BEAM_INSET, box.top + BEAM_INSET],
-        [box.right - BEAM_INSET, box.top + BEAM_INSET],
-        [box.left + BEAM_INSET, box.bottom - BEAM_INSET],
-        [box.right - BEAM_INSET, box.bottom - BEAM_INSET]
-      ]
-      const far = corners.reduce((a, c) => (Math.hypot(c[0] - from.x, c[1] - from.y) > Math.hypot(a[0] - from.x, a[1] - from.y) ? c : a))
-      // the cone of light: along the panel's side nearest the projector
-      const side = from.x < box.left ? [corners[0], corners[2]] : from.x > box.right ? [corners[1], corners[3]] : from.y < box.top ? [corners[0], corners[1]] : [corners[2], corners[3]]
+      // (the page's pixels, whatever the HUD's zoom: the fan's box is the whole screen)
+      // The window's edge nearest the projector: its lower edge when it stands over her, else the side
+      // toward her. Two points along it, the first joined to the base's far end.
+      const inX = box.width * FAN_INSET
+      const inY = box.height * FAN_INSET
+      let edge
+      if (from.x < box.left) edge = [[box.left - FAN_GAP, box.top + inY], [box.left - FAN_GAP, box.bottom - inY]] // prettier-ignore
+      else if (from.x > box.right) edge = [[box.right + FAN_GAP, box.bottom - inY], [box.right + FAN_GAP, box.top + inY]] // prettier-ignore
+      else {
+        const y = Math.min(box.bottom + FAN_GAP, from.y)
+        edge = [[box.left + inX, y], [box.right - inX, y]] // prettier-ignore
+      }
+      const to = { x: (edge[0][0] + edge[1][0]) / 2, y: (edge[0][1] + edge[1][1]) / 2 }
       const f = (n) => n.toFixed(1)
+      const lip = `M${f(edge[0][0])} ${f(edge[0][1])}L${f(edge[1][0])} ${f(edge[1][1])}`
       this.beams = {
-        tie: this.tie(box),
+        tie: this.holo ? this.tie(box) : null,
         from,
-        far: { x: far[0], y: far[1] },
-        lines: corners.map(([x, y]) => `M${f(from.x)} ${f(from.y)}L${f(x)} ${f(y)}`).join(''),
-        cone: `M${f(from.x)} ${f(from.y)}L${f(side[0][0])} ${f(side[0][1])}L${f(side[1][0])} ${f(side[1][1])}Z`
+        to,
+        // (a long throw is fainter: the title's fan is a few dozen pixels, this can cross the map)
+        strength: Math.min(1, 0.3 + 50 / Math.max(1, Math.hypot(to.x - from.x, to.y - from.y))),
+        lip,
+        fan: `${lip}L${f(from.x + from.half)} ${f(from.y)}L${f(from.x - from.half)} ${f(from.y)}Z`
       }
     },
     /** The line from a window about the selection to the selection's ring (null when they overlap). */
@@ -569,7 +588,7 @@ export default {
 }
 
 /* On a wide screen (the in-world interface) the display stands in the middle of the screen, projected by
-   Minerva: her beams run to its corners (below). The same pane of glass, in plain lavender. */
+   Minerva: a fan of her light runs to its near edge (below). The same pane of glass, in plain lavender. */
 /* about the selection: to the right, the thing it's about on its left */
 .menu-sheet.holo.beside {
   left: auto;
@@ -593,41 +612,33 @@ export default {
   height: 100%;
   z-index: 19;
   pointer-events: none !important;
-  /* (they come up once the picture has opened) */
-  animation:
-    tv-fade 0.3s 0.3s both,
-    holo-beams 3.4s ease-in-out 0.8s infinite alternate;
 }
-.beams .lines {
+.beams .lip {
   fill: none;
-  stroke-width: 1.2;
+  stroke: #e9e2ff;
+  stroke-opacity: 0.7;
+  stroke-width: 1.5;
 }
-.beams .run {
+.beams .tie {
+  /* (it comes up once the picture has opened) */
+  animation: tv-fade 0.3s 0.3s both;
+}
+.beams .tie .run {
   fill: none;
   stroke: #efe7ff;
   stroke-width: 1.6;
   stroke-linecap: round;
-  stroke-dasharray: 16 120;
   opacity: 0.7;
-  animation: holo-run 1.5s linear infinite;
-}
-@keyframes holo-run {
-  from {
-    stroke-dashoffset: 136;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+  animation: holo-tie 1.2s linear infinite;
 }
 .beams .tie .lines {
+  fill: none;
   stroke: #cdbfff;
   stroke-width: 1.3;
   opacity: 0.75;
 }
 .beams .tie .run {
   stroke-dasharray: 12 70;
-  animation-name: holo-tie;
-  animation-duration: 1.2s;
 }
 .beams .tie circle {
   fill: #ffffff;
@@ -640,22 +651,6 @@ export default {
     stroke-dashoffset: 0;
   }
 }
-.beams .cone {
-  fill: #cdbfff;
-  opacity: 0.07;
-}
-.beams .halo {
-  fill: #cdbfff;
-  opacity: 0.35;
-}
-.beams .lens {
-  fill: #ffffff;
-}
-@keyframes holo-beams {
-  to {
-    opacity: 0.6;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   /* a plain fade */
   .tv-enter-active {
@@ -666,8 +661,8 @@ export default {
   }
   .tv-enter-active .tube::after,
   .tv-leave-active .tube::after,
-  .beams,
-  .beams .run {
+  .beams .tie,
+  .beams .tie .run {
     animation: none;
   }
 }
