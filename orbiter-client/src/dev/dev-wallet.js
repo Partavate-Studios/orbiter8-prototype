@@ -53,6 +53,8 @@ async function rpc(method, params = []) {
 }
 
 let account
+/** Why there's no account (a ?account= number past the local chain's), said when the game asks. */
+let missing = null
 /** On the testnet: an ethers wallet for this player's throwaway key. */
 let signer = null
 if (onTestnet) {
@@ -79,7 +81,10 @@ if (onTestnet) {
     console.warn('Dev wallet: the dev server has no faucet', error.message)
   }
 } else {
-  account = (await rpc('eth_accounts'))[accountIndex]
+  const accounts = await rpc('eth_accounts')
+  account = accounts[accountIndex]
+  // (anvil makes 30 test accounts, dev/local.js: a number past them has no address)
+  if (!account) missing = `There's no test account #${accountIndex}: the local chain has accounts 0 to ${accounts.length - 1}`
 }
 
 const listeners = {}
@@ -116,6 +121,7 @@ async function request({ method, params }) {
   switch (method) {
     case 'eth_requestAccounts':
     case 'eth_accounts':
+      if (missing) throw new Error(missing)
       return [account]
     case 'eth_chainId':
       return switchedTo ?? rpc(method, params)

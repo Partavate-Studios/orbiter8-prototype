@@ -50,7 +50,7 @@ if (await chainIsUp()) {
 }
 
 // Blocks every second, so time moves on for drand rounds and timers even when nobody plays.
-const chain = spawn('anvil', ['--port', CHAIN_PORT, '--block-time', '1', '--silent'], { env, stdio: 'ignore' })
+const chain = spawn('anvil', ['--port', CHAIN_PORT, '--block-time', '1', '--accounts', '30', '--silent'], { env, stdio: 'ignore' })
 children.push(chain)
 for (let i = 0; i < 60 && !(await chainIsUp()); i++) await new Promise((resolve) => setTimeout(resolve, 250))
 if (!(await chainIsUp())) {

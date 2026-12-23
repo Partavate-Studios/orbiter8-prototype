@@ -1416,13 +1416,19 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
 
 ## Open to-dos found while working (no decision needed)
 
+- **The title mustn't keep a weak computer out of the game** (Koda, 2026-12-23; a note for later, nothing
+  done yet). The title opens straight into 3D (the observation deck), and we don't know how demanding that is
+  on low-end machines. If there's a low graphics mode, the way into the game must work in it: a weak or
+  WebGL-less machine has to get past the title (to the flat title, say) and play in that mode. To settle:
+  measure the deck on a slow machine, and decide what falls back, and when (no WebGL, a slow first second,
+  the Efficient setting).
 - **Reassigning the built-in drones doesn't stop mining** (section 18): `Repairs.assignDrones` leaves
   a mining run going at the old rate. For the next contract release.
 - **Play the intro through in the browser on the testnet** (X41).
 - **A real phone's keyboard over the dialogs** (T7) hasn't been checked.
 - **The zoom at phone size** in the rebuilt top right (X5's clipped "−" was the old rail).
 - **The body-storage (freezing) scene glitches on some browsers** (Koda, 2026-11-24; not yet
-  reproduced). It looked badly broken on Koda's phone, and on a friend's Linux machine in Brave. It
+  reproduced). *(2026-12-23: that SVG scene is gone, replaced by the 3D freeze in `three/intro/freeze.js`; check whether the new one shows the same trouble on those browsers.)* It looked badly broken on Koda's phone, and on a friend's Linux machine in Brave. It
   looks right in Chrome and Firefox on Koda's PC and in the Polkadot App. We don't have screenshots,
   the phone's browser, or exactly what "glitched" looked like (flicker, black or white blocks, parts
   missing, stutter); get those first. Suspects in `intro/intro-freeze.vue`, most likely first:
