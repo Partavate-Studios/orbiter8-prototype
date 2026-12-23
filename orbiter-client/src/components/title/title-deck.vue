@@ -42,7 +42,7 @@
       <div v-if="walletStatus === 'connected'" class="spot pill-spot" :inert="toolsOut ? null : ''">
         <button
           type="button"
-          class="fr pillbar"
+          class="g-fr fr pillbar"
           :class="{ warning: !isSupportedNetwork }"
           title="Network"
           @click="openPanel('network')"
@@ -56,15 +56,15 @@
       <div class="spot tools-spot" :inert="toolsOut ? null : ''">
         <div class="tools">
           <button type="button" class="gold" :class="{ lit: shown === 'ranks' }" @click="toggleTool('ranks')">
-            <span class="med"><i class="wash"></i><svg viewBox="-18 -18 36 36" aria-hidden="true"><path fill="#fff" :d="TROPHY" /></svg></span>
+            <span class="g-med g-halo med"><i class="wash"></i><svg viewBox="-18 -18 36 36" aria-hidden="true"><path fill="#fff" :d="TROPHY" /></svg></span>
             Ranks
           </button>
           <button type="button" :class="{ lit: shown === 'settings' }" @click="toggleTool('settings')">
-            <span class="med"><i class="wash"></i><svg viewBox="0 0 896 1024" aria-hidden="true"><path fill="#fff" :d="GEAR" /></svg></span>
+            <span class="g-med g-halo med"><i class="wash"></i><svg viewBox="0 0 896 1024" aria-hidden="true"><path fill="#fff" :d="GEAR" /></svg></span>
             Settings
           </button>
           <button type="button" :class="{ lit: shown === 'network' }" @click="toggleTool('network')">
-            <span class="med"><i class="wash"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2" /><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="18" r="2.2" /><path d="M11 7 6 16M13 7l5 9M7.5 18h9" /></svg></span>
+            <span class="g-med g-halo med"><i class="wash"></i><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.2" /><circle cx="5" cy="18" r="2.2" /><circle cx="19" cy="18" r="2.2" /><path d="M11 7 6 16M13 7l5 9M7.5 18h9" /></svg></span>
             Network
           </button>
         </div>
@@ -76,14 +76,14 @@
       <div ref="you" class="you">
         <div v-if="shown === 'pilot'" class="rowy">
           <!-- a ship: its card, dealt face up -->
-          <div v-if="has === 'ship'" class="fr pcard">
+          <div v-if="has === 'ship'" class="g-fr fr pcard">
             <i class="glint" style="right: 14px; top: 1px"><svg viewBox="-1 -1 2 2"><path :d="GLINT" fill="#fff" /></svg></i>
             <i class="glint g2" style="left: 22px; bottom: 0"><svg viewBox="-1 -1 2 2"><path :d="GLINT" fill="#fff" /></svg></i>
-            <i class="edge"></i><i class="jewel"></i><i class="edge b"></i>
+            <i class="g-edge edge"></i><i class="g-jewel jewel"></i><i class="g-edge b edge"></i>
             <b class="badge">★</b>
             <div class="banner">
               <span class="nm" :class="{ long: shipName.length > 13 }">{{ shipName }}</span>
-              <span class="fact" title="Ship number">{{ avatar.shipId }}</span><i class="sheen late"></i>
+              <span class="fact" title="Ship number">{{ avatar.shipId }}</span><i class="g-sheen sheen late"></i>
             </div>
             <div class="art">
               <svg viewBox="0 0 202 118" preserveAspectRatio="xMidYMid slice">
@@ -103,7 +103,7 @@
               </svg>
               <i class="foil"></i>
             </div>
-            <div class="typeline"><span class="cap">Starship · Orbiter 8</span><span class="mine">Yours</span></div>
+            <div class="typeline"><span class="g-cap cap">Starship · Orbiter 8</span><span class="mine">Yours</span></div>
             <div class="well">
               <dl>
                 <dt>Captain</dt><dd>{{ avatar.name }}</dd>
@@ -117,28 +117,28 @@
             <img :src="ship" alt="" /><b>No ship yet</b><small>Yours is waiting at the end of your story.</small>
           </div>
           <!-- nobody: a card face down, Minerva's seal on its back -->
-          <div v-else class="fr cback"><span class="pat"></span><span class="seal"><img :src="minerva" alt="" /></span></div>
+          <div v-else class="g-fr fr cback"><span class="pat"></span><span class="seal"><img :src="minerva" alt="" /></span></div>
 
-          <div class="fr who2">
-            <i class="edge"></i>
+          <div class="g-fr fr who2">
+            <i class="g-edge edge"></i>
             <div v-if="has === 'nobody'" class="hd">
-              <span class="med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span>
-              <span class="id"><span class="cap">Unknown</span><b>Who are you?</b></span>
+              <span class="g-med g-halo med"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span>
+              <span class="id"><span class="g-cap cap">Unknown</span><b>Who are you?</b></span>
             </div>
             <div v-else class="hd">
-              <span class="med" style="--c: #ccff00"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span>
-              <span class="id"><span class="cap" style="--c: #ebff99">Pilot</span><b :class="{ long: avatar.name.length > 14 }">{{ avatar.name }}</b></span>
+              <span class="g-med g-halo med" style="--c: #ccff00"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="7" r="3.2" fill="#fff" /><path d="M6 21v-6a6 6 0 0 1 12 0v6z" fill="#fff" /></svg></span>
+              <span class="id"><span class="g-cap cap" style="--c: #ebff99">Pilot</span><b :class="{ long: avatar.name.length > 14 }">{{ avatar.name }}</b></span>
             </div>
 
             <template v-if="has === 'ship'">
               <div class="pair">
-                <div class="fr tile" style="--c: #ccff00">
-                  <span class="med" style="--c: #ccff00"><svg viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99" /><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85" /><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9" /></svg></span>
-                  <span class="words"><span class="cap" style="--c: #ebff99">Credits</span><b class="lit" style="--c: #ccff00">{{ Number(avatar.credits).toLocaleString('en-US') }}¢</b></span>
+                <div class="g-fr fr tile" style="--c: #ccff00">
+                  <span class="g-med g-halo med" style="--c: #ccff00"><svg viewBox="0 0 24 24"><path d="M12 2 20 8 12 22 4 8z" fill="#ebff99" /><path d="M12 2 20 8H4z" fill="#fff" opacity="0.85" /><path d="M12 22 8 8h8z" fill="#ccff00" opacity="0.9" /></svg></span>
+                  <span class="words"><span class="g-cap cap" style="--c: #ebff99">Credits</span><b class="lit" style="--c: #ccff00">{{ Number(avatar.credits).toLocaleString('en-US') }}¢</b></span>
                 </div>
-                <div class="fr tile">
-                  <span class="med"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg></span>
-                  <span class="words"><span class="cap">Holds</span><b>{{ avatar.ship.usedHolds }} of {{ avatar.ship.holds }}</b></span>
+                <div class="g-fr fr tile">
+                  <span class="g-med g-halo med"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z" /><path d="M4 8l8 4 8-4M12 12v8" /></svg></span>
+                  <span class="words"><span class="g-cap cap">Holds</span><b>{{ avatar.ship.usedHolds }} of {{ avatar.ship.holds }}</b></span>
                 </div>
               </div>
               <div class="well">
@@ -154,9 +154,9 @@
 
             <span class="grow"></span>
             <div class="caps">
-              <i class="jewel l"></i><i class="jewel r"></i>
-              <button type="button" class="main" :disabled="!buttonEnabled" @click="start">
-                <i class="sheen"></i>
+              <i class="g-jewel jewel l"></i><i class="g-jewel jewel r"></i>
+              <button type="button" class="g-main main" :disabled="!buttonEnabled" @click="start">
+                <i class="g-sheen sheen"></i>
                 <span>{{ mainWords.label }}<small v-if="mainWords.sub">{{ mainWords.sub }}</small></span>
               </button>
             </div>
@@ -393,6 +393,7 @@ export default {
 }
 </script>
 
+<style src="../hud/glass.css"></style>
 <style scoped>
 /* The deck covers the screen, centered: wider screens crop its floor and ceiling, narrower ones its
    walls. A phone held upright sees the middle of the window. --sw and --sh are the deck's size; things
@@ -536,81 +537,25 @@ export default {
 
 /* ── the lab's frame: soft corners, a lit double border, brighter corners, a light along an edge, a
       jewel on it, and a sheen across the glass ── */
+/* ── the frame (glass.css .g-fr, .g-edge, .g-jewel, .g-med, .g-cap, .g-main, .g-sheen: the lit glass is
+      written once there); here only what is the deck's own ── */
 .fr {
   --c: var(--lav);
-  --r: 18px;
-  --k: 22px;
-  position: relative;
-  box-sizing: border-box;
-  border-radius: var(--r);
-  border: 1.5px solid color-mix(in srgb, var(--c) 72%, transparent);
-  background:
-    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
-    linear-gradient(180deg, color-mix(in srgb, var(--c) 17%, #150f2b), #130d27 55%, #0d0920);
-  box-shadow:
-    0 0 0 1px #08061499,
-    0 0 14px color-mix(in srgb, var(--c) 42%, transparent),
-    inset 0 0 0 1px #0a071880,
-    inset 0 0 20px color-mix(in srgb, var(--c) 16%, transparent);
-}
-.fr::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: calc(var(--r) - 3px);
-  pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
-}
-.fr::after {
-  content: '';
-  position: absolute;
-  inset: -2.5px;
-  border-radius: calc(var(--r) + 1.5px);
-  pointer-events: none;
-  border: 2px solid color-mix(in srgb, var(--c) 55%, #ffffff);
-  filter: drop-shadow(0 0 3px var(--c));
-  --corner: linear-gradient(#000 0 0);
-  -webkit-mask:
-    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
-    var(--corner) 100% 0 / var(--k) var(--k) no-repeat,
-    var(--corner) 0 100% / var(--k) var(--k) no-repeat,
-    var(--corner) 100% 100% / var(--k) var(--k) no-repeat;
-  mask:
-    var(--corner) 0 0 / var(--k) var(--k) no-repeat,
-    var(--corner) 100% 0 / var(--k) var(--k) no-repeat,
-    var(--corner) 0 100% / var(--k) var(--k) no-repeat,
-    var(--corner) 100% 100% / var(--k) var(--k) no-repeat;
 }
 .fr > * {
   position: relative;
   z-index: 1;
 }
-.edge {
-  position: absolute !important;
-  left: 22%;
-  right: 22%;
-  top: -2px;
-  height: 2px;
-  z-index: 2 !important;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--c) 40%, #fff) 50%, transparent);
-}
-.edge.b {
-  top: auto;
-  bottom: -2px;
-}
+/* (over the frame's children, which stand above its glass) */
+.edge,
 .jewel {
   position: absolute !important;
-  left: 50%;
-  top: -5px;
-  width: 8px;
-  height: 8px;
+}
+.edge {
+  z-index: 2 !important;
+}
+.jewel {
   z-index: 3 !important;
-  pointer-events: none;
-  transform: translateX(-50%) rotate(45deg);
-  border-radius: 1.5px;
-  background: linear-gradient(135deg, #ffffff, color-mix(in srgb, var(--c) 60%, #fff));
-  box-shadow: 0 0 7px 2px color-mix(in srgb, var(--c) 80%, transparent);
 }
 .jewel.l {
   left: -1px;
@@ -653,30 +598,11 @@ export default {
     transform: scale(1.15) rotate(18deg);
   }
 }
-/* a round gem that holds an icon */
+/* a round gem that holds an icon (glass.css .g-med, with its halo); the deck's gems are sized inside
+   their rim */
 .med {
   --c: var(--lav);
-  flex: none;
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--c) 80%, #fff);
-  background:
-    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
-    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 62%, #1b1531), #140e2a 78%);
-  box-shadow:
-    0 0 10px color-mix(in srgb, var(--c) 55%, transparent),
-    inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
-}
-.med::after {
-  content: '';
-  position: absolute;
-  inset: -5px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
+  box-sizing: content-box;
 }
 .med svg {
   position: relative;
@@ -711,13 +637,6 @@ svg.ic {
 button:hover .wash::after {
   transform: translateX(360%) skewX(-22deg);
   transition: transform 0.7s ease-out;
-}
-.cap {
-  color: var(--c, var(--lav));
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
 }
 .lit {
   text-shadow: 0 0 10px color-mix(in srgb, var(--c, var(--lav)) 70%, transparent);
@@ -1364,19 +1283,10 @@ button:focus-visible {
   height: 54px;
   padding: 0 12px;
   border-radius: 27px;
-  overflow: hidden;
-  border: 1.5px solid #e2d8ff;
-  color: #fff;
   font: inherit;
   font-size: 19px;
   font-weight: 700;
   cursor: pointer;
-  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
-  box-shadow:
-    0 0 18px #8b5cf6aa,
-    0 0 0 1px #0a0718,
-    inset 0 1px 0 #ffffffaa,
-    inset 0 -8px 14px #3a1f9088;
   transition: filter 0.15s;
 }
 .main:hover:not(:disabled) {
@@ -1406,28 +1316,8 @@ button:focus-visible {
   font-size: 11px;
   font-weight: 400;
 }
-.sheen {
-  position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: 0;
-  width: 46px;
-  transform: translateX(-80px) skewX(-22deg);
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, #ffffff55, transparent);
-  animation: sheen 5.5s ease-in-out infinite;
-}
 .sheen.late {
   animation-delay: -2.4s;
-}
-@keyframes sheen {
-  0%,
-  62% {
-    transform: translateX(-80px) skewX(-22deg);
-  }
-  100% {
-    transform: translateX(430px) skewX(-22deg);
-  }
 }
 
 /* ── Minerva's console: it stands in front of you, across the floor's strip: a stand rising from the

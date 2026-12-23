@@ -1,0 +1,14 @@
+[
+ {
+  "scene": "deck",
+  "url": "http://localhost:8096/?account=5",
+  "steps": ["wait:7000", "eval:document.querySelector('.console').click()", "wait:7000"],
+  "grabs": [
+   {"id": "d-pcard", "sel": ".pcard", "pad": 14},
+   {"id": "d-who", "sel": ".who2", "pad": 12},
+   {"id": "d-main", "sel": ".caps", "pad": 14},
+   {"id": "d-tools", "sel": ".tools", "pad": 12},
+   {"id": "d-pillbar", "sel": ".pillbar", "pad": 12}
+  ]
+ }
+]
