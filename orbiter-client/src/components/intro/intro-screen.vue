@@ -39,14 +39,11 @@
         <span class="status-text">{{ statusText }}</span>
         <span class="status-buttons">
           <button type="button" class="k-quiet small" @click="toTitle">Title</button>
-          <button v-if="canSkip" type="button" class="k-quiet small" title="Skip to the next thing that needs you (S)" @click="skipIntro">
-            Skip intro
+          <button v-if="canSkip" type="button" class="k-quiet small" @click="skipIntro">
+            Advance intro
           </button>
         </span>
       </header>
-
-      <!-- what to do here, in a line -->
-      <p v-if="hint" class="hint-line" aria-live="polite">{{ hint }}</p>
 
       <!-- Minerva's screens -->
       <transition name="intro-pop">
@@ -174,7 +171,7 @@ export default {
       noticeCount: 0,
       hoverKey: null,
       focusKey: null,
-      /** Skip intro was pressed: after the next thing that needs you, carry on to the one after (the job). */
+      /** Advance intro was pressed: after the next thing that needs you, carry on to the one after (the job). */
       skipping: false,
       blinking: false,
       whiteout: false,
@@ -229,12 +226,14 @@ export default {
         }
       }
     },
+    /** Only for the keyboard: which thing has focus. Nothing pops up on hover, and there's no line of what to
+     *  do (Koda: no context help; Minerva's lines, the glow and the pointer are enough to find your way). */
     nameTag() {
-      const key = this.focusKey ?? this.hoverKey
+      const key = this.focusKey
       if (!key || !this.usableKeys.includes(key) || !this.scene) return null
       const at = this.scene.anchor(key)
       if (!at) return null
-      const text = key === 'tv' && this.stop === 'tv' ? 'Next channel' : LABELS[key]
+      const text = LABELS[key]
       return { text, style: { left: `${at.x}px`, top: `${Math.max(56, at.y - 18)}px` } }
     },
     statusText() {
@@ -242,13 +241,6 @@ export default {
       if (this.phase === 'hall') return narrow ? '23:41 · Block 7' : '23:41 · Block 7 · Corridor 22, outside unit 7-2216'
       if (!this.power) return narrow ? '23:41 · No power' : '23:41 · Unit 7-2216 · No power'
       return narrow ? '23:41 · Curfew' : `23:41 · Curfew: ${CURFEW_WHY} · Block 7 · Unit 7-2216`
-    },
-    /** Only what you must do to go on; the rest of the room is yours to find (Koda: explore, discover). */
-    hint() {
-      if (this.overlayOpen || this.busy || !this.sceneReady) return ''
-      if (this.phase === 'hall') return 'Click the ID reader by the door'
-      if (this.phase === 'dark') return 'Put your ID card in the slot by the door'
-      return ''
     },
     /** Skipping jumps to the next thing that needs you; nothing skips a move on its way, or a transaction. */
     canSkip() {
@@ -752,22 +744,6 @@ export default {
   padding: 0 14px;
   font-size: 13px;
 }
-.hint-line {
-  position: absolute;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  margin: 0;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: #0b0918b3;
-  color: #d9ccf5;
-  font-size: 15px;
-  white-space: nowrap;
-  pointer-events: none;
-  z-index: 2;
-}
-
 /* naming your ship: white, and Minerva's console in it */
 .white-room {
   position: absolute;

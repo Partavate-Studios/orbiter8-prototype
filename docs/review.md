@@ -1332,6 +1332,8 @@ as a hologram above the console in front of you; later, the light fan scaled wit
   it: its base stays on the console, its top follows the panel's drawn edge every frame (dot, line, picture).
   It lost its faint stripes in the move (a plain gradient and a bright lip).
 - **T4. Past about 1.95:1 the deck stops growing** and fades to dark at the sides (logo and buttons were cut off).
+- **Koda, 2026-12-23: "the holograph effect on the title screen is now excellent."** Keep it as it is: the panel
+  hung from the console over the sill, the fan drawn in screen space and following the panel's edge.
 - **For Koda:** the panel covers the crew and the docked ship while it's up (a bigger gap or a smaller
   panel shows more); dark margins or cropping on ultrawide; the fan's strength; during the "line" phase the
   fan reaches up to the picture's mid-height (it could stay below the panel's final edge); the panel's

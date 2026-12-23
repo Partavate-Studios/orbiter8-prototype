@@ -55,7 +55,6 @@
           class="plate"
           :class="{ none: !corp }"
           :disabled="locked"
-          :title="corp ? 'Your sponsor' : 'Choose a corporate sponsor'"
           @click="go('Sponsor')"
         >
           <!-- eslint-disable vue/no-v-html -- the game's own SVG art (libs/intro-art.js), not user content -->
@@ -81,14 +80,13 @@
       <div class="pane">
         <nav class="tabs" aria-label="Console">
           <button
-            v-for="(t, i) in TABS"
+            v-for="t in TABS"
             :key="t.key"
             type="button"
             class="o8-pill tab"
             :class="{ on: view === t.key }"
             :aria-current="view === t.key ? 'page' : null"
             :disabled="locked && view !== t.key"
-            :title="`${tabLabel(t)} (${i + 1})`"
             @click="go(t.key)"
           >
             <span class="o8-well" aria-hidden="true">
@@ -446,9 +444,7 @@
                     Not yet
                   </button>
                 </div>
-                <p class="ms-hint">Accepting is the only way out (or back to the title).</p>
               </article>
-              <p v-else class="ms-hint pick">One opening you qualify for. Open it to read the terms.</p>
             </div>
           </template>
 
@@ -1627,9 +1623,6 @@ button.row:focus-visible {
 }
 .row.other .from {
   font-weight: 400;
-}
-.pick {
-  align-self: center;
 }
 .opening {
   position: relative;
