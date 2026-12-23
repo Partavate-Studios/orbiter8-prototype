@@ -1,62 +1,109 @@
 // The title's view through the observation deck's window, in 3D (Koda, 2026-12-21: "rebuild the title
-// screen based on the approved mockup but using all updated 3D assets"). The same scene the SVG title
-// has (components/title/title-scene.vue): a sun with ships circling it, and a busy space port by Earth.
-// Here it is the game's own bodies (three/bodies/: the planet, the station, the Orbiter 8) and the three
-// corporations' ships (three/ships/), lit by the sun, seen by one camera that barely moves. Now and
-// then a ship passes close by the window.
+// screen based on the approved mockup but using all updated 3D assets"; 2026-12-23: the deck is in the
+// space station, so the station isn't off in the distance: we stand in it). The window is in the tower
+// at the station's middle, the wheel's axle, low over the ring's plated top. It looks out level across
+// the plating to a pad, where the docking clamp holds a ship as the game docks it; two lamps on the
+// corner towers pan slowly over the ship. Behind it is Earth's night side, the sun coming up over its
+// edge. Every so often the ship undocks and leaves and another comes in to the pad; now and then one passes.
 //
-// Units are the station art's (a station 14.5 across, a ship 7.5 long). The sun is at the origin and
-// lights everything; everything else is placed by where it should be in the picture (`at`: how far
-// ahead of the camera, how far right, how far up).
+// The bodies are the game's own (three/bodies/: the planet, the station, the Orbiter 8) and the three
+// corporations' ships (three/ships/). Units are the station art's (a station 14.5 across, a ship 7.5
+// long). The station is at the origin, flat, its top toward +z, the pad we look over toward +x.
+// Nothing shows before the models have arrived: the view fades in from black once they have.
 import * as THREE from 'three'
 import { SHIP_LENGTH } from '@/libs/sprite-types'
 import { DOCK_3D } from '@/libs/three-mode'
-import { STAR_CLASSES, SPACE } from '@/libs/palette'
+import { SPACE } from '@/libs/palette'
 import { NIGHT } from './stage.js'
 import { createSpots } from './spots.js'
 import { createPlanet } from './bodies/planet.js'
+import { makeStar } from './bodies/star.js'
 import { createStation } from './bodies/station.js'
 import { createShip } from './bodies/ship.js'
 import { SHAPE } from './ship-fittings.js'
 import { FLEET_HULLS } from './ships/index.js'
 
 const v = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
-const clamp01 = (x) => Math.min(1, Math.max(0, x))
-const smooth = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t) }
 const Z = v(0, 0, 1)
+const rad = THREE.MathUtils.degToRad
+/** A direction from the window: degrees right of straight out over the pad, and degrees above level. */
+const toward = (right, above) => v(Math.cos(rad(above)) * Math.cos(rad(right)), -Math.cos(rad(above)) * Math.sin(rad(right)), Math.sin(rad(above)))
 
-// The camera: which way it looks (down a little onto the plane the station lies in), and from that
-// its right and its up. The sun's place in the picture fixes where the camera stands.
-const FORWARD = v(-0.48, 0.695, -0.535).normalize()
-const RIGHT = v().crossVectors(FORWARD, Z).normalize()
+// The window: in the spindle, not far above the ring's plating (the plating's top is 1.45 high by the
+// lip and 0.95 at the hexagon's edge), looking out over pad 0, close to level: the plating runs away
+// under the window to the ship, and the ship and Earth fill the window above it. (Lower than this the
+// plating is edge on, a rim and no deck; higher, and we float over the station looking down on it.)
+const CAMERA = v(0.6, 0, 2.8)
+const FORWARD = toward(0, -5)
+const RIGHT = v(0, -1, 0)
 const UP = v().crossVectors(RIGHT, FORWARD)
-const FOV = 40
-const SUN = { ahead: 640, right: -355, up: 34, radius: 34, spectral: 'G' }
-const CAMERA = v().addScaledVector(FORWARD, -SUN.ahead).addScaledVector(RIGHT, -SUN.right).addScaledVector(UP, -SUN.up)
-/** A place in the picture: this far ahead of the camera, right of its middle and above it. */
-const at = (ahead, right = 0, up = 0) => CAMERA.clone().addScaledVector(FORWARD, ahead).addScaledVector(RIGHT, right).addScaledVector(UP, up)
+const FOV = 36
+/** A place seen from the window: this far out, right of the middle and above the window's own height. */
+const at = (ahead, right = 0, up = 0) => v(CAMERA.x + ahead, CAMERA.y - right, CAMERA.z + up)
 
-const EARTH = { at: at(400, 335, -150), size: 13 } // (its radius is ten times its size)
-const PORT = { at: at(50, 11, -7), turn: 0.5 }
-// Ships round the sun: bigger than life, so they read at this distance (as the SVG title drew them).
-const CIRCLING = [
-  { design: 'orbiter8', far: 88, seconds: 58, lead: 0.1, grown: 2.8 },
-  { design: 'polygon', far: 112, seconds: 74, lead: 0.45, grown: 2.8 },
-  { design: 'boba', far: 138, seconds: 92, lead: 0.8, grown: 2.8 }
+// Earth: so near it's a dome behind the ship, its top well above level (its radius is ten times its size).
+const EARTH = { right: 4, above: -32, wide: 43, size: 60 }
+EARTH.toward = toward(EARTH.right, EARTH.above)
+EARTH.at = CAMERA.clone().addScaledVector(EARTH.toward, (EARTH.size * 10) / Math.sin(rad(EARTH.wide)))
+// The sun, far off, most of the way up over Earth's edge, low over the plating beside the ship's nose.
+// Its light comes from a little higher than it's seen (LIT): light from the sun's true place would
+// run along the underside of the station and leave everything we see of it dark.
+const SUN = { far: 6000, radius: 140, glow: 9, rays: 17, spectral: 'G', over: 0.6, side: toward(-29, 4), lit: 10 }
+SUN.toward = (() => {
+  const round = SUN.side.clone().addScaledVector(EARTH.toward, -SUN.side.dot(EARTH.toward)).normalize()
+  const turn = rad(EARTH.wide + SUN.over)
+  return EARTH.toward.clone().multiplyScalar(Math.cos(turn)).addScaledVector(round, Math.sin(turn))
+})()
+SUN.at = CAMERA.clone().addScaledVector(SUN.toward, SUN.far)
+SUN.light = CAMERA.clone().addScaledVector(SUN.toward.clone().addScaledVector(Z, Math.tan(rad(SUN.lit))).normalize(), SUN.far)
+
+// The ship at pad 0 (degrees, as sdk/game/docking.js PADS), docked as in the game: its side along the
+// pad's face, the Orbiter 8 belly in (a pod above the plating and a pod below), the others lying flat.
+// `half`: how far its middle stands off the clamp's head.
+const PAD = 0
+const REACH = DOCK_3D.face + DOCK_3D.gap
+// Where along the ship the clamp holds it: the fuselage ahead of the struts to the engine pods, 0.42
+// of the SVG ship's length from the nose, as the game docks it (bodies/ship.js AHEAD.docked). So the
+// ship's middle sits this far toward its tail from the pad's. The same for every hull.
+const HOLD = (0.5 - 0.42 * SHAPE.S) * 7.5
+const BERTHS = {
+  orbiter8: { half: SHAPE.hull * 7.5, belly: true },
+  polygon: { half: 2.75 },
+  boba: { half: 2.3 },
+  moonbeam: { half: 1.3 }
+}
+// Its comings and goings, in seconds of one ship's stay: it flies in along the pad's face and stops
+// `off` out from its berth, slides in, the clamp shuts; later the clamp opens, it slides out and flies
+// on the way it was heading. `lead`: where in a stay the view opens (docked, a while before it leaves).
+const STAY = { arrive: 14, slide: 9, clamp: 3, docked: 44, off: 7, far: 150, lead: 30 }
+STAY.in = STAY.arrive + STAY.slide
+STAY.shut = STAY.in + STAY.clamp
+STAY.open = STAY.shut + STAY.docked
+STAY.out = STAY.open + STAY.clamp
+STAY.leave = STAY.out + STAY.slide
+STAY.all = STAY.leave + STAY.arrive
+// The lamps on it. Two pan: each on the mast of a corner tower (the model's, 30° either side of the
+// pad), its pool of light wandering slowly along the ship and up and down it. One floods it softly from over
+// the pad, so it's never lost against the night side.
+const MASTS = [1, -1].map((side) => v(Math.cos(rad(30)) * 7.42, side * Math.sin(rad(30)) * 7.42, 3.8))
+const PANNING = [
+  { from: MASTS[0], color: 0xfff1d6, strength: 4, angle: 0.17, along: [3.1, 0.11, 0.4], across: [2.6, 0.071, 2.1] },
+  { from: MASTS[1], color: 0xdfe6ff, strength: 3.4, angle: 0.2, along: [3.3, 0.083, 3.3], across: [2.4, 0.097, 0.2] }
 ]
-// At the port's pads (degrees, as sdk/game/docking.js PADS), and how far each one's side stands off its middle.
-const DOCKED = [
-  { design: 'orbiter8', pad: 0, half: SHAPE.hull * 7.5, belly: true },
-  { design: 'boba', pad: 120, half: 2.3 },
-  { design: 'moonbeam', pad: 240, half: 1.3 }
-]
-// The one that passes the window: every `every` seconds, for `seconds`, from one place in the picture to another.
-const PASSING = { design: 'polygon', every: 46, seconds: 15, from: [20, -44, 3], to: [150, 105, 32] }
+const FLOOD = { from: v(DOCK_3D.face, 0, 5), color: 0xcfc2ff, strength: 1.5, angle: 0.62, reach: 24 }
+// The one that passes the window, beyond the docked ship: every `every` seconds, for `seconds`, one of
+// the four designs, either way along the lane (out, right, up: `at`).
+const PASSING = { designs: ['orbiter8', 'polygon', 'boba', 'moonbeam'], every: 46, first: 6, seconds: 15, lane: [[32, -46, 3], [26, 44, 5]] }
+// The fade in from black: once the models are in and nothing more has arrived for `quiet` ms, or
+// after `limit` whatever has (with reduced motion only a few frames are drawn, so sooner).
+const ARRIVAL = { quiet: 500, limit: 7000, limitStill: 2500, fade: 1.8 }
 
 const SHIP = 7.5 / SHIP_LENGTH
 
-/** The camera's sway: a slow drift of a unit or so, never still, never going anywhere. */
-const sway = (t) => v(Math.sin(t * 0.07) * 1.1, Math.sin(t * 0.045 + 1.3) * 0.7, 0)
+/** The window's sway: a slow drift of a hand's width, never still, never going anywhere. */
+const sway = (t) => v(Math.sin(t * 0.07) * 0.05, Math.sin(t * 0.045 + 1.3) * 0.025, 0)
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const ease = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t) }
 
 /**
  * The view, drawn on a canvas.
@@ -66,16 +113,19 @@ const sway = (t) => v(Math.sin(t * 0.07) * 1.1, Math.sin(t * 0.045 + 1.3) * 0.7,
 export function createTitleView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(SPACE, 1)
+  canvas.style.opacity = '0'
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(SPACE)
-  const camera = new THREE.PerspectiveCamera(FOV, 2, 0.5, 20000)
+  const camera = new THREE.PerspectiveCamera(FOV, 2, 0.1, 20000)
   const starLight = new THREE.PointLight(0xffffff, 3.2, 0, 0)
-  // The deck's own light through the glass, and Earth's: a soft fill from the camera's side, so what
-  // faces the window isn't a silhouette against the sun.
-  const fill = new THREE.DirectionalLight(0xcfc2ff, 1.1)
-  fill.position.copy(FORWARD).negate().addScaledVector(RIGHT, 0.5).addScaledVector(UP, 0.3)
-  scene.add(starLight, fill, new THREE.AmbientLight(NIGHT.color, 0.7), camera)
-  const spots = createSpots(scene, 1)
+  starLight.position.copy(SUN.light)
+  // The deck's own light through the glass: a soft fill from the window's side, so what faces it
+  // isn't a silhouette against the sunrise. It reaches the station and the ships near it, and not
+  // Earth, whose night side it would light like day.
+  const fill = new THREE.PointLight(0xcfc2ff, 0.85, 90, 0)
+  fill.position.set(-8, 3, 8)
+  scene.add(starLight, fill, new THREE.AmbientLight(NIGHT.color, 0.6), camera)
+  const spots = createSpots(scene, 4)
 
   const actors = {}
   const objects = {}
@@ -167,63 +217,59 @@ export function createTitleView(canvas) {
   }
 
   // the cast
-  const earth = actor('earth', { type: 'planet', id: 2, class: 0, size: 12, rings: 0, orbiting: 'star', orbit: { radius: 3000 } }, createPlanet)
+  const earth = actor('earth', { type: 'planet', id: 2, class: 0, size: 12, rings: 0, cityLights: true, orbiting: 'star', orbit: { radius: 3000 } }, createPlanet)
   const station = actor('station', { type: 'station', id: 2, orbiting: 'earth', yard: true, armory: true, autofactory: true }, createStation)
-  const circling = CIRCLING.map((ship) => ({ ...ship, rig: shipRig(ship.design) }))
-  const docked = DOCKED.map((ship) => ({ ...ship, rig: shipRig(ship.design) }))
-  const passing = shipRig(PASSING.design)
+  const dockers = Object.fromEntries(PASSING.designs.map((design) => [design, shipRig(design)]))
+  const passers = Object.fromEntries(PASSING.designs.map((design) => [design, shipRig(design)]))
+  earth.put(EARTH.at, EARTH.size)
+  station.put(v(), 1, 0)
 
-  // The sun: a bright ball, its glow, and thin rays on two sheets that turn slowly against each other
-  // (as the SVG title's sun has them, and the reel's).
+  // Earth's air: a thin lit arc along its edge, brightest where the sun comes up and dying away
+  // round the night side.
+  const air = (() => {
+    const material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { sun: { value: SUN.light.clone().sub(EARTH.at).normalize() }, day: { value: new THREE.Color(0x9cc2ff) }, night: { value: new THREE.Color(0x5a3fd0) } },
+      vertexShader: 'varying vec3 vN; varying vec3 vW; void main() { vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `uniform vec3 sun; uniform vec3 day; uniform vec3 night; varying vec3 vN; varying vec3 vW;
+        void main() {
+          vec3 n = normalize(vN);
+          float edge = pow(1.0 - max(dot(n, normalize(cameraPosition - vW)), 0.0), 2.2);
+          float lit = smoothstep(-0.75, 0.2, dot(n, sun));
+          gl_FragColor = vec4(mix(night * 0.3, day * 1.7, lit * lit) * edge, 1.0);
+        }`
+    })
+    const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 64), material)
+    shell.position.copy(EARTH.at)
+    shell.scale.setScalar(EARTH.size * 10 * 1.016)
+    shell.renderOrder = 3
+    scene.add(shell)
+    return { dispose: () => { shell.geometry.dispose(); material.dispose() } }
+  })()
+
+  // The panning lamps' heads: a bright point on each mast, so the light has somewhere to come from.
+  const heads = (() => {
+    const shape = new THREE.SphereGeometry(0.07, 12, 8)
+    const materials = PANNING.map(({ from, color }) => {
+      const material = new THREE.MeshBasicMaterial({ color })
+      const head = new THREE.Mesh(shape, material)
+      head.position.copy(from)
+      scene.add(head)
+      return material
+    })
+    return { dispose: () => { shape.dispose(); materials.forEach((material) => material.dispose()) } }
+  })()
+
+  // The sun: its ball (a gradient, slow blotches and a lit edge), its glow, and thin rays on two sheets
+  // that turn slowly against each other (bodies/star.js, shared with every system's star in the game).
   const sun = (() => {
-    const group = new THREE.Group()
-    const color = new THREE.Color(STAR_CLASSES[SUN.spectral].mid)
-    const white = new THREE.Color(0xffffff)
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), new THREE.MeshBasicMaterial({ color: color.clone().lerp(white, 0.55) }))
-    ball.scale.setScalar(SUN.radius)
-    const sheet = Object.assign(document.createElement('canvas'), { width: 256, height: 256 })
-    const pen = sheet.getContext('2d')
-    const fade = pen.createRadialGradient(128, 128, 0, 128, 128, 128)
-    for (const [stop, alpha] of [[0, 1], [0.12, 0.85], [0.3, 0.22], [1, 0]]) fade.addColorStop(stop, `rgba(255,255,255,${alpha})`)
-    pen.fillStyle = fade
-    pen.fillRect(0, 0, 256, 256)
-    const flat = (texture, tint) => new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, color: tint, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
-    const glow = flat(new THREE.CanvasTexture(sheet), color)
-    glow.scale.setScalar(SUN.radius * 6)
-    const spokes = (lengths, turned) => {
-      const SIZE = 1024
-      const page = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
-      const ink = page.getContext('2d')
-      ink.translate(SIZE / 2, SIZE / 2)
-      ink.globalCompositeOperation = 'lighter'
-      lengths.forEach((length, n) => {
-        ink.save()
-        ink.rotate(((n * 180) / lengths.length + turned) * (Math.PI / 180))
-        ink.scale(length, 0.03)
-        const spoke = ink.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2)
-        // (faint, and dying away gently all the way out: bright spokes with a plain fade looked cartoony)
-        for (let stop = 0; stop <= 12; stop++) spoke.addColorStop(stop / 12, `rgba(255,255,255,${(0.125 * (1 - smooth(stop / 12)) ** 2).toFixed(4)})`)
-        ink.fillStyle = spoke
-        ink.beginPath()
-        ink.arc(0, 0, SIZE / 2, 0, Math.PI * 2)
-        ink.fill()
-        ink.restore()
-      })
-      const rays = flat(new THREE.CanvasTexture(page), color.clone().lerp(white, 0.35))
-      rays.scale.setScalar(SUN.radius * 11)
-      return rays
-    }
-    const rays = [spokes(Array(9).fill(1), 0), spokes(Array.from({ length: 9 }, (_, n) => 0.6 + (n % 4) * 0.12), 10)]
-    group.add(ball, glow, ...rays)
-    scene.add(group)
-    starLight.color.copy(color).lerp(white, 0.6)
-    return {
-      turn(t) {
-        rays[0].material.rotation = t * 0.05
-        rays[1].material.rotation = -t * 0.05
-        rays[1].material.opacity = 0.75 + 0.25 * Math.sin(t * 0.7)
-      }
-    }
+    const star = makeStar({ spectral: SUN.spectral, radius: SUN.radius, glow: SUN.glow, rays: SUN.rays })
+    star.group.position.copy(SUN.at)
+    scene.add(star.group)
+    starLight.color.copy(star.colors.mid).lerp(new THREE.Color(0xffffff), 0.6)
+    return { group: star.group, turn: star.turn, dispose: star.dispose }
   })()
 
   // The sky: the game's backdrop colours, far away in every direction; it goes with the camera.
@@ -264,11 +310,29 @@ export function createTitleView(canvas) {
     return { points, material }
   })()
 
-  /** A pad's directions: straight out from the station, and along the pad (the way a docked ship points). */
-  const pad = (degrees) => {
-    const a = PORT.turn - (degrees * Math.PI) / 180
-    return { out: v(Math.cos(a), Math.sin(a), 0), along: v(-Math.sin(a), Math.cos(a), 0) }
+  // The fade in. What has arrived is counted as the scene's meshes and their painted skins: every
+  // model and sheet that loads adds to it.
+  const hasMesh = (group) => { let found = false; group.traverse((child) => { found ||= !!child.isMesh }); return found }
+  const hasMap = (group) => { let found = false; group.traverse((child) => { found ||= !!child.material?.map }); return found }
+  const arrival = { born: null, count: -1, changed: 0, shown: false, faded: false }
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+  /** Whether the view may show now; it's asked every frame until it may. */
+  function arrived(now) {
+    arrival.born ??= now
+    let count = 0
+    scene.traverse((child) => { if (child.isMesh) count += child.material?.map ? 2 : 1 })
+    if (count !== arrival.count) { arrival.count = count; arrival.changed = now }
+    const cast = hasMesh(station.body.group) && hasMesh(dockers.orbiter8.rig) && hasMap(earth.body.group)
+    return (cast && now - arrival.changed >= ARRIVAL.quiet) || now - arrival.born >= (still ? ARRIVAL.limitStill : ARRIVAL.limit)
   }
+
+  const pad = { out: v(Math.cos(rad(PAD)), -Math.sin(rad(PAD)), 0), along: v(Math.sin(rad(PAD)), Math.cos(rad(PAD)), 0) }
+  const nose = pad.along // (as the game docks it; its lettering then reads the right way from the window)
+  const berth = pad.out.clone().multiplyScalar(REACH + BERTHS.orbiter8.half)
+  const place = v()
+  const stay = { index: null, design: 'orbiter8' }
+  const aim = v()
+  const pass = { index: null, rig: null, from: v(), to: v() }
 
   let size = ''
   return {
@@ -279,59 +343,92 @@ export function createTitleView(canvas) {
         renderer.setPixelRatio(dpr)
         renderer.setSize(width, height, false)
         // (the field of view is up and down: a wider window sees more to each side. A window taller
-        // than 16:9 would lose the sun and Earth off its sides, so there it opens up instead.)
+        // than 16:9 would lose the corner towers and the ship's ends off its sides, so there it opens up instead.)
         const aspect = width / height
         camera.aspect = aspect
-        camera.fov = aspect >= 16 / 9 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * (16 / 9)) / aspect))
+        camera.fov = aspect >= 16 / 9 ? FOV : THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(rad(FOV / 2)) * (16 / 9)) / aspect))
         camera.updateProjectionMatrix()
         sky.material.uniforms.scale.value = (height * dpr) / 560
       }
       spots.reset()
+      // (it fades in a frame after it may show: that frame is the first without the four ships standing in it)
+      const fade = arrival.shown && !arrival.faded
+      if (!arrival.shown) arrival.shown = arrived(now)
 
-      // the camera, swaying
+      // the window, swaying
       const drift = sway(seconds)
       camera.position.copy(CAMERA).addScaledVector(RIGHT, drift.x).addScaledVector(UP, drift.y)
-      camera.up.copy(UP)
+      camera.up.copy(Z)
       camera.lookAt(camera.position.clone().add(FORWARD))
       sky.points.position.copy(camera.position)
       sun.turn(seconds)
 
-      // Earth, and the port turning slowly with its ships at their pads
-      earth.put(EARTH.at, EARTH.size)
-      station.put(PORT.at, 1, PORT.turn)
-      for (const ship of docked) {
-        const { out, along } = pad(ship.pad)
-        const place = PORT.at.clone().addScaledVector(out, DOCK_3D.face + DOCK_3D.gap + ship.half)
-        // (the Orbiter 8 docks belly in, as in the game; the others lie flat beside the pad)
-        ship.rig.put(place, along, ship.belly ? out : Z, 0)
-        station.body.setClamp?.(ship.pad, { reach: DOCK_3D.face + DOCK_3D.gap, grip: Math.min(ship.half, 1.8), deep: Math.min(ship.half, 1.8) * 1.15, open: 0.05, lit: 1 })
+      // The ship at the pad. Each stay is one ship's: the first the Orbiter 8, then any of the four.
+      const clock = seconds + STAY.lead
+      const index = Math.floor(clock / STAY.all)
+      if (index !== stay.index) {
+        if (stay.index != null) stay.design = PASSING.designs[Math.floor(Math.random() * PASSING.designs.length)]
+        stay.index = index
       }
+      const t = clock - index * STAY.all
+      const { half, belly } = BERTHS[stay.design]
+      // (how far it is from its berth: along its heading, behind it coming in and ahead going out; and out from the pad)
+      const coming = 1 - ease(t / STAY.arrive)
+      const going = clamp01((t - STAY.leave + 2) / (STAY.arrive + 2))
+      const ahead = STAY.far * (going * going - coming * coming)
+      const off = STAY.off * (t < STAY.open ? 1 - ease((t - STAY.arrive) / STAY.slide) : ease((t - STAY.out) / STAY.slide))
+      const burn = Math.max(coming > 0.02 ? 0.35 + 0.65 * coming : 0, going > 0 ? Math.min(1, 0.3 + going * 3) : 0)
+      for (const rig of Object.values(dockers)) rig.rig.visible = false
+      place.copy(pad.out).multiplyScalar(REACH + half + off).addScaledVector(nose, ahead - HOLD)
+      dockers[stay.design].put(place, nose, belly ? pad.out : Z, burn)
+      // the clamp: out and open while a ship is by the pad, shut and lit on the one it holds, folded away between ships
+      const by = t > STAY.arrive * 0.6 && t < STAY.leave
+      const open = t < STAY.open ? 1 - ease((t - STAY.in) / STAY.clamp) : ease((t - STAY.open) / STAY.clamp)
+      const grip = Math.min(half, 1.8)
+      station.body.setClamp?.(PAD, by ? { reach: REACH, grip, deep: grip * 1.15, open: 0.05 + 0.95 * open, lit: 1 - open } : null)
 
-      // the ships round the sun, noses along their way
-      for (const ship of circling) {
-        const turn = (seconds / ship.seconds + ship.lead) * Math.PI * 2
-        const place = v(Math.cos(turn) * ship.far, Math.sin(turn) * ship.far, 0)
-        ship.rig.put(place, v(-Math.sin(turn), Math.cos(turn), 0), Z, 0.6, ship.grown)
+      // the lamps on it
+      for (const lamp of PANNING) {
+        const [far, rate, lead] = lamp.along
+        const [wide, turn, start] = lamp.across
+        aim.copy(berth).addScaledVector(pad.along, far * Math.sin(seconds * rate + lead)).addScaledVector(Z, wide * Math.sin(seconds * turn + start))
+        spots.shine({ from: lamp.from, at: aim, reach: 30, strength: lamp.strength, color: lamp.color, angle: lamp.angle, first: true })
       }
+      spots.shine({ from: FLOOD.from, at: berth, reach: FLOOD.reach, strength: FLOOD.strength, color: FLOOD.color, angle: FLOOD.angle, first: true })
 
-      // the one that passes the window
-      const along = (seconds % PASSING.every) / PASSING.seconds
-      passing.rig.visible = along < 1
-      if (along < 1) {
-        const from = at(...PASSING.from)
-        const to = at(...PASSING.to)
-        passing.put(from.clone().lerp(to, along), to.clone().sub(from), UP, 1)
+      // the one that passes the window: each pass a design and a direction of its own
+      const since = seconds - PASSING.first
+      const lap = Math.floor(since / PASSING.every)
+      if (lap !== pass.index) {
+        const [a, b] = Math.random() < 0.5 ? PASSING.lane : [...PASSING.lane].reverse()
+        pass.index = lap
+        pass.rig = passers[PASSING.designs[Math.floor(Math.random() * PASSING.designs.length)]]
+        pass.from.copy(at(...a))
+        pass.to.copy(at(...b))
       }
+      const along = (since - lap * PASSING.every) / PASSING.seconds
+      for (const rig of Object.values(passers)) rig.rig.visible = false
+      if (along < 1) pass.rig.put(pass.from.clone().lerp(pass.to, along), pass.to.clone().sub(pass.from), Z, 1)
+      // (while the view is still dark, all four stand in it: their shaders are made now, not at their first pass)
+      if (!arrival.shown && !fade) [...Object.values(passers), ...Object.values(dockers)].forEach((rig, i) => rig.rig.visible || rig.put(at(50 + (i % 2) * 14, ((i >> 1) - 1.5) * 12, 4), RIGHT, Z, 1))
 
       const context = { sprites, objects, gameTime: 100000 + seconds * 40, now, stage, selected: null, pixels: 40 }
       for (const one of Object.values(actors)) one.body.update?.({ ...context, sprite: one.sprite, scale: one.scale })
-      for (const ship of [...circling, ...docked]) ship.rig.update(now)
-      passing.update(now)
-      spots.settle(0, 0)
+      for (const rig of [...Object.values(dockers), ...Object.values(passers)]) rig.update(now)
+      spots.settle(berth.x, berth.y)
       renderer.render(scene, camera)
+
+      if (fade) {
+        arrival.faded = true
+        canvas.style.transition = `opacity ${ARRIVAL.fade}s ease-out`
+        canvas.style.opacity = '1'
+      }
     },
     dispose() {
       for (const one of Object.values(actors)) one.body.dispose?.()
+      sun.dispose()
+      air.dispose()
+      heads.dispose()
       renderer.dispose()
     }
   }

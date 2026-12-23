@@ -26,6 +26,82 @@ const SHADOW = { depth: 0.9, soft: 0.25, facing: true }
 const RING_RADIUS = 20
 const ringWidth = (rings) => Math.max(0.6, Number(rings) * 0.55)
 
+// City lights on the night side (Koda, 2026-12-23, for the title's Earth: "not too bright, enough to
+// see them"). Only where the body's object asks for them (`cityLights: true`): a warm speckle over the
+// land, thicker in a few places, shown where the star's light doesn't reach.
+const CITY_GLOW = new THREE.Color('#ffc977')
+const CITY_STRENGTH = 1.4
+
+/** The lights' picture, the same shape as the planet's map: dots on land, clustered by a coarse noise. */
+function paintCities(map, id) {
+  const W = 1024
+  const H = 512
+  const look = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true })
+  look.drawImage(map, 0, 0, W, H)
+  const ground = look.getImageData(0, 0, W, H).data
+  const isLand = (x, y) => {
+    const at = (((y | 0) % H) * W + (((x | 0) % W) + W) % W) * 4
+    const [r, g, b] = [ground[at], ground[at + 1], ground[at + 2]]
+    const water = b > r + 25 && b >= g - 10
+    const ice = r > 200 && g > 200 && b > 200
+    return !water && !ice
+  }
+  let seed = 9001 + id * 7919
+  const next = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
+  // a few dozen centres where people gather, the rest scattered thinly
+  const centres = Array.from({ length: 140 }, () => [next() * W, H * (0.2 + 0.6 * next())]).filter(([x, y]) => isLand(x, y))
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
+  const pen = canvas.getContext('2d')
+  pen.fillStyle = '#000'
+  pen.fillRect(0, 0, W, H)
+  pen.globalCompositeOperation = 'lighter'
+  const dot = (x, y, size, bright) => {
+    if (!isLand(x, y)) return
+    pen.fillStyle = `rgba(255,255,255,${bright.toFixed(3)})`
+    pen.fillRect(x, y, size, size)
+  }
+  for (const [cx, cy] of centres) {
+    const spread = 6 + next() * 22
+    for (let n = 0; n < 220; n++) {
+      const turn = next() * Math.PI * 2
+      const far = spread * Math.sqrt(-2 * Math.log(1 - next() * 0.999)) * 0.6
+      dot(cx + Math.cos(turn) * far, cy + Math.sin(turn) * far * 0.8, next() < 0.3 ? 2 : 1.5, 0.35 + 0.65 * next())
+    }
+  }
+  for (let n = 0; n < 9000; n++) dot(next() * W, H * (0.12 + 0.76 * next()), 1, 0.15 + 0.35 * next())
+  const sheet = new THREE.CanvasTexture(canvas)
+  sheet.colorSpace = THREE.SRGBColorSpace
+  sheet.wrapS = THREE.RepeatWrapping
+  return sheet
+}
+
+/** Adds the city lights to a planet's ground: added light, faded out wherever the star's light falls. */
+function withCityLights(material, lights) {
+  const base = material.onBeforeCompile
+  material.onBeforeCompile = (shader, renderer) => {
+    base?.(shader, renderer)
+    shader.uniforms.uCities = lights
+    shader.uniforms.uCityGlow = { value: CITY_GLOW.clone().multiplyScalar(CITY_STRENGTH) }
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uCities;\nuniform vec3 uCityGlow;')
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        #ifdef USE_MAP
+        {
+          // how lit this point is by direct light, against its own colour: 0 on the night side
+          float day = max(max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g), reflectedLight.directDiffuse.b)
+            / max(max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b), 0.05);
+          totalEmissiveRadiance += texture2D(uCities, vMapUv).rgb * uCityGlow * (1.0 - smoothstep(0.12, 0.5, day));
+        }
+        #endif`
+      )
+  }
+  const key = material.customProgramCacheKey
+  material.customProgramCacheKey = () => key() + '-cities'
+  return material
+}
+
 const ringSheets = new Map()
 /** A ring band's picture, from its inner edge (left) to its outer: the class's pale colour running to
  *  its middle one, soft at both edges, with a few thin gaps. Painted once for each class. */
@@ -93,6 +169,8 @@ export function createPlanet(object) {
 
   const uniforms = shadowUniforms({ ...SHADOW, rim: AIRLESS.includes(planetClass) ? 0 : RIM })
   const material = shadowed(new THREE.MeshStandardMaterial({ color: colors.mid, roughness: 1, metalness: 0 }), uniforms)
+  const cities = object.cityLights ? { value: null } : null
+  if (cities) withCityLights(material, cities)
   const ground = new THREE.Mesh(ball, material)
   axis.add(ground)
 
@@ -139,6 +217,10 @@ export function createPlanet(object) {
       material.emissiveMap = map
       material.emissive.set(0xffffff)
       material.emissiveIntensity = 0.45
+    }
+    if (cities) {
+      cities.value = paintCities(sphere.map, id)
+      textures.push(cities.value)
     }
     material.needsUpdate = true
     if (sphere.clouds) {
