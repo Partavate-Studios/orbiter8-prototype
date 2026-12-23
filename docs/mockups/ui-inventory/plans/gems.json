@@ -1,0 +1,55 @@
+[
+ {
+  "scene": "gems",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "h-more",
+    "sel": ".more-gem.gem-place",
+    "pad": 8
+   },
+   {
+    "id": "h-more-open",
+    "sel": ".more-gem.gem-place",
+    "pad": 8,
+    "before": [
+     "eval:document.querySelector('.more-gem.gem-place > .gem').click()",
+     "wait:1500"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "gems-phone",
+  "url": "http://localhost:8096/?account=5",
+  "vw": 390,
+  "vh": 844,
+  "touch": true,
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "p-tabs",
+    "sel": "nav.tabs",
+    "pad": 10
+   },
+   {
+    "id": "p-more",
+    "sel": ".more",
+    "pad": 10,
+    "before": [
+     "eval:[...document.querySelectorAll('nav.tabs .rim-button')].pop().click()",
+     "wait:900"
+    ]
+   }
+  ]
+ }
+]

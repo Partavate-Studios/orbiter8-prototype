@@ -10,7 +10,7 @@
     :aria-pressed="on ? 'true' : undefined"
     @click="press"
   >
-    <span class="disc" :style="{ '--c': tint }">
+    <span class="disc" :style="{ '--c': on ? tint : rest || tint, '--tint': tint }">
       <svg viewBox="-32 -32 64 64" aria-hidden="true">
         <circle v-if="alert" r="30.5" fill="none" :stroke="PINK_LIGHT" stroke-width="2.5" />
         <tinted :tint="tint" :rest="on ? null : rest"><slot /></tinted>
@@ -73,37 +73,42 @@ export default {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-/* a gem (glass.css): the icon draws its own rim and tint; the glow, the halo and the light on it are here */
+/* the glass gem (glass.css .g-med, as the title's gems), in the button's tint: soft at rest, full under
+   the pointer and while its menu is open. The gem is the rim, so the icon's own circle is hidden. */
 .disc {
   position: relative;
   display: block;
   width: 46px;
   height: 46px;
+  box-sizing: border-box;
+  border: 1.5px solid color-mix(in srgb, var(--c) 80%, #ffffff);
   border-radius: 50%;
-  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 50%, transparent);
-  transition: box-shadow 0.15s;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff66 0 7%, #ffffff00 34%),
+    radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 62%, #1b1531), #140e2a 78%);
+  box-shadow:
+    0 0 10px color-mix(in srgb, var(--c) 55%, transparent),
+    inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
+/* (its halo) */
 .disc::before {
   content: '';
   position: absolute;
-  inset: -4px;
+  inset: -5px;
   border: 1px solid color-mix(in srgb, var(--c) 34%, transparent);
   border-radius: 50%;
   pointer-events: none;
 }
-.disc::after {
-  content: '';
-  position: absolute;
-  inset: 1px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 34% 26%, #ffffff5c 0 7%, #ffffff00 34%),
-    radial-gradient(circle at 50% 64%, color-mix(in srgb, var(--c) 30%, transparent), transparent 72%);
-  box-shadow: inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
-  pointer-events: none;
+.disc svg :deep(circle[r='30']) {
+  fill: none;
+  stroke: none;
 }
 .rim-button:hover .disc {
-  box-shadow: 0 0 14px color-mix(in srgb, var(--c) 80%, transparent);
+  --c: var(--tint);
+  border-color: #ffffff;
 }
 .small .disc {
   width: 38px;
@@ -123,9 +128,10 @@ svg {
   color: #ffffff;
 }
 .rim-button.on .disc {
+  border-color: #ffffff;
   box-shadow:
-    0 0 0 2px #ffffff,
-    0 0 16px var(--c);
+    0 0 16px var(--c),
+    inset 0 0 9px color-mix(in srgb, var(--c) 45%, transparent);
 }
 .rim-button:focus-visible {
   outline: none;
