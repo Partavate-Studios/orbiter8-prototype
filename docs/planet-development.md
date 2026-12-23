@@ -11,6 +11,13 @@ when walking through "how planets grow" with him.
 
 **Different planets, different needs.** Does the planet have an atmosphere? If not, it needs a dome.
 
+**Or: everything simply *is* a dome** (Koda, later the same day, an idea to explore when we get there).
+On a planet with no atmosphere, every building is drawn as a dome, and there's no dome to build. An
+earthlike planet uses slightly different art for the same buildings. His reference was a picture of a
+Mars base: a field of glass geodesic domes of several sizes on red ground, many with greenery inside,
+joined by glass tube corridors, with a landing pad, a dish and a few other things standing on their
+own. (The picture isn't kept in the repo: it's someone else's art.)
+
 **The citadel is the core of a community.**
 - It gives **power**. Buildings must stand **within a certain distance** of a citadel.
 - It is where a **dome** mounts, to give atmosphere.
@@ -71,7 +78,7 @@ whole-system play later. (This matches industry-plan.md's cargo ships.)
 ## Questions to walk through with Koda
 
 1. How is atmosphere decided: by planet class, per planet from its seed, or both?
-2. A dome's reach: a fixed radius from the citadel, or grown by upgrades? Do joined domes share power
+2. Domes as a building you place, or simply as how buildings look where there's no air? If placed, a dome's reach: a fixed radius from the citadel, or grown by upgrades? Do joined domes share power
    too, or only air?
 3. Is there more than one citadel per planet, as more power sources? Or is a smaller power building
    the way to extend reach?
