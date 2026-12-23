@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Minerva's screens (the intro)</title>
+    <style>
+      html,
+      body,
+      #view {
+        height: 100%;
+        margin: 0;
+      }
+      /* a stand-in for the room behind the screens */
+      .stage {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        background:
+          radial-gradient(60% 50% at 30% 40%, #2a1f4c 0, #0000 70%), radial-gradient(50% 60% at 80% 70%, #14323a 0, #0000 70%),
+          #07060c;
+        color: #f1eefa;
+        font-family: 'Ubuntu', system-ui, sans-serif;
+        text-align: left;
+      }
+      .fake-tv {
+        position: absolute;
+        left: 8%;
+        top: 22%;
+        width: 46%;
+        aspect-ratio: 468 / 300;
+        border: 6px solid #15131c;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #3a4462, #11141f);
+      }
+      .bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        padding: 4px 6px;
+        background: #000000cc;
+        font: 12px system-ui, sans-serif;
+        color: #bdb5d4;
+        align-items: center;
+      }
+      .bar button {
+        font: inherit;
+        padding: 2px 7px;
+        border: 1px solid #5a4c8c;
+        border-radius: 4px;
+        background: #1b1531;
+        color: #f1eefa;
+        cursor: pointer;
+      }
+      .bar button.on {
+        background: #7b4fe6;
+      }
+      .bar span {
+        margin-left: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <!--
+      A viewer for Minerva's screens in the intro (components/intro/), each mounted alone with sample props:
+      the hallway reader, the console and its tabs, the TV's guide, naming the ship, a notice. For working
+      on them without the 3D scene or a chain. The bar picks the screen and its state; the same choices can
+      be given in the address, e.g. ?screen=console&tab=Jobs&job=car&corp=2&count=3 (and &bar=0 hides the bar).
+    -->
+    <script type="module">
+      import '/src/assets/fonts/fonts.css'
+      // only App.vue's global styles (Minerva's pills, the color tokens): not the app, its router or its screens
+      import '/src/App.vue?vue&type=style&index=0&lang.scss'
+      import { createApp, h, reactive } from 'vue'
+      import { createPinia } from 'pinia'
+      import IntroConsole from '/src/components/intro/intro-console.vue'
+      import IntroScanner from '/src/components/intro/intro-scanner.vue'
+      import IntroNotice from '/src/components/intro/intro-notice.vue'
+      import IntroTv from '/src/components/intro/intro-tv.vue'
+      import IntroNaming from '/src/components/intro/intro-naming.vue'
+      import { HEALTH, SAY, VAPE_HITS_BEFORE, corporation } from '/src/libs/intro.js'
+
+      const q = new URLSearchParams(location.search)
+      const s = reactive({
+        screen: q.get('screen') ?? 'console',
+        tab: q.get('tab') ?? 'Sponsor',
+        job: q.get('job') ?? 'board',
+        corp: Number(q.get('corp') ?? 0) || null,
+        count: q.has('count') ? Number(q.get('count')) : 1799,
+        fresh: q.get('fresh') === '1',
+        phase: q.get('phase') ?? 'name', // the reader's
+        reg: q.get('reg') ?? 'none', // none | confirm | sent | done | failed | rejected
+        attention: q.get('attention') === '1',
+        hits: 0,
+        log: ''
+      })
+      const corps = [1, 2, 3].map((id) => corporation(id))
+      const registration = (kind) => {
+        if (s.reg === 'none') return null
+        const failed = s.reg === 'failed' || s.reg === 'rejected'
+        return {
+          kind,
+          name: kind === 'ship' ? 'Second Wind' : 'Koda',
+          status: failed ? 'failed' : s.reg,
+          hash: null,
+          reason: s.reg === 'failed' ? 'that name was filed a moment ago by someone else' : null,
+          failure: s.reg === 'rejected' ? 'rejected' : s.reg === 'failed' ? 'other' : null
+        }
+      }
+      const log = (name) => (...args) => (s.log = `${name}(${args.join(', ')})`)
+
+      const radio = reactive({ track: 'off', volume: 0.5, playing: false })
+      const o8audio = {
+        radio,
+        playEffect() {},
+        tuneRadio: (key) => (radio.track = key),
+        setRadioVolume: (v) => (radio.volume = Math.min(1, Math.max(0, v)))
+      }
+
+      const screens = {
+        console: () =>
+          h(IntroConsole, {
+            tab: s.tab,
+            jobStep: s.job,
+            corp: s.corp ? corps[s.corp - 1] : null,
+            subscription: s.corp,
+            health: HEALTH - s.hits,
+            hits: VAPE_HITS_BEFORE + s.hits,
+            pilotName: 'Koda',
+            countdown: s.job === 'car' ? s.count : null,
+            powerFresh: s.fresh,
+            onTab: (t) => ((s.tab = t), log('tab')(t)),
+            onJobStep: (j) => ((s.job = j), log('job-step')(j)),
+            onSubscribe: (id) => ((s.corp = id), (s.fresh = false), log('subscribe')(id)),
+            onAccept: () => ((s.job = 'car'), log('accept')()),
+            onClose: log('close')
+          }),
+        reader: () =>
+          h(IntroScanner, {
+            phase: s.phase,
+            registration: s.phase === 'filing' ? registration('callsign') : null,
+            pilotName: 'Koda',
+            onSubmit: (name) => ((s.phase = 'filing'), (s.reg = 'confirm'), log('submit')(name)),
+            onRetry: () => ((s.phase = 'name'), log('retry')()),
+            onClose: log('close'),
+            onDone: log('done')
+          }),
+        tv: () => [
+          h('div', { class: 'fake-tv' }),
+          h(IntroTv, { corp: s.corp ? corps[s.corp - 1] : null, corps, onNext: log('next'), onClose: log('close') })
+        ],
+        naming: () =>
+          h(IntroNaming, {
+            registration: registration('ship'),
+            pilotName: 'Koda',
+            corp: s.corp ? corps[s.corp - 1] : null,
+            onSubmit: (name) => ((s.reg = 'confirm'), log('submit')(name)),
+            onRetry: () => ((s.reg = 'none'), log('retry')())
+          }),
+        notice: () =>
+          h(IntroNotice, {
+            key: String(s.attention),
+            title: s.attention ? 'Health score: 12' : 'Minerva',
+            body: s.attention ? SAY.vape(5, 12) : SAY.arrive,
+            attention: s.attention,
+            oneOff: s.attention ? 'wince' : null,
+            onClose: log('close')
+          })
+      }
+      const pick = (key, values, label) => [
+        h('span', label ?? key),
+        ...values.map((v) => h('button', { class: { on: s[key] === v }, onClick: () => (s[key] = v) }, String(v ?? 'none')))
+      ]
+      const bar = () => {
+        const parts = [...pick('screen', Object.keys(screens))]
+        if (['console', 'tv', 'naming'].includes(s.screen)) parts.push(...pick('corp', [null, 1, 2, 3], 'sponsor'))
+        if (s.screen === 'console') {
+          parts.push(...pick('job', ['board', 'job', 'car']), ...pick('count', [1799, 3, 2, 1, 0]), ...pick('fresh', [false, true]))
+          parts.push(h('button', { onClick: () => s.hits++ }, 'vape'))
+        }
+        if (s.screen === 'reader') parts.push(...pick('phase', ['name', 'filing', 'known']))
+        if (s.screen === 'reader' || s.screen === 'naming')
+          parts.push(...pick('reg', ['none', 'confirm', 'sent', 'done', 'failed', 'rejected']))
+        if (s.screen === 'notice') parts.push(...pick('attention', [false, true]))
+        parts.push(h('span', s.log))
+        return h('div', { class: 'bar' }, parts)
+      }
+
+      const app = createApp({
+        render: () => [h('div', { class: 'stage' }, screens[s.screen]()), q.get('bar') === '0' ? null : bar()]
+      })
+      app.config.globalProperties.o8audio = o8audio
+      app.use(createPinia())
+      app.mount('#view')
+      window.__screens = s
+    </script>
+  </body>
+</html>

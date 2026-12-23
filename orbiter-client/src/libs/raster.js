@@ -1,5 +1,5 @@
-// Drawing an SVG once into a bitmap, so the camera can slide and scale it for free (the intro's city:
-// libs/intro-world.js). The browser rasterizes the SVG as an image, then it's painted into a canvas;
+// Drawing an SVG once into a bitmap, so the camera can slide and scale it for free (the intro:
+// three/intro/screens.js). The browser rasterizes the SVG as an image, then it's painted into a canvas;
 // after that, moving or scaling the canvas costs the GPU nothing.
 
 /** Draws an SVG document into a new canvas of w × h px. */

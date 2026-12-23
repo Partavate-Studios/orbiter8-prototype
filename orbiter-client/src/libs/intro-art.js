@@ -1,5 +1,5 @@
 // The corporations' art for the intro, as SVG strings: their ads (the TV's picture) and logos (Minerva's
-// console). Muted, noir. The world itself (the city, the tower, the room) is libs/intro-world.js.
+// console). Muted, noir. The world itself (the city, the tower, the room) is three/intro/.
 
 import { CORP_LOOKS } from './intro'
 

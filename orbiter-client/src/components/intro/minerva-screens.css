@@ -1,0 +1,169 @@
+/* What Minerva's screens in the intro share (the console, the hallway reader, the TV, naming the ship,
+   her notices), over the lit glass (hud/glass.css). Imported from each screen's script, so it loads once.
+   Buttons are her pills (App.vue .o8-pill: the card drawer's); these add the one main action, the parts
+   of a transaction, and a few small things. Sizes are in em: each screen sets its own font size. */
+
+/* the screen's one main action: the lit purple pill (glass.css .g-main), on her pill's shape */
+.o8-pill.ms-main {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--o8-glass-edge, #e2d8ff);
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 18px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+}
+.o8-pill.ms-main:hover:not(:disabled) {
+  border-color: #ffffff;
+  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
+}
+.o8-pill.ms-main:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.o8-pill.ms-main:disabled {
+  border-color: #b9a0ff55;
+  background: linear-gradient(180deg, #3a2f6a, #241c48);
+  box-shadow: none;
+  color: #ffffff77;
+}
+.o8-pill.ms-main:disabled .g-sheen {
+  display: none;
+}
+
+/* small capitals over a value */
+.ms-cap {
+  margin: 0;
+  color: var(--c, #b9a0ff);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* a hint under something */
+.ms-hint {
+  margin: 0;
+  color: #9088aa;
+  font-size: 0.92em;
+}
+.ms-problem {
+  margin: 0;
+  color: #ff6fb0;
+}
+
+/* a sunk card: where readouts and letters sit */
+.ms-card {
+  box-sizing: border-box;
+  padding: 1.1em 1.3em;
+  border: 1px solid #3f3566;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #100b22, #0b0819);
+  box-shadow: inset 0 0 14px #00000088;
+}
+
+/* a transaction's steps: a row of lamps (done: lit; now: Minerva has it; you: it waits on you, pink) */
+.ms-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 0.6em;
+  color: #9088aa;
+  font-size: 0.92em;
+  text-align: left;
+}
+.ms-steps li::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-bottom: 0.45em;
+  box-sizing: border-box;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+}
+.ms-steps .done {
+  color: #c3b3da;
+}
+.ms-steps .done::before {
+  background: #c3b3da;
+  box-shadow: 0 0 8px #b9a0ffaa;
+}
+.ms-steps .now {
+  color: #b9a0ff;
+}
+.ms-steps .now::before {
+  animation: ms-lamp 1.1s ease-in-out infinite alternate;
+}
+.ms-steps .you {
+  color: #ff6fb0;
+}
+.ms-steps .you::before {
+  border-style: dashed;
+}
+@keyframes ms-lamp {
+  to {
+    background: #b9a0ff;
+    box-shadow: 0 0 10px #b9a0ff;
+  }
+}
+/* waiting on your wallet (pink: it needs you) */
+.ms-wallet {
+  display: inline-block;
+  margin: 0;
+  padding: 0.5em 1.2em;
+  border: 2px solid #e1177c;
+  border-radius: 999px;
+  box-shadow: 0 0 14px #e1177c55;
+  color: #ff6fb0;
+  font-weight: 500;
+}
+
+/* a name being typed: yours, so yellow */
+.ms-input {
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.35em 0.6em;
+  border: 2px solid #ccff00;
+  border-radius: 14px;
+  background: #0d0920;
+  box-shadow:
+    0 0 14px #ccff0033,
+    inset 0 0 12px #00000088;
+  color: #ebff99;
+  font: inherit;
+  font-size: 1.5em;
+  text-align: center;
+}
+.ms-input:focus-visible {
+  outline: 2.5px solid #ebff99;
+  outline-offset: 3px;
+}
+
+/* a bar filling */
+.ms-bar {
+  height: 12px;
+  overflow: hidden;
+  border: 1px solid #4a3d7a;
+  border-radius: 7px;
+  background: #0b0819;
+  box-shadow: inset 0 0 8px #000000aa;
+}
+.ms-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #7b4fe6, #b9a0ff);
+  box-shadow: 0 0 10px #b9a0ffaa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-steps .now::before {
+    animation: none;
+    background: #b9a0ff66;
+  }
+}

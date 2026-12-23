@@ -1,87 +1,112 @@
 <template>
-  <!-- The ID scanner, close: Minerva asks your name (the first transaction) and files it. Her face listens
-       while you type (every key flashes her eyes), waits on your wallet, then thinks while it's mined. -->
-  <section class="intro-scanner" role="dialog" aria-labelledby="scanner-say">
-    <div class="device">
-      <div class="screen">
-        <minerva-face ref="face" class="face" :state="faceState" size="min(200px, 52vw)" />
-        <template v-if="phase === 'name'">
-          <p id="scanner-say" class="say">{{ SAY.askName }}</p>
-          <form class="name-form" @submit.prevent="submit">
-            <label class="label" for="intro-name">Your name</label>
-            <input
-              id="intro-name"
-              ref="input"
-              v-model="name"
-              type="text"
-              autocomplete="off"
-              spellcheck="false"
-              :maxlength="NAME_MAX_LENGTH + 10"
-              :aria-invalid="problem && problem !== 'empty' ? 'true' : 'false'"
-              aria-describedby="intro-name-hint"
-              @keydown="$refs.face?.play('flash')"
-            />
-            <p
-              id="intro-name-hint"
-              class="hint"
-              :class="{ problem: problem && problem !== 'empty' }"
-              aria-live="polite"
-            >
-              {{ hint }}
-            </p>
-            <button type="submit" class="o8-pill main big register" :disabled="Boolean(problem)">
-              Register with Minerva
-            </button>
-            <p class="hint small">Your wallet signs this: your first move on chain.</p>
-          </form>
-        </template>
-        <template v-else>
-          <p id="scanner-say" class="say name">{{ registration?.name }}</p>
-          <p class="sub">{{ failed ? 'Not filed.' : SAY.filing }}</p>
-          <div v-if="!failed" class="card-read" aria-hidden="true"><span class="scan-line"></span></div>
-          <ol class="steps" aria-label="Filing your name">
-            <li class="done">Card read</li>
-            <li :class="signState">Your signature</li>
-            <li :class="{ done: status === 'done', now: status === 'sent' }">Filed</li>
-          </ol>
-          <p v-if="status === 'confirm'" class="wallet-wait" role="status">Confirm it in your wallet</p>
-          <p v-else-if="status === 'sent'" class="hint" role="status">
-            On its way to the chain<span v-if="slow">: the network is slow, this can take a minute</span>.
-          </p>
-          <template v-else-if="failed">
-            <p class="problem" role="alert">{{ failureText }}</p>
-            <button ref="retry" type="button" class="o8-pill main" @click="$emit('retry')">Try again</button>
-          </template>
-        </template>
+  <!-- The ID reader in the hallway, close: a small lit glass device beside the door. Filing your name is the
+       first transaction, and the door stays shut until it's on file: a failed filing says why, plainly, and
+       offers another try. A card already on file is recognized instead (phase 'known': a beat, then `done`).
+       Her face listens while you type (every key flashes her eyes), waits on your wallet, thinks while it's
+       mined. -->
+  <section class="intro-scanner" role="dialog" aria-labelledby="scanner-say" @keydown.esc.stop="back">
+    <div class="device g-fr" :class="{ 'g-needs': failed || status === 'confirm' }">
+      <i class="g-edge" aria-hidden="true" /><i class="g-jewel" aria-hidden="true" />
+      <p class="device-name ms-cap" aria-hidden="true">Minerva · ID · Unit {{ UNIT }}</p>
+      <minerva-face ref="face" class="face" :state="faceState" size="min(180px, 44vw)" />
+
+      <!-- the card, read -->
+      <div class="card-read" :class="{ reading: phase !== 'name' && !failed && !filed }" aria-hidden="true">
+        <span class="chip"></span>
+        <span class="card-lines"><i></i><i></i></span>
+        <span class="scan-line"></span>
       </div>
-      <p class="device-name" aria-hidden="true">MINERVA · ID</p>
+
+      <!-- a card already on file -->
+      <template v-if="phase === 'known'">
+        <p id="scanner-say" class="say">{{ knownSay }}</p>
+        <p class="ms-hint" role="status">Opening the door.</p>
+      </template>
+
+      <!-- no name on file: yours -->
+      <template v-else-if="phase === 'name'">
+        <p id="scanner-say" class="say">{{ SAY.askName }}</p>
+        <form class="name-form" @submit.prevent="submit">
+          <label class="ms-cap" for="intro-name">Your name</label>
+          <input
+            id="intro-name"
+            ref="input"
+            v-model="name"
+            class="ms-input"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            :maxlength="NAME_MAX_LENGTH + 10"
+            :aria-invalid="problem && problem !== 'empty' ? 'true' : 'false'"
+            aria-describedby="intro-name-hint"
+            @keydown="$refs.face?.play('flash')"
+          />
+          <p id="intro-name-hint" :class="problem && problem !== 'empty' ? 'ms-problem' : 'ms-hint'" aria-live="polite">
+            {{ hint }}
+          </p>
+          <button type="submit" class="o8-pill main big ms-main" :disabled="Boolean(problem)">
+            <i class="g-sheen" aria-hidden="true" />File with Minerva
+          </button>
+          <p class="ms-hint">Your wallet signs this: your first move on chain.</p>
+        </form>
+      </template>
+
+      <!-- filing it -->
+      <template v-else>
+        <p id="scanner-say" class="say filed-name">{{ registration?.name }}</p>
+        <p class="sub" aria-live="polite">{{ sub }}</p>
+        <ol class="ms-steps" aria-label="Filing your name">
+          <li class="done">Card read</li>
+          <li :class="signState">Your signature</li>
+          <li :class="{ done: filed, now: status === 'sent' }">On file</li>
+        </ol>
+        <p v-if="status === 'confirm'" class="ms-wallet" role="status">Confirm it in your wallet</p>
+        <p v-else-if="status === 'sent'" class="ms-hint" role="status">
+          On its way to the chain<span v-if="slow">: the network is slow, this can take a minute</span>.
+        </p>
+        <template v-else-if="failed">
+          <div class="error" role="alert">
+            <p class="ms-cap">Not filed</p>
+            <p>{{ failureText }}</p>
+            <p class="ms-hint">{{ SAY.mustFile }}</p>
+          </div>
+          <button ref="retry" type="button" class="o8-pill main ms-main" @click="$emit('retry')">Try again</button>
+        </template>
+      </template>
     </div>
-    <button v-if="phase === 'name'" type="button" class="o8-pill quiet back" @click="$emit('close')">Back</button>
+    <button v-if="phase === 'name'" type="button" class="o8-pill quiet back" @click="$emit('close')">Step back</button>
   </section>
 </template>
 
 <script>
+import '@/components/hud/glass.css'
+import './minerva-screens.css'
 import { mapState } from 'pinia'
 import { useOnboardingStore } from '@/stores/onboarding'
 import MinervaFace from '@/components/minerva/minerva-face.vue'
-import { SAY } from '@/libs/intro'
+import { SAY, UNIT } from '@/libs/intro'
 import { cleanName, nameProblem, NAME_MAX_LENGTH, PILOT_NAME_MIN_LENGTH } from '@/libs/onboarding'
 
 // After this long on its way to the chain, say that waiting is normal.
 const SLOW_MS = 30000
+/** A known card: read, greeted, then the door (`done`). */
+const KNOWN_MS = 2200
 
 export default {
   name: 'IntroScanner',
   components: { MinervaFace },
   props: {
-    /** 'name': the prompt; 'filing': the registration on its way */
+    /** 'name': the prompt; 'filing': the registration on its way (or failed); 'known': a card already on file */
     phase: { type: String, required: true },
     /** onboarding's registration of the callsign, if one is under way */
-    registration: { type: Object, default: null }
+    registration: { type: Object, default: null },
+    /** The name on file, for a known card */
+    pilotName: { type: String, default: '' }
   },
-  emits: ['submit', 'retry', 'close'],
+  /** submit(name): file it. retry: back to the form after a failure. close: step back. done: a known card was read. */
+  emits: ['submit', 'retry', 'close', 'done'],
   data() {
-    return { SAY, NAME_MAX_LENGTH, name: this.registration?.name ?? '', slow: false }
+    return { SAY, UNIT, NAME_MAX_LENGTH, name: this.registration?.name ?? '', slow: false }
   },
   computed: {
     ...mapState(useOnboardingStore, ['callsigns']),
@@ -89,11 +114,24 @@ export default {
       return this.registration?.status ?? 'confirm'
     },
     failed() {
-      return this.status === 'failed'
+      return this.phase === 'filing' && this.status === 'failed'
+    },
+    filed() {
+      return this.phase === 'filing' && this.status === 'done'
+    },
+    knownSay() {
+      return this.pilotName ? SAY.known(this.pilotName) : SAY.recognized
+    },
+    sub() {
+      if (this.failed) return 'Not filed.'
+      if (this.filed) return SAY.filed(this.registration.name)
+      return SAY.filing
     },
     faceState() {
+      if (this.phase === 'known') return 'scanning'
       if (this.phase === 'name') return 'listening'
       if (this.failed) return 'annoyed'
+      if (this.filed) return 'talking'
       return this.status === 'confirm' ? 'waiting' : 'thinking'
     },
     signState() {
@@ -115,9 +153,16 @@ export default {
           return 'Filed with Minerva. Names are unique.'
       }
     },
+    /** Why it wasn't filed, plainly. */
     failureText() {
-      if (this.registration?.failure === 'rejected') return 'You declined in your wallet. Nothing was filed.'
-      return 'It didn’t go through: ' + (this.registration?.reason ?? 'unknown reason') + '.'
+      switch (this.registration?.failure) {
+        case 'rejected':
+          return 'You declined in your wallet, so nothing was signed and nothing was filed.'
+        case 'pending':
+          return 'Your wallet already has a request waiting. Open it, finish or cancel that one, then try again.'
+        default:
+          return `The network refused it: ${this.registration?.reason ?? 'no reason given'}.`
+      }
     }
   },
   watch: {
@@ -126,25 +171,41 @@ export default {
       handler(status) {
         clearTimeout(this.slowTimer)
         this.slow = false
+        if (this.phase !== 'filing') return
         if (status === 'sent') this.slowTimer = setTimeout(() => (this.slow = true), SLOW_MS)
+        if (status === 'done') this.$refs.face?.play('noted')
         if (status === 'failed') {
           this.$refs.face?.play('glitch')
           this.$nextTick(() => this.$refs.retry?.focus())
         }
       }
+    },
+    phase: {
+      immediate: true,
+      handler(phase) {
+        clearTimeout(this.knownTimer)
+        if (phase === 'known') {
+          this.knownTimer = setTimeout(() => {
+            this.$refs.face?.play('nod')
+            this.knownTimer = setTimeout(() => this.$emit('done'), 700)
+          }, KNOWN_MS - 700)
+        }
+        if (phase === 'name') this.$nextTick(() => this.$refs.input?.focus())
+      }
     }
-  },
-  mounted() {
-    this.$nextTick(() => this.$refs.input?.focus())
   },
   beforeUnmount() {
     clearTimeout(this.slowTimer)
+    clearTimeout(this.knownTimer)
   },
   methods: {
     submit() {
       if (this.problem) return
       this.o8audio?.playEffect('click')
       this.$emit('submit', cleanName(this.name))
+    },
+    back() {
+      if (this.phase === 'name') this.$emit('close')
     }
   }
 }
@@ -157,163 +218,130 @@ export default {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 0.8em;
+  gap: 0.9em;
   padding: 3.5em 1em 1em;
   box-sizing: border-box;
   background: #03030699;
   z-index: 6;
+  color: #f1eefa;
 }
+/* the reader: a tall, narrow device */
 .device {
-  width: min(27em, 100%);
-  box-sizing: border-box;
-  background: #0c0a14;
-  border: 2.5px solid #6a6188;
-  border-radius: 24px;
-  padding: 1em 1em 0.6em;
-  box-shadow: 0 0 120px #e6dcf522;
-}
-.screen {
-  background: #07060b;
-  border: 1.5px solid #3a3352;
-  border-radius: 14px;
-  padding: 1em 1.2em 1.3em;
+  --r: 26px;
+  --k: 26px;
+  width: min(25em, 100%);
   display: grid;
+  justify-items: center;
   gap: 0.7em;
+  padding: 1.3em 1.5em 1.5em;
+  text-align: center;
 }
-.face {
-  justify-self: center;
+.device-name {
+  letter-spacing: 0.3em;
+  color: #9088aa;
+}
+/* the card against the reader: a line of light crosses it while it's read */
+.card-read {
+  position: relative;
+  width: 7.5em;
+  height: 4.6em;
+  overflow: hidden;
+  border: 1.5px solid #5a4c8c;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #2a2150, #140e2a);
+}
+.chip {
+  position: absolute;
+  left: 0.7em;
+  top: 0.8em;
+  width: 1.3em;
+  height: 1em;
+  border: 1.5px solid #b9a0ff;
+  border-radius: 3px;
+}
+.card-lines {
+  position: absolute;
+  left: 0.7em;
+  right: 0.7em;
+  bottom: 0.7em;
+  display: grid;
+  gap: 0.35em;
+}
+.card-lines i {
+  height: 3px;
+  border-radius: 2px;
+  background: #5a4c8c;
+}
+.card-lines i:last-child {
+  width: 60%;
+}
+.scan-line {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: #ffffff;
+  box-shadow: 0 0 12px 3px #b9a0ff;
+  opacity: 0;
+}
+.reading .scan-line {
+  opacity: 1;
+  animation: scan 1.5s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  to {
+    transform: translateX(7.4em);
+  }
 }
 .say {
   margin: 0;
-  font-size: 1.3em;
+  font-size: 1.2em;
   line-height: 1.35;
 }
-.say.name {
-  font-size: 1.6em;
+.filed-name {
+  font-size: 1.9em;
   font-weight: 500;
+  color: #ebff99;
+  overflow-wrap: anywhere;
 }
 .sub {
-  margin: -0.4em 0 0;
+  margin: 0;
   color: #bdb5d4;
 }
 .name-form {
   display: grid;
-  gap: 0.5em;
+  gap: 0.55em;
+  width: 100%;
 }
-.label {
-  font-size: 0.9em;
-  color: #bdb5d4;
+.name-form .ms-cap {
+  justify-self: center;
 }
-input {
-  font: inherit;
-  font-size: 1.4em;
-  color: #f1eefa;
-  background: #120f1c;
-  border: 2.5px solid #b9a0ff;
-  border-radius: 12px;
-  padding: 0.4em 0.6em;
-  min-width: 0;
-}
-input:focus-visible {
-  outline: 2px solid #e6dcf5;
-  outline-offset: 2px;
-}
-.hint {
-  margin: 0;
-  font-size: 0.9em;
-  color: #9088aa;
-}
-.hint.small {
-  text-align: center;
-  font-size: 0.82em;
-}
-.hint.problem,
-.problem {
-  color: #ff6fb0;
-  margin: 0;
-}
-.register {
-  font-size: 1.25em;
-  padding: 0.6em 1em;
+.ms-steps {
+  width: 100%;
   margin-top: 0.3em;
 }
-.card-read {
-  position: relative;
-  height: 5em;
-  margin: 0 3em;
-  border: 2px solid #b9a0ff;
-  border-radius: 12px;
-  overflow: hidden;
-  background: repeating-linear-gradient(#0000 0 15px, #b9a0ff22 15px 18px);
-}
-.scan-line {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: #b9a0ffdd;
-  animation: scan 1.6s ease-in-out infinite alternate;
-}
-@keyframes scan {
-  from {
-    transform: translateY(0.2em);
-  }
-  to {
-    transform: translateY(4.4em);
-  }
-}
-.steps {
-  list-style: none;
-  margin: 0.3em 0 0;
-  padding: 0;
+.error {
+  width: 100%;
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  font-size: 0.85em;
-  color: #9088aa;
+  gap: 0.35em;
+  padding: 0.8em 1em;
+  border: 1.5px solid #e1177c;
+  border-radius: 12px;
+  background: #e1177c14;
+  text-align: left;
 }
-.steps li::before {
-  content: '';
-  display: block;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2.5px solid currentColor;
-  margin-bottom: 0.4em;
+.error p {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
-.steps .done {
-  color: #c3b3da;
-}
-.steps .done::before {
-  background: #c3b3da;
-}
-.steps .now {
-  color: #b9a0ff;
-}
-.steps .you {
+.error .ms-cap {
   color: #ff6fb0;
-}
-.steps .you::before {
-  border-style: dashed;
-}
-.wallet-wait {
-  margin: 0.2em 0 0;
-  border: 2px solid #e1177c;
-  border-radius: 999px;
-  padding: 0.55em;
-  text-align: center;
-  color: #ff6fb0;
-  font-weight: 500;
-}
-.device-name {
-  margin: 0.5em 0 0;
-  text-align: center;
-  font-size: 0.75em;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  color: #9088aa;
 }
 @media (prefers-reduced-motion: reduce) {
-  .scan-line {
-    animation-duration: 4s;
+  .reading .scan-line {
+    animation: none;
+    left: 50%;
   }
 }
 </style>

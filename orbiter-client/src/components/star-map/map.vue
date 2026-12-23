@@ -132,6 +132,7 @@ export default {
   },
   computed: {
     ...mapState(useUIStore, [
+      'arrivalStage',
       'ringHud',
       'hudHidden',
       'selected',

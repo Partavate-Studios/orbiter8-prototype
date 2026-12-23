@@ -1290,6 +1290,35 @@ building and reviewed the pictures after). Before and after, by role: the top of
   the HUD; bigger action words, as the release had; whether Settings and More's gray tints should be
   a touch more lavender (Fable); `.o8-pill`, Minerva's buttons, left as they are.
 
+## 25. The intro in 3D (Koda, 2026-12-23: "sounds good, you can begin")
+
+Koda's direction and four rounds of answers are in `mockups/intro-3d/README.md`; the split and the seam in
+`mockups/intro-3d/build-plan.md`. Fable built the scene (`three/intro/`, viewer `/dev/intro-scene.html`) and
+Minerva's screens (`intro-console`, `-scanner`, `-tv`, `-naming`, `-notice`, `minerva-screens.css`, viewer
+`/dev/intro-screens.html`); Claude wrote the story (`intro-screen.vue`) and the plain version
+(`intro-plain.vue`), joined them, and played both through as new pilots on the local chain (desktop in
+software WebGL; phone at 390×844). The old SVG intro (intro-world, -vista, -pod, -balcony, -freeze, -wake) is gone.
+- **I1. The room's layout changed from the mockup** (Fable): the door faces Minerva's terminal, so from the
+  hallway the open door frames her screen; the light switch is between the TV and the desk; the hallway is
+  a dead end with a NO EXIT sign.
+- **I2. Words drafted with no approval step**, as Koda asked: the three "we need pilots" adverts, the
+  welcome letters, the film list ("Need for Speed 142" and others), the boards and signs (LOANS, NOODLE,
+  NUTRI PASTE…), and Minerva's new lines in `libs/intro.js` (`SAY`). The first words of `opening` and
+  `lightsOn` are unchanged, so the recordings still match.
+- **I3. The sponsor choice is a "Sponsor" tab** in the console, with Choose above each sponsor's fine print;
+  the plate under Minerva opens it too. Before a choice, a pink "24-hour grace" pill.
+- **I4. Skip intro goes to the next thing that needs you, then carries on** (hall → the reader; dark or no
+  sponsor → the console's Sponsor tab, then straight to the job; with a sponsor → the job; the car → leaving;
+  the freeze → naming). It never skips a transaction or the 4.5 s registration. Key: S.
+- **I5. Minerva speaks inside her console** when it's open; the corner notice is for the room only.
+- **I6. Parallax follows the pointer literally** (pointer right, scene right); `parallax: -1` flips it.
+- **Rough, for a later pass:** the hand reads a little like a mannequin; the city is plain lit boxes; the
+  lit room's door side is dim; the freeze can't be hurried by a click; the neon's red-pink sits near the
+  game's attention pink (it's light in the world, not UI); on a 900-px-high screen the Sponsor columns
+  need a scroll for the fine print. Real-GPU smoothness hasn't been checked (only software WebGL, 2–4 fps).
+- **Fixed on the way:** the map never read `arrivalStage`, so the HUD's fade-in after waking didn't apply
+  (from the arrival commit, 1fe551e).
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

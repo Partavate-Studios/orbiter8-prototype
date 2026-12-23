@@ -245,6 +245,9 @@ export default {
   flex-wrap: wrap;
   gap: 0.5em;
 }
+.db-pages .on {
+  box-shadow: 0 0 12px #b9a0ff55;
+}
 .db-page {
   display: grid;
   gap: 0.9em;
@@ -274,9 +277,10 @@ export default {
   position: relative;
   margin: 0;
   padding: 0.6em;
-  border: 1px solid #2a2540;
+  border: 1px solid #3f3566;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 40%, #1f1838, #0c0a14 70%);
+  background: radial-gradient(circle at 50% 40%, #241a47, #0b0819 70%);
+  box-shadow: inset 0 0 14px #00000088;
 }
 .hero svg {
   display: block;
@@ -289,9 +293,10 @@ export default {
   gap: 0.35em 1em;
   margin: 0;
   padding: 0.8em 1em;
-  border: 1px solid #2a2540;
-  border-radius: 10px;
-  background: #0c0a14;
+  border: 1px solid #3f3566;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #100b22, #0b0819);
+  box-shadow: inset 0 0 12px #00000088;
 }
 .specs dt {
   color: #9088aa;
@@ -358,7 +363,7 @@ export default {
   height: 0.95em;
   vertical-align: -0.12em;
   background: #05040a;
-  border: 1px solid #2a2540;
+  border: 1px solid #3f3566;
   border-radius: 2px;
 }
 .redacted-lines {

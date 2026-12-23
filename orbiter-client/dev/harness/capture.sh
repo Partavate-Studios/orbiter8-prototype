@@ -8,13 +8,14 @@ OUT=$2
 NEW_PLAYER=0xFFcf8FDEE72ac11b5c542428B35EEF5769C409f0
 ./chain-reset.sh
 
-# New player: the title, then the intro (components/intro/): the camera falls from the block into the dark
-# room, the ID scanner's name prompt, the lights on, the first boot and the job, the ship's name, waking in orbit.
+# New player: the title, then the intro. Without WebGL (no WEBGL=1 here) it's the plain intro
+# (components/intro/intro-plain.vue): the ID reader's name, Minerva's console (a sponsor, the job), the
+# ship's name, waking in orbit. The 3D intro has its own walk-through: the intro section of README.md.
 B() { echo "eval:[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('$1'))?.click()"; }
 ACCOUNT=$NEW_PLAYER node explore.mjs "$URL" "$OUT" wait:5000 shot:01-title \
-  click:Begin wait:6500 shot:02-dark "click:ID scanner" wait:1200 \
-  'type:#intro-name=Tester' shot:03-callsign "$(B Register)" wait:9000 shot:04-lights-on \
-  "click:Terminal" wait:1200 "$(B Subscribe)" wait:800 "$(B Jobs)" wait:500 "$(B Pilot)" wait:600 "$(B Accept)" wait:800 \
+  click:Continue wait:6000 shot:02-reader \
+  'type:#intro-name=Tester' "$(B 'File with Minerva')" wait:9000 shot:03-console \
+  "$(B 'Choose Corp Y')" wait:7000 shot:04-mail "$(B 'Open the job database')" wait:800 "$(B 'Pilot')" wait:600 "$(B 'Accept the job')" wait:1500 \
   'type:#intro-ship=Rocinante' "$(B Sign)" wait:14000 shot:05-launch "$(B Understood)" wait:3000
 
 # Same player in the star map.

@@ -53,3 +53,26 @@ python3 dev/harness/diff.py /tmp/after
 ```
 
 `commit:` steps use a store hook that only exists in dev builds, so `capture.sh` needs the dev server.
+
+## The intro
+
+The 3D intro (`components/intro/intro-screen.vue`, the scene in `three/intro/`) needs `WEBGL=1`. Without it, a
+phone-sized window, or the Efficient setting, a new pilot gets the plain intro (`intro-plain.vue`), which
+`capture.sh` drives.
+
+In the 3D intro the things you can use are hidden buttons (`.thing`, named by their label), and software WebGL
+runs at 2–4 fps, so its moves take several times longer than on a GPU. Wait on the story's state, not a fixed time:
+
+```sh
+V="document.querySelector('.intro-screen')?.__vueParentComponent.proxy"
+W() { echo "eval:new Promise(r=>{const t0=Date.now();const i=setInterval(()=>{const v=$V;if(!v||($1)||Date.now()-t0>180000){clearInterval(i);r(v&&v.phase)}},400)})"; }
+U() { echo "eval:[...document.querySelectorAll('.thing')].find(b=>b.textContent.trim()==='$1')?.click()"; }
+WEBGL=1 INJECT=0 node explore.mjs "http://localhost:8096/?account=3" out wait:4000 click:Continue wait:8000 \
+  "$(U 'ID reader')" 'type:#intro-name=Vesper' key:Enter "$(W "v.stop==='room'&&!v.busy")" \
+  "$(U 'Minerva’s console')" "$(W "v.overlay==='console'")" "click:Choose Corp Y" "$(W "v.consoleTab==='Mail'")" \
+  "click:Open the job database" "click:Pilot · Orbiter 8" "click:Accept the job" "$(W "v.phase==='naming'")" \
+  'type:#intro-ship=Starling' key:Enter wait:20000 shot:in-game
+```
+
+The scene alone is at `/dev/intro-scene.html` (`?bare`, `?reduced`), and Minerva's screens alone at
+`/dev/intro-screens.html` (e.g. `?screen=console&tab=Jobs&job=car&corp=2&count=3`).
