@@ -177,7 +177,10 @@ describe('HUD', () => {
     expect(root.querySelector('.card3 .action-row')).toBe(null)
     ui.selectSprite('planet:1')
     await settle()
-    expect(root.querySelector('.ring-menu .act.main').textContent).toMatch(/Colony/)
+    // (a planet's port leads its actions, lit; its own main action follows on the right: Koda, 2026-12-23)
+    expect(root.querySelector('.ring-menu .act.main').textContent).toMatch(/port/)
+    expect(root.querySelectorAll('.ring-menu .act.main').length).toBe(1)
+    expect([...root.querySelectorAll('.ring-menu .act:not(.west)')].map((a) => a.textContent).join()).toMatch(/Colony/)
     // folded (pressing the selection again): only the bar is left
     expect(ui.ringMenuShown).toBe(true)
     ui.toggleScope()

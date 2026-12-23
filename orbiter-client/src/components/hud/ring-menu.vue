@@ -5,8 +5,11 @@
          beside it, and the button that opens and folds the menu;
        - down is in: what belongs to it, as chips under the ring on short stalks (a planet's station
          and moons, a station's docked ships, yours in yellow);
-       - right is do: its actions down the ring's right side (the left, where the right has no room),
-         every one a round well with its word, the main one picked out by a brighter rim.
+       - right is do, left is about it (Koda, 2026-12-23): what you'd do down the ring's right side, led by
+         the port where there is one (the thing people want most); what's about the thing itself, or seldom
+         used (rename, loadout, recruit, its owner, its market page), down the left, mirrored so the two
+         sides balance. Where one side has no room, both go in one column on the other.
+         Every row a round well with its word, the main one picked out by a brighter rim.
        It's only up at the selection's own zoom: zooming away folds it to the bar, and the bar's Menu
        button (or pressing the thing) opens it again and brings the camera back (stores/ui.js). The ring itself
        is drawn in the map's HUD layer (selection-ring.svg.vue); both take their place from
@@ -66,16 +69,16 @@
       <small v-if="kid.note">{{ kid.note }}</small>
     </button>
 
-    <!-- right is do -->
+    <!-- right is do, left is about it -->
     <button
       v-for="act in layout.acts"
       :key="act.option.command"
       type="button"
       class="act"
-      :class="{ main: act.isMain, dim: !act.option.enabled }"
+      :class="{ main: act.isMain, dim: !act.option.enabled, west: act.x < 0 }"
       :style="{ left: act.x + 'px', top: act.y + 'px' }"
       :title="act.key <= 9 ? `${act.option.text} (${act.key})` : act.option.text"
-      @click="run(act.option)"
+      @click="run(act)"
     >
       <span class="gem g-med"><small-icon :name="act.icon" /></span>
       <span class="words">
@@ -97,7 +100,6 @@ import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { CARD_THEMES, cardThemeKey } from '@/libs/card-theme'
 import { STAR_CLASSES } from '@/libs/palette'
-import STATION_ART from '@/assets/art/station-wheel.svg'
 import { ASTEROID_ART, DUST_ART, beltKeys, bodySphere, sphere } from '@/libs/body-art'
 import SmallIcon from './small-icon.vue'
 import { actionsFor, cardButtons, runAction } from './card-actions'
@@ -113,6 +115,8 @@ const GEM = 46
 const ACT_GAP = 20
 const ACT_WIDTH = 150
 const ACT_STEP = 48
+/** About the thing itself, or seldom used: the left column. The rest is something to do: the right. */
+const ABOUT = new Set(['rename', 'owner', 'loadout', 'market', 'recruit', 'nameStar'])
 
 /** A thing's small picture: a sphere, the game's art, or a small icon. */
 const RingArt = {
@@ -215,12 +219,6 @@ export default {
         besieged: Boolean((c.type === 'planet' || c.type === 'asteroid') && c.objectId != null && player.siegeAt?.(c.objectId)),
         art: this.art(c, 28)
       })
-      const port = (owner) => {
-        const station = objects[owner.stationKey]
-        if (station?.type !== 'station') return []
-        const docked = dockedAt(station.key, objects).length
-        return [chip(station, docked ? 'port · ' + docked + ' docked' : 'port', docked)]
-      }
       // My ship follows what I look at (stores/starmap.js followSelection): select a planet and it comes
       // to that planet's orbit, a station and it takes a pad there. So it's always one of the things
       // here, wherever the chain has it (Koda, 2026-12-21).
@@ -234,15 +232,52 @@ export default {
         const belt = beltKeys(objects)[0]
         return [...(this.spriteIds.planets ?? []), ...(belt != null ? [belt] : [])].filter((key) => objects[key]).map((key) => chip(objects[key], objects[key].type === 'planet' ? '' : 'belt'))
       }
-      if (o.type === 'planet') return company([...port(o), ...(o.moons ?? []).filter((m) => objects[m.moonId]).map((m) => chip(objects[m.moonId], 'moon'))])
-      if (o.type === 'asteroid') return port(o)
+      // (the port leads the actions instead: buttons)
+      if (o.type === 'planet') return company([...(o.moons ?? []).filter((m) => objects[m.moonId]).map((m) => chip(objects[m.moonId], 'moon'))])
+      if (o.type === 'asteroid') return []
       if (o.type === 'station') return company(dockedAt(o.key, objects).map((ship) => chip(ship, ship.isMine ? 'yours' : ship.ownerName || 'ship')))
       return []
     },
-    /** The card's actions (card-actions.js), in the order of their number keys. */
+    /** The port of the planet or asteroid selected: it leads the actions, lit (Koda: the most important thing). */
+    port() {
+      const o = this.object
+      if (o.type !== 'planet' && o.type !== 'asteroid') return null
+      const station = this.systemObjects[o.stationKey]
+      return station?.type === 'station' ? station : null
+    },
+    /**
+     * The rows: the card's actions (card-actions.js), each with its number key, and `west` for the ones
+     * about the thing (ABOUT). The port leads the right column; your own ship adds Enter (at a black hole,
+     * the star's way in) and Go to (the list of everything here, to fly to), so going places is the ship's.
+     */
     buttons() {
-      const { main, wells } = cardButtons(this.object, actionsFor(this.object))
-      return [...(main ? [{ ...main, isMain: true }] : []), ...wells].sort((a, b) => a.key - b.key)
+      const o = this.object
+      const { main, wells } = cardButtons(o, actionsFor(o))
+      const rows = [...(main ? [{ ...main, isMain: !this.port }] : []), ...wells].sort((a, b) => a.key - b.key).map((row) => ({ ...row, west: ABOUT.has(row.option.command) }))
+      const extra = []
+      if (this.port) {
+        const docked = dockedAt(this.port.key, this.systemObjects).length
+        extra.push({
+          option: { command: 'port', text: 'Go to ' + this.port.name, enabled: true },
+          key: 99,
+          icon: 'station',
+          word: this.port.name,
+          note: docked ? 'port · ' + docked + ' docked' : 'port',
+          isMain: true,
+          go: this.port.key
+        })
+      }
+      if (o.type === 'ship' && o.key === useStarMapStore().myShipId) {
+        const star = this.systemObjects[STAR_KEY]
+        const enter = star && actionsFor(star).find((option) => option.command === 'traverse')
+        if (enter) extra.push({ option: enter, key: 99, icon: 'traverse', word: 'Enter', note: enter.enabled ? 'black hole' : 'Not now', target: star })
+        extra.push({ option: { command: 'goTo', text: 'Go to: everything here', enabled: true }, key: 99, icon: 'go', word: 'Go to', note: '' })
+        // (after Jump, the ship's action)
+        const jump = rows.findIndex((row) => row.option.command === 'jump' || row.option.command === 'owner')
+        rows.splice(jump + 1, 0, ...extra)
+        return rows
+      }
+      return [...extra, ...rows]
     },
     /** Where everything goes, from the ring's center. */
     layout() {
@@ -257,15 +292,19 @@ export default {
       const barY = Math.max(-Rm - 40, -H / 2 + 104 - cy)
       if (!this.ringMenuOpen) return { barY, left: false, kids: [], acts: [], stalks: [] }
 
-      // right is do: one column of equal rows beside the ring, centered on it (Koda, 2026-12-21: on the
-      // ring's curve, at different sizes, they had nothing to line up against and didn't flow)
-      const n = this.buttons.length
+      // right is do, left is about it: columns of equal rows beside the ring, each centered on it (Koda,
+      // 2026-12-21: on the ring's curve, at different sizes, they had nothing to line up against)
       const ra = Rm + ACT_GAP
       const reach = ra + ACT_WIDTH
-      // (the left is taken when the right has no room and it has)
-      const left = cx + reach > W / 2 - EDGE && reach - cx < W / 2 - EDGE
-      const side = left ? -1 : 1
-      const acts = this.buttons.map((button, i) => ({ ...button, x: side * ra, y: Math.round((i - (n - 1) / 2) * ACT_STEP) }))
+      const roomRight = cx + reach <= W / 2 - EDGE
+      const roomLeft = reach - cx <= W / 2 - EDGE
+      // (where a side has no room, everything goes in one column on the other)
+      const east = this.buttons.filter((b) => !b.west || !roomLeft)
+      const west = this.buttons.filter((b) => b.west && roomLeft)
+      const oneColumn = !roomRight && roomLeft
+      const column = (rows, side) => rows.map((button, i) => ({ ...button, x: side * ra, y: Math.round((i - (rows.length - 1) / 2) * ACT_STEP) }))
+      const acts = oneColumn ? column(this.buttons, -1) : [...column(east, 1), ...column(west, -1)]
+      const left = oneColumn
 
       // down is in: on the curve while they fit under it, else a straight row
       const m = this.children.length
@@ -277,22 +316,32 @@ export default {
         const a = Math.PI / 2 - (i - (m - 1) / 2) * stepK
         return curved ? { x: rk * Math.cos(a), y: rk * Math.sin(a) } : { x: (i - (m - 1) / 2) * space, y: rk }
       })
-      // clear of the actions that come down beside them
-      const low = acts.filter((act) => act.y + ACT_STEP / 2 > rk - 34).map((act) => Math.abs(act.x) + GEM / 2)
-      if (low.length && m) {
-        const limit = Math.min(...low) - GEM / 2 - 6 - space / 2
-        const edge = Math.max(...spots.map((spot) => side * spot.x))
-        if (edge > limit) spots = spots.map((spot) => ({ x: spot.x - side * (edge - limit), y: spot.y }))
+      // clear of the actions that come down beside them, on either side: moved over while they fit
+      // between, else lowered under the lowest row
+      if (m) {
+        const lowSide = (side) => {
+          const xs = acts.filter((act) => Math.sign(act.x) === side && act.y + ACT_STEP / 2 > rk - 34).map((act) => Math.abs(act.x))
+          return xs.length ? Math.min(...xs) - 6 - space / 2 : Infinity
+        }
+        const limitR = lowSide(1)
+        const limitL = lowSide(-1)
+        const maxX = Math.max(...spots.map((spot) => spot.x))
+        const minX = Math.min(...spots.map((spot) => spot.x))
+        if (maxX - minX <= limitR + limitL) {
+          const shift = maxX > limitR ? limitR - maxX : -minX > limitL ? -limitL - minX : 0
+          if (shift) spots = spots.map((spot) => ({ x: spot.x + shift, y: spot.y }))
+        } else {
+          const bottom = Math.max(...acts.map((act) => act.y)) + ACT_STEP / 2 + GEM / 2 + 8
+          spots = spots.map((spot, i) => ({ x: (i - (m - 1) / 2) * space, y: Math.max(rk, bottom) }))
+        }
       }
-      // (the port's bigger gem keeps its distance from the chip beside it)
-      if (m > 1 && this.children[0].port) spots[0] = { x: spots[0].x - 10, y: spots[0].y }
       // (over Minerva and the strips along the bottom)
       const floor = H / 2 - cy - 132
       const kids = this.children.map((kid, i) => ({ ...kid, x: Math.round(spots[i].x), y: Math.round(Math.min(spots[i].y, floor)), w: Math.round(space - 4) }))
       // the stalks: from the ring to each chip on its curve (none for a row, where they'd cross, or
       // when the ring is bigger than the menu's)
       const stalks =
-        R > Rm || !curved
+        R > Rm || !curved || kids.some((kid) => kid.y > rk + 1)
           ? []
           : kids.map((kid) => {
               const d = Math.hypot(kid.x, kid.y) || 1
@@ -319,7 +368,8 @@ export default {
         const star = STAR_CLASSES[o.spectral] ?? STAR_CLASSES.G
         return { style: { ...sphere(star.core, star.mid, star.glow, size), boxShadow: `0 0 6px ${star.glow}88` } }
       }
-      if (o.type === 'station') return { img: STATION_ART }
+      // (an outline, as the ship's: the wheel's full picture read as dated beside it; Koda, 2026-12-23)
+      if (o.type === 'station') return { icon: 'station' }
       if (o.type === 'asteroid') return { img: ASTEROID_ART[o.composition] ?? ASTEROID_ART[0] }
       if (o.type === 'section') return { img: DUST_ART }
       if (o.type === 'ship') return { icon: 'ship' }
@@ -337,9 +387,11 @@ export default {
       this.o8audio.playEffect('click')
       useUIStore().openMenu('info')
     },
-    run(option) {
+    run(act) {
       this.o8audio.playEffect('click')
-      runAction(option, this.object, { showMoons: () => {} })
+      if (act.go != null) return useUIStore().selectSprite(act.go)
+      if (act.option.command === 'goTo') return useUIStore().openMenu('objects')
+      runAction(act.option, act.target ?? this.object, { showMoons: () => {} })
     }
   }
 }
@@ -632,7 +684,7 @@ button:focus-visible {
   text-align: left;
   transform: translate(0, -50%);
 }
-.left .act {
+.act.west {
   flex-direction: row-reverse;
   padding: 0 4px 0 12px;
   text-align: right;

@@ -1342,6 +1342,29 @@ as a hologram above the console in front of you; later, the light fan scaled wit
   fan reaches up to the picture's mid-height (it could stay below the panel's final edge); the panel's
   scale cap (1.5); the side consoles didn't move.
 
+## 27. The selection's menus: right is do, left is about it (Koda, 2026-12-23, while away)
+
+Koda: things about the thing on the left, actions on the right, mirrored so it balances; the port is the most
+important thing, so top right; Recruit is seldom used, so left; the ship gets Enter at a black hole and a
+"go to" that opens the list. "Evaluate all of the popup menus... tweak anything you feel confident to tweak."
+
+- **R1. Two columns** (`hud/ring-menu.vue`). Left: rename, owner/pilot, loadout, market page, recruit,
+  name the star. Right: everything else. Left rows are mirrored (icon outside, words right-aligned, key on
+  the left). Where a side has no room near the screen's edge, everything goes in one column on the other.
+- **R2. The port leads the right column**, lit as the main row ("I.S.S. · port · 2 docked"), on planets and
+  asteroids; it's no longer a chip under the ring. **The lit rim goes to the port, not the planet's own main
+  action** (Colony, Claim...), which follows it unlit: one lit row per menu, as the style guide asks. If the
+  planet's action should stay lit too, that's a one-line change.
+- **R3. Your ship:** Jump, then Enter (only at a black hole: the star's own "traverse"), then Go to (opens
+  the list of everything here). Loadout and Rename on the left. Enter and Go to have no number key.
+- **R4. The station is an outline icon** wherever the menu pictures it (the bar's crumbs), as the ship is.
+- **Checked:** planets with 1, 2, 4 and 6 moons (the row stays clear of the columns; it drops below the
+  columns when it can't fit between them), a station, a moon, an asteroid, a belt section, the star, your
+  ship. **Not seen:** Enter at a real black hole, and the one-column fallback at the screen's edge.
+- **Also today:** the top-right strip is Title (power key), Settings, Help, Sieges, Ranks, Chat (Settings'
+  "Back to title" moved there); the menus' light from Minerva's plate is the title's hologram fan (Fable),
+  with the thin dashed tie line to the selection kept (Fable's call, easy to drop).
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
