@@ -1,10 +1,21 @@
 # Speech
 
-Minerva's spoken lines as text, one file per line. Koda turns each into an MP3 with Piper, in the
-**prudence** voice (`~/dev/audio/h.sh ./intro-welcome.txt prudence`, run in this folder; it also leaves
-`.wav` files here, which aren't kept). The MP3 then
-goes in `public/audio/voice/` under the same name (`intro-welcome.txt` becomes `intro-welcome.mp3`), and
-the game plays it by key from `VOICE_LINES` in `src/libs/08audio.js`.
+Minerva's spoken lines as text. Koda turns them into MP3s in the voice studio on Nomad (settings below).
+The web copy of each goes in `public/audio/voice/` under the line's name (`intro-welcome.mp3`), and the game
+plays it by key from `VOICE_LINES` in `src/libs/08audio.js`. (The older lines were made with Piper, in the
+**prudence** voice: `~/dev/audio/h.sh ./intro-welcome.txt prudence`, run in this folder.)
+
+## Minerva's voice: exact settings (Koda, 2026-12-23)
+
+So anyone can make a line that sounds like the rest:
+
+- **Engine:** Kokoro text-to-speech (Kokoro-82M), through the voice studio on Nomad (port 5100).
+- **Voice mix:** two Kokoro voices blended 2 to 1: `af_heart` weight 2 (about 67%) and `af_nicole`
+  weight 1 (about 33%). Speed 1.0. In the studio it's the custom voice "Minerva", internally
+  `kokoro-af_heart-2--af_nicole-1`.
+- **Effects:** the studio's preset "Orbiter 8": Robot 0.3 (30%), Metallic 1.0 (100%), everything else off.
+- **Web copies** (the `-web.mp3` files, the ones the game uses): the silence at the end trimmed to 50 ms;
+  loudness levelled to −16 LUFS, a gentle limiter keeping peaks under −1.5 dB; 22.05 kHz mono MP3 at 40 kbps.
 
 The text is written to be heard: numbers and times are spelled out, there are no symbols, and the
 punctuation sets the pauses. Her voice is blunt and dry (`docs/backstory.md`, "Minerva").
