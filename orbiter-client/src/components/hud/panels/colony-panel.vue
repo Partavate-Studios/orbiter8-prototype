@@ -84,7 +84,7 @@
           <small>{{ costWords(b.cost) }}</small>
           <small v-for="need in b.missing" :key="need" class="k-needs">Needs {{ need }}</small>
         </div>
-        <button type="button" class="k-main" :disabled="b.missing.length > 0" @click="doBuild(b.building)">Build</button>
+        <button type="button" class="k-quiet" :disabled="b.missing.length > 0" @click="doBuild(b.building)">Build</button>
       </div>
       <button type="button" class="k-quiet tree" @click="openTechTree"><small-icon name="help" />How planets grow</button>
     </section>

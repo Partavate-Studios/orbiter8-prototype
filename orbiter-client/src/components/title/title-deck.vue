@@ -168,7 +168,7 @@
           <onboarding-wizard v-if="shown === 'wizard'" />
           <network-panel v-else-if="shown === 'network'" @close="panel = null" />
           <title-ranks v-else-if="shown === 'ranks'" :narrow="phone" />
-          <settings-panel v-else @close="panel = null" />
+          <settings-panel v-else :narrow="phone" @close="panel = null" />
         </div>
       </div>
     </div>
@@ -1780,5 +1780,61 @@ button:focus-visible {
     animation: none !important;
     transition: none !important;
   }
+}
+</style>
+
+<style>
+/* The title's own panels (network, the wizard, Minerva's) on the display, in the game's menus' look
+   (2026-12-22, one design language): the menus' inside color (palette.js MENU_INSIDE) for their ground,
+   and the kit's buttons (hud/kit.css): a plain one is .k-quiet's lavender outline, .primary the lit
+   purple pill of .k-main. Here only: the flat title, the intro and the labs keep title-screen.vue's. */
+.title-deck .side-panel {
+  border: 0;
+  background: var(--o8-inside);
+  box-shadow: none;
+}
+.title-deck .side-panel h2 {
+  color: #ffffff;
+  font-size: 24px;
+}
+.title-deck .o8-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 0 16px;
+  border: 1.5px solid #b9a0ffb3;
+  border-radius: 20px;
+  background: #ffffff10;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: bold;
+}
+.title-deck .o8-button:hover:not(:disabled) {
+  border-color: #e2d8ff;
+  background: #ffffff26;
+}
+.title-deck .o8-button.small {
+  min-height: 32px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+.title-deck .o8-button.primary {
+  min-height: 46px;
+  padding: 0 22px;
+  border-color: #e2d8ff;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 18px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+  font-size: 16px;
+}
+.title-deck .o8-button.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
 }
 </style>

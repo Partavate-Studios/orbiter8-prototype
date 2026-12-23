@@ -139,7 +139,12 @@ for (const scene of plan) {
       console.log(`  dump ${grab.id}: ${rows.length} rows`)
       continue
     }
-    const box = await boxOf(page, grab.sel, grab.nth ?? 0, grab.pad ?? 8)
+    let box = await boxOf(page, grab.sel, grab.nth ?? 0, grab.pad ?? 8)
+    // still switching on (a menu opens from a dot, like a television): measure again in a moment
+    for (let tries = 0; box && !grab.frames && box.w < 24 && box.h < 24 && tries < 4; tries++) {
+      await sleep(1200)
+      box = await boxOf(page, grab.sel, grab.nth ?? 0, grab.pad ?? 8)
+    }
     if (!box) {
       console.log(`  MISSING ${grab.id} (${grab.sel})`)
       continue

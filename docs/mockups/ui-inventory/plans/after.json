@@ -1,0 +1,381 @@
+[
+ {
+  "scene": "ctitle",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:7000"
+  ],
+  "grabs": [
+   {
+    "id": "t-main",
+    "sel": "button.main",
+    "pad": 14,
+    "before": [
+     "eval:document.querySelector('.console').click()",
+     "wait:6000"
+    ]
+   },
+   {
+    "id": "t-ranks",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[0].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-settings",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[1].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-network",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[2].click()",
+     "wait:3500"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "chud",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "m-settings",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelector('.corner-map .map')?.click()",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "k-tabs",
+    "sel": ".menu-sheet .k-tabs",
+    "pad": 8
+   },
+   {
+    "id": "k-quiet",
+    "sel": ".menu-sheet .foot",
+    "pad": 8
+   },
+   {
+    "id": "m-ranks",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"leaderboard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-chat",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"chat\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-chat-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   },
+   {
+    "id": "m-yard",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"shipyard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-yard-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   },
+   {
+    "id": "m-armory",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"armory\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-armory-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "cextra",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "m-trade",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"trade\"",
+     "wait:6000"
+    ]
+   },
+   {
+    "id": "m-trade-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "ctitle-phone",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:7000"
+  ],
+  "grabs": [
+   {
+    "id": "t-main-phone",
+    "sel": "button.main",
+    "pad": 14,
+    "before": [
+     "eval:document.querySelector('.console').click()",
+     "wait:6000"
+    ]
+   },
+   {
+    "id": "t-ranks-phone",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[0].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-settings-phone",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[1].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-network-phone",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[2].click()",
+     "wait:3500"
+    ]
+   }
+  ],
+  "vw": 390,
+  "vh": 844,
+  "touch": true
+ },
+ {
+  "scene": "chud-phone",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "m-settings-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelector('.corner-map .map')?.click()",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "k-tabs-phone",
+    "sel": ".menu-sheet .k-tabs",
+    "pad": 8
+   },
+   {
+    "id": "k-quiet-phone",
+    "sel": ".menu-sheet .foot",
+    "pad": 8
+   },
+   {
+    "id": "m-ranks-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"leaderboard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-chat-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"chat\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-chat-on-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   },
+   {
+    "id": "m-yard-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"shipyard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-yard-on-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   },
+   {
+    "id": "m-armory-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"armory\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-armory-on-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   }
+  ],
+  "vw": 390,
+  "vh": 844,
+  "touch": true
+ },
+ {
+  "scene": "cextra-phone",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "m-trade-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"trade\"",
+     "wait:6000"
+    ]
+   },
+   {
+    "id": "m-trade-on-phone",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelectorAll('.menu-sheet .k-main').forEach(b => { b.disabled = false })",
+     "wait:300"
+    ]
+   }
+  ],
+  "vw": 390,
+  "vh": 844,
+  "touch": true
+ }
+]

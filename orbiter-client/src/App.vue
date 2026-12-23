@@ -49,6 +49,26 @@ export default {
   --o8-brand-500: #7b4fe6;
   --o8-brand-400: #8b5cf6;
   --o8-brand-300: #b9a0ff;
+  /* every menu's inside (palette.js MENU_INSIDE) */
+  --o8-inside: #1f1936;
+  --o8-text-3: #9088aa;
+  --o8-border-strong: #5a4c8c;
+  /* the lit glass's own two (hud/glass.css): its bright edge, and dark words on a light button */
+  --o8-glass-edge: #e2d8ff;
+  --o8-ink: #1b1531;
+  /* Corners, and type sizes (docs/style-guide.md's roles without the half pixels). New work uses these;
+     older rules move to them when they're touched (2026-12-22, one design language). */
+  --o8-r-s: 4px;
+  --o8-r-m: 8px;
+  --o8-r-l: 12px;
+  --o8-r-xl: 18px;
+  --o8-r-pill: 999px;
+  --o8-fs-xs: 10px;
+  --o8-fs-s: 12px;
+  --o8-fs-m: 14px;
+  --o8-fs-l: 16px;
+  --o8-fs-xl: 20px;
+  --o8-fs-xxl: 24px;
 }
 /* Minerva's buttons (her console, the ID scanner, her notices) are the card drawer's (hud/selection-panel.vue
    .action; Koda, 2026-11-20: the buttons he likes best): a pill in plum with a thin violet edge, its picture

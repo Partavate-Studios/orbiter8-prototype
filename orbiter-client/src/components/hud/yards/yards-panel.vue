@@ -58,9 +58,9 @@
         <!-- the button is where the stepper is: nothing to cross the sheet for (second pass) -->
         <div class="go">
           <p class="hint">Each one costs more than the last.</p>
-          <button type="button" class="main" :disabled="!count || pending" @click="fit">
+          <button type="button" class="main k-main" :disabled="!count || pending" @click="fit">
             <span class="main-well"><small-icon :name="bayKind === 'drone' ? 'drones' : 'port'" /></span>
-            {{ pending ? 'Fitting…' : count ? `Fit ${count} ${noun(count)}` : 'Fit ' + noun(2) }}
+            {{ pending ? 'Fitting…' : count ? `Fit ${count} ${noun(count)}` : 'Fit ' + noun(2) }}<i class="g-sheen" aria-hidden="true" />
           </button>
         </div>
       </template>
@@ -497,27 +497,13 @@ small.needs {
   margin: 0;
 }
 /* the main action: the menu's own color, dark words on it, as its heading has */
+/* the kit's main action (kit.css .k-main), with its picture in a well */
 .main {
-  display: flex;
-  align-items: center;
   gap: 10px;
   height: 48px;
   min-width: 190px;
   padding: 0 24px 0 6px;
-  border: 2px solid var(--accent);
-  border-radius: 24px;
-  background: var(--base);
-  color: #1b1531;
   font-size: 17px;
-  font-weight: bold;
-}
-.main:hover:not(:disabled) {
-  background: var(--accent);
-}
-.main:disabled {
-  border-color: color-mix(in srgb, var(--base) 45%, transparent);
-  background: color-mix(in srgb, var(--base) 22%, transparent);
-  color: #ffffff77;
 }
 .main-well {
   display: grid;
@@ -525,7 +511,7 @@ small.needs {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #1b153133;
+  background: #00000033;
 }
 .narrow .buy {
   gap: 14px;

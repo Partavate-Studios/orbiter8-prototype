@@ -9,7 +9,7 @@
     <ranks-panel :network="network" :narrow="narrow" />
     <p v-if="networks.length > 1" class="galaxies">
       <span>Galaxy</span>
-      <button v-for="n in networks" :key="n.chainId" type="button" :class="{ on: n.chainId === network.chainId }" :aria-pressed="n.chainId === network.chainId ? 'true' : 'false'" @click="choose(n)">
+      <button v-for="n in networks" :key="n.chainId" type="button" class="k-tab" :class="{ on: n.chainId === network.chainId }" :aria-pressed="n.chainId === network.chainId ? 'true' : 'false'" @click="choose(n)">
         {{ n.shortName ?? n.name }}
       </button>
     </p>
@@ -69,7 +69,7 @@ export default {
 .galaxies {
   position: sticky;
   bottom: 0;
-  background: #280b4b;
+  background: var(--o8-inside);
   border-radius: 0 0 0.8em 0.8em;
   display: flex;
   flex-wrap: wrap;
@@ -81,22 +81,11 @@ export default {
   color: #bdb5d4;
   font-size: 12.5px;
 }
-.galaxies button {
-  height: 32px;
-  padding: 0 14px;
-  border: 1.2px solid #8b5cf68c;
-  border-radius: 16px;
-  background: #ffffff0a;
-  color: #e6dcf5;
-  font: inherit;
+/* the choice of galaxy: the kit's square tabs (kit.css .k-tab), a little smaller */
+.galaxies .k-tab {
+  height: 34px;
+  font-family: inherit;
+  font-size: 13px;
   cursor: pointer;
-}
-.galaxies button:hover {
-  border-color: #b9a0ff;
-}
-.galaxies button.on {
-  border-color: var(--accent);
-  background: #ffffff1c;
-  color: #ffffff;
 }
 </style>

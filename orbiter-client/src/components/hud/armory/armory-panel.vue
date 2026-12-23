@@ -63,7 +63,7 @@
             <span><b>{{ credits(total) }}¢</b> · {{ credits(avatar.credits - total) }}¢ left</span>
             <small>{{ row.most === 1 ? 'One is all that fits and you can pay for' : `Up to ${row.most}` }}</small>
           </p>
-          <button type="button" class="main" :disabled="pending" @click="buy">{{ pending ? 'Fitting…' : `Fit ${count}` }}</button>
+          <button type="button" class="main k-main" :disabled="pending" @click="buy">{{ pending ? 'Fitting…' : `Fit ${count}` }}<i class="g-sheen" aria-hidden="true" /></button>
         </div>
       </div>
       <!-- out of room: where room comes from, one press away -->
@@ -541,24 +541,10 @@ output {
   font-size: 11.5px;
 }
 /* the main action: the menu's own color, dark words on it, as its heading has */
+/* the kit's main action (kit.css .k-main), a little smaller beside its slider */
 .main {
-  flex: none;
   height: 44px;
   min-width: 104px;
-  padding: 0 22px;
-  border: 2px solid var(--accent);
-  border-radius: 22px;
-  background: var(--base);
-  color: #1b1531;
-  font-size: 16px;
-  font-weight: bold;
-  white-space: nowrap;
-}
-.main:hover:not(:disabled) {
-  background: var(--accent);
-}
-.main:disabled {
-  opacity: 0.6;
 }
 .more {
   display: flex;

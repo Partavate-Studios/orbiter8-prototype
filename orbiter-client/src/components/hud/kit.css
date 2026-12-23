@@ -42,7 +42,7 @@
 }
 .k-panel small {
   display: block;
-  color: #bdb5d4;
+  color: var(--o8-text-2);
   font-size: 12.5px;
 }
 .k-panel section {
@@ -82,8 +82,13 @@
   outline: 2.5px solid var(--o8-brand-300);
   outline-offset: 2px;
 }
-/* the screen's one main action: the menu's own color, dark words on it, as its heading has */
+/* the screen's one main action: the lit purple pill (glass.css .g-main, the title's Launch), white
+   words, whatever the menu's color: a menu's color is for its headings and pictures, never its buttons
+   (docs/ui-guide.md section 11). The trade, yards, armory and action-row mains carry its sheen
+   (<i class="g-sheen">). */
 .k-main {
+  position: relative;
+  overflow: hidden;
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -91,22 +96,38 @@
   gap: 8px;
   height: 46px;
   min-width: 120px;
+  box-sizing: border-box;
   padding: 0 22px;
-  border: 2px solid var(--accent);
+  border: 1.5px solid var(--o8-glass-edge);
   border-radius: 23px;
-  background: var(--base);
-  color: #1b1531;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
+  box-shadow:
+    0 0 18px #8b5cf6aa,
+    0 0 0 1px #0a0718,
+    inset 0 1px 0 #ffffffaa,
+    inset 0 -8px 14px #3a1f9088;
+  color: #ffffff;
+  font-family: inherit;
   font-size: 16px;
   font-weight: bold;
   white-space: nowrap;
+  cursor: pointer;
 }
 .k-main:hover:not(:disabled) {
-  background: var(--accent);
+  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
+}
+.k-main:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .k-main:disabled {
-  border-color: color-mix(in srgb, var(--base) 45%, transparent);
-  background: color-mix(in srgb, var(--base) 22%, transparent);
+  border-color: #b9a0ff55;
+  background: linear-gradient(180deg, #3a2f6a, #241c48);
+  box-shadow: none;
   color: #ffffff77;
+  cursor: default;
+}
+.k-main:disabled .g-sheen {
+  display: none;
 }
 .k-main .small-icon {
   width: 22px;
@@ -121,7 +142,7 @@
   gap: 6px;
   height: 40px;
   padding: 0 16px;
-  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  border: 1.5px solid #b9a0ffb3;
   border-radius: 20px;
   background: #ffffff10;
   color: #ffffff;
@@ -130,7 +151,7 @@
   white-space: nowrap;
 }
 .k-quiet:hover:not(:disabled) {
-  border-color: var(--accent);
+  border-color: var(--o8-glass-edge);
   background: #ffffff26;
 }
 .k-quiet:disabled {
@@ -151,7 +172,7 @@
   box-sizing: border-box;
   padding: 4px 12px 4px 8px;
   border: 1.5px solid transparent;
-  border-radius: 12px;
+  border-radius: var(--o8-r-l);
   background: none;
   color: inherit;
   text-align: left;
@@ -201,7 +222,7 @@ button.k-row:hover:not(:disabled) {
 }
 .k-none {
   margin: 14px 4px;
-  color: #9088aa;
+  color: var(--o8-text-3);
   font-size: 13px;
 }
 /* tabs: square, a way to somewhere; the current one is lit */
@@ -220,7 +241,7 @@ button.k-row:hover:not(:disabled) {
   height: 44px;
   padding: 0 12px;
   border: 1.2px solid color-mix(in srgb, var(--base) 55%, transparent);
-  border-radius: 12px;
+  border-radius: var(--o8-r-l);
   background: #ffffff0a;
   color: #e6dcf5;
   font-size: 14px;
@@ -240,7 +261,7 @@ button.k-row:hover:not(:disabled) {
 /* not there yet */
 .k-socket {
   padding: 8px 12px;
-  border: 1px dashed #5a4c8c;
+  border: 1px dashed var(--o8-border-strong);
   border-radius: 10px;
   color: #efe7ff88;
   font-size: 13px;
@@ -265,7 +286,7 @@ button.k-row:hover:not(:disabled) {
   gap: 12px;
   min-height: 48px;
   margin: 4px 0;
-  color: #bdb5d4;
+  color: var(--o8-text-2);
   font-size: 14px;
 }
 .k-move > span:first-child {

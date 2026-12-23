@@ -57,8 +57,8 @@
 import { mapActions, mapState } from 'pinia'
 import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore, openMenuName } from '@/stores/ui'
-import { CARD_THEMES, menuTheme, mixHex } from '@/libs/card-theme'
-import { CARD_GRAY } from '@/libs/palette'
+import { menuTheme } from '@/libs/card-theme'
+import { MENU_INSIDE } from '@/libs/palette'
 import { onFrame } from '@/libs/frame-loop'
 import { RING_MARGIN_PX, RING_MIN_PX, reachOf, ringOnScreen } from './ring-geometry'
 import TradePanel from './trade/trade-panel.vue'
@@ -77,12 +77,6 @@ import ColonyPanel from './panels/colony-panel.vue'
 import ShipPanel from './panels/ship-panel.vue'
 import MinervaPanel from './panels/minerva-panel.vue'
 import InfoPanel from './info/info-panel.vue'
-
-/**
- * Every menu's inside: the quiet blue-gray the station's menus had (Koda, 2026-11-21: "I love the color
- * of the background on those menus as a default color"). The frame still takes each menu's own colors.
- */
-const MENU_INSIDE = mixHex(CARD_THEMES.station.deep, CARD_GRAY, 0.6)
 
 /** Menus built in HTML rather than the map's SVG units (round 2): they size themselves. */
 const HTML_MENUS = {

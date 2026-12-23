@@ -144,6 +144,13 @@ export const HUD_REST = { ...Object.fromEntries(Object.entries(HUD_TINT).map(([k
 export const CARD_GRAY = SURFACE_1
 
 /**
+ * The inside of every menu, and of the title's panels: the quiet blue-gray the station's menus had (Koda,
+ * 2026-11-21: "I love the color of the background on those menus as a default color"): the station
+ * card's deepest shade, 60% of the way to CARD_GRAY (libs/card-theme.js). App.vue has it as --o8-inside.
+ */
+export const MENU_INSIDE = '#1f1936'
+
+/**
  * The backdrop art's purples (components/star-map/assets/backdrop-art.js), deepened toward SPACE so
  * space is dark (Koda, 2026-11-14): the art's base becomes SPACE exactly; its lighter shapes keep
  * their place and their difference from it, much darker.

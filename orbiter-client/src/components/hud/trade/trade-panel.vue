@@ -82,7 +82,7 @@
         <span v-else-if="currentBalance !== 0">After <b>{{ (avatar.credits + currentBalance).toLocaleString('en-US') }}&cent;</b></span>
       </div>
       <div class="go">
-        <button type="button" class="make" :disabled="!isValidTrade || pending" @click="doTrade">
+        <button type="button" class="make k-main" :disabled="!isValidTrade || pending" @click="doTrade">
           {{ pending ? 'Trading…' : 'Make Trade' }}<i v-if="isValidTrade && !pending" class="g-sheen" aria-hidden="true" />
         </button>
         <button v-if="!nothingToTrade && !pending" type="button" class="clear" @click="amounts = {}">Clear</button>
@@ -437,28 +437,12 @@ h2 {
   justify-content: center;
   margin-top: 6px;
 }
-/* the menu's main action, in the port's own color with dark words, as the other menus' are (Koda,
-   2026-11-21: the brand purple clashed with the menus' background) */
+/* Make Trade: the kit's main action (kit.css .k-main, the lit purple pill), wider and in bigger words.
+   (It was the port's own color with dark words from 2026-11-21, when the brand purple clashed with the
+   menus' purple background; the menus are a quiet gray inside now. 2026-12-22, one design language.) */
 .make {
   min-width: 260px;
-  height: 46px;
-  border: 2px solid var(--accent);
-  border-radius: 23px;
-  background: var(--base);
-  color: #1b1531;
-  font: inherit;
   font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-}
-.make:hover:not(:disabled) {
-  background: var(--accent);
-}
-.make:disabled {
-  border-color: color-mix(in srgb, var(--base) 45%, transparent);
-  background: color-mix(in srgb, var(--base) 22%, transparent);
-  color: #ffffff77;
-  cursor: default;
 }
 /* On wide screens the sliders and Make Trade sit on the side nearest the card in your hand, so the
    trade loop's long legs are shorter (docs/ui-plan.md section 12 and mockup 10: 18% less travel; the
@@ -581,28 +565,5 @@ h2 {
 }
 .row.idle {
   opacity: 0.45;
-}
-.make {
-  position: relative;
-  overflow: hidden;
-  height: 50px;
-  border: 1.5px solid #e2d8ff;
-  border-radius: 25px;
-  background: linear-gradient(180deg, #b49bff, #7b4fe6 52%, #5631c4);
-  box-shadow:
-    0 0 18px #8b5cf6aa,
-    0 0 0 1px #0a0718,
-    inset 0 1px 0 #ffffffaa,
-    inset 0 -8px 14px #3a1f9088;
-  color: #ffffff;
-}
-.make:hover:not(:disabled) {
-  background: linear-gradient(180deg, #c9b6ff, #8b5cf6 52%, #6a3fe0);
-}
-.make:disabled {
-  border-color: #b9a0ff55;
-  background: linear-gradient(180deg, #3a2f6a, #241c48);
-  box-shadow: none;
-  color: #ffffff77;
 }
 </style>

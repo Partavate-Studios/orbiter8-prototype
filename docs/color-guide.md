@@ -101,7 +101,10 @@ colors always come with an icon or a picture of the thing, so they don't need to
 - **Menu buttons in the right-hand card:** one purple on every card.
 - **Menus** take the color of what opened them: a menu about the selection takes its card's; a HUD
   button's menu takes the button's tint; the ship's own screen (was Loadout), Minerva's menu and the
-  pilot's info card keep the purple. The color is on the frame, the heading and the buttons.
+  pilot's info card keep the purple. The color is on the frame, the heading, the menu's icon, the
+  current tab's outline and the lit row: what says *where you are*. **Never on a button** (2026-12-22,
+  one design language): the main action is the lit purple pill and a second action a lavender outline,
+  on every menu, so a button looks the same wherever it is.
 - **Every menu's inside is one quiet blue-gray** (Koda, 2026-11-21, on the station's menus: "I love the
   color of the background on those menus as a default color"): the station's deep steel blue mixed
   into `CARD_GRAY` (`MENU_INSIDE` in `hud/menu-sheet.vue`; `ui-guide.md` section 11, rule 13).

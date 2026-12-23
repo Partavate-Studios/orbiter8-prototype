@@ -17,9 +17,11 @@
     </section>
 
     <section class="foot">
-      <button type="button" class="k-quiet" @click="backToTitle"><small-icon name="back" />Back to title</button>
+      <!-- on the title's display (title/settings-panel.vue): it only closes -->
+      <button v-if="onTitle" type="button" class="k-quiet" @click="$emit('close')">Close</button>
+      <button v-else type="button" class="k-quiet" @click="backToTitle"><small-icon name="back" />Back to title</button>
       <!-- Dev builds only: the cheat (dev/cheat.js pays through the deployment's admin) -->
-      <button v-if="canCheat" type="button" class="k-quiet" :disabled="cheating" @click="cheat">{{ cheating ? 'Cheating…' : 'Cheat: +10,000,000¢' }}</button>
+      <button v-if="canCheat && !onTitle" type="button" class="k-quiet" :disabled="cheating" @click="cheat">{{ cheating ? 'Cheating…' : 'Cheat: +10,000,000¢' }}</button>
       <small v-if="cheatNote">{{ cheatNote }}</small>
     </section>
   </div>
@@ -43,8 +45,11 @@ export default {
   components: { SmallIcon },
   props: {
     objectId: { type: String, default: null },
-    narrow: { type: Boolean, default: false }
+    narrow: { type: Boolean, default: false },
+    /** Shown on the title's display (title/settings-panel.vue): no way back to the title, no cheat. */
+    onTitle: { type: Boolean, default: false }
   },
+  emits: ['close'],
   data() {
     return { cheating: false, cheatNote: '' }
   },

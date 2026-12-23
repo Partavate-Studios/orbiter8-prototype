@@ -302,12 +302,13 @@ Every screen is made of these and nothing else. A new part needs a reason and go
 
 | Part | For | Rules |
 |---|---|---|
-| **Main pill** | A screen's or card's one main action | One per screen. Its picture in a well at its left, one or two words. On a menu it takes the menu's own color with dark words (Koda, 2026-11-21: the brand purple clashed with the menus' background); on the card it's the brand purple. At least 44 px tall. |
+| **Main pill** | A screen's or card's one main action | One per screen. Its picture in a well at its left, one or two words. The lit purple pill everywhere (`kit.css .k-main`, the title's Launch): white words, a sheen now and then. (From 2026-11-21 it took the menu's own color with dark words, when the brand purple clashed with the menus' purple background; the insides are a quiet gray now, and since 2026-12-22 it is one pill on every screen.) At least 44 px tall. |
 | **Well** | Any other action | A 44 px circle with a small icon and a one-word caption under it. Dimmed when it can't be used now, with the reason in the caption's place. |
 | **Tab** | A way to somewhere (a planet's station, a list's filter, a menu's page) | A rounded square, never a circle, so it can't be taken for an action. The current one is lit. A count badge if it stands for several. |
 | **Row** | One thing in a list | Its mark, name, one line under it, one value at the right. The selected row is lit and carries Go. |
 | **Tile** | One fact with a number | A label of at most 10 letters, a value. Never wider than its text allows. |
 | **Bar and ring** | How much, how far along | A bar for an amount, a ring for time. Lavender; pink only when it needs the player. |
+| **Second action** | Anything else worth a button | `.k-quiet`: a lavender outline on faint glass. Never the menu's color. |
 | **Section heading** | Groups a screen | Small capitals and a rule. At most five to a screen. |
 | **Link** | A name that goes somewhere | Underlined, in the color of what it names. |
 | **Socket** | Something that isn't there yet | Dashed outline, dimmed picture, "Not yet". Dashes mean this and nothing else (a siege keeps its pink dashes). |
