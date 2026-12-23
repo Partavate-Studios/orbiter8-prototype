@@ -2,6 +2,8 @@
   <div class="playorbiter8">
     <star-map />
     <layer-html v-show="!hudHidden" />
+    <!-- waking on your ship after the intro: the intro's white, clearing as the camera eases out (stores/ui.js landArrival) -->
+    <div v-if="arrival || arrivalStage === 'zoom'" class="arrival-white" :class="{ clearing: arrivalStage === 'zoom' }" aria-hidden="true"></div>
     <transaction-tray />
     <!-- (a jump from the map: the map slides away with the system, libs/jump-slide.js) -->
     <galaxy-map v-if="(neighborView && !jumpAnimationState) || jumpFromMap" :class="{ departing: jumpFromMap }" />
@@ -56,7 +58,7 @@ export default {
   },
   computed: {
     ...mapState(useGameStateStore, ['haveAvatar', 'haveShip']),
-    ...mapState(useUIStore, ['hudHidden', 'selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap']),
+    ...mapState(useUIStore, ['arrival', 'arrivalStage', 'hudHidden', 'selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap']),
     techTreeOpen: {
       get() {
         return useUIStore().techTreeOpen
@@ -313,6 +315,21 @@ export default {
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->
 <style lang="scss" scoped>
+.arrival-white {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: #ffffff;
+  pointer-events: none;
+}
+.arrival-white.clearing {
+  animation: arrival-white 1.8s ease-in both;
+}
+@keyframes arrival-white {
+  to {
+    opacity: 0;
+  }
+}
 .playorbiter8 {
   user-select: none;
   width: 100%;

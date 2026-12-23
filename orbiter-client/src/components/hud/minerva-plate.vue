@@ -9,6 +9,10 @@
     <button type="button" class="her" title="Minerva: your link to the network (N)" aria-label="Minerva: your link to the network" @click="$emit('open')">
       <minerva-face :state="mood" :size="compact ? 46 : 58" />
     </button>
+    <!-- a message from her: the only way her messages open (stores/messages.js) -->
+    <button v-if="unread" type="button" class="letters" :title="unread === 1 ? 'Minerva has a message for you' : `Minerva has ${unread} messages for you`" :aria-label="`Messages from Minerva: ${unread} unread`" @click="readLetters">
+      <small-icon name="message" /><b>{{ unread }}</b>
+    </button>
     <span v-if="doing && !compact" class="doing">{{ doing.words }} <b>{{ doing.name }}</b></span>
     <button v-for="item in shown" :key="item.id" type="button" class="activity" :class="[item.kind, { full: item.full }]" :aria-label="line(item)" @click="press(item)">
       <svg class="ring" viewBox="-20 -20 40 40" aria-hidden="true">
@@ -38,6 +42,7 @@ import { usePlayerStore } from '@/stores/player'
 import { useTransactionsStore } from '@/stores/transactions'
 import { useChainStore } from '@/stores/chain'
 import { useGameStateStore } from '@/stores/gamestate'
+import { useMessagesStore } from '@/stores/messages'
 import { activities, sessionLeft } from '@/libs/activities'
 import MinervaFace from '@/components/minerva/minerva-face.vue'
 import SmallIcon from './small-icon.vue'
@@ -59,7 +64,8 @@ export default {
   emits: ['open'],
   computed: {
     ...mapState(useTransactionsStore, { transactions: 'items' }),
-    ...mapState(useChainStore, ['connectionLost', 'blockId']),
+    ...mapState(useChainStore, ['connectionLost', 'blockId', 'chainId', 'account']),
+    ...mapState(useMessagesStore, ['unread', 'items']),
     ...mapState(useStarMapStore, ['systemObjects', 'myShipId', 'isLoading']),
     ...mapState(useGameStateStore, ['gameDataLoading']),
     player() {
@@ -101,7 +107,22 @@ export default {
       return 'idle'
     }
   },
+  watch: {
+    // (her messages are kept per pilot: the ones of whoever is playing)
+    account: {
+      immediate: true,
+      handler(account) {
+        useMessagesStore().ensure(this.chainId, account)
+      }
+    }
+  },
   methods: {
+    /** Her menu, open on the newest unread message. */
+    readLetters() {
+      this.o8audio?.playEffect('click')
+      const newest = this.items.find((item) => !item.read)
+      if (newest) useUIStore().openMessage(newest.id)
+    },
     /** "Selling 3 Helium-3 at I.S.S. · on its way" */
     line(item) {
       return [item.words, item.where, item.left].filter(Boolean).join(' · ')
@@ -170,6 +191,41 @@ button:focus-visible {
 }
 .her:hover {
   background: #ffffff14;
+}
+/* a message from her: a lit lavender envelope and how many (lavender: for you to read, not urgent) */
+.letters {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px 0 9px;
+  border: 1.5px solid var(--o8-glass-edge, #e2d8ff);
+  border-radius: 17px;
+  background: linear-gradient(180deg, #b49bff, #7b4fe6 55%, #5631c4);
+  box-shadow: 0 0 14px #b9a0ff99;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  animation: letters-glow 2.4s ease-in-out infinite;
+}
+.letters .small-icon {
+  width: 18px;
+  height: 18px;
+}
+.letters:hover {
+  filter: brightness(1.12);
+}
+@keyframes letters-glow {
+  50% {
+    box-shadow: 0 0 22px #d4c2ffcc;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .letters {
+    animation: none;
+  }
 }
 /* one thing under way: its icon in a ring */
 .activity {

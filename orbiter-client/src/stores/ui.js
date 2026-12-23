@@ -8,6 +8,7 @@ import { useStarMapStore } from '@/stores/starmap'
 import { ART, SHIP_LENGTH, spriteScaleOf } from '@/libs/sprite-types'
 import { THREE_MODE } from '@/libs/three-mode'
 import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, slidesWanted } from '@/libs/jump-slide'
+import { useMessagesStore } from '@/stores/messages'
 
 // Camera zooms this long or longer are flights (arrivals, selections), not wheel steps (ms).
 const CAMERA_FLIGHT_MS = 500
@@ -40,6 +41,8 @@ const MIN_ROOM_BESIDE_MENU_PX = 180
 const BODIES = ['planet', 'asteroid', 'star']
 /** What can also be looked at that closely in the 3D trial (closestScale). */
 const CLOSE_UPS = ['ship', 'station', 'shell', 'moon']
+/** Waking on your ship (landArrival): the ease out from very close, when the HUD starts to fade in, and how long that takes. */
+export const ARRIVAL = { zoomMs: 6000, hudAtMs: 4600, hudFadeMs: 1400 }
 const MENUS = ['objects', 'profile', 'minerva', 'settings', 'trade', 'shipyard', 'chat', 'leaderboard', 'colony', 'armory', 'loadout', 'siege', 'feed', 'help', 'asteroid', 'info']
 
 /** The old list menus' names still open the list, on that kind (the P key, older callers). */
@@ -108,6 +111,16 @@ export const useUIStore = defineStore('UI', {
     },
     // Tab puts the HUD away to look at the map alone (Koda, 2026-12-20), and brings it back. Not saved.
     hudHidden: false,
+    /**
+     * Waking on your ship after the intro (docs/mockups/intro-3d/README.md): the intro sets it
+     * ({ message: { id, title, body } }) before it opens the game; landArrival plays it out. While it
+     * plays, arrivalStage is 'white' (the screen still white), 'zoom' (easing out from very close, no
+     * HUD), then 'hud' (the HUD fading in); null after.
+     */
+    arrival: null,
+    arrivalStage: null,
+    /** Which page Minerva's menu opens on (hud/panels/minerva-panel.vue), when something asks for one. */
+    minervaPage: null,
     selectedSprite: null,
     /** The tech tree reference screen (D60), over the game. */
     techTreeOpen: false,
@@ -137,6 +150,8 @@ export const useUIStore = defineStore('UI', {
     ringMenuOpen: true,
     /** The camera owes the selection a flight to its own zoom (set on selecting, and on opening its ring menu). */
     zoomHomePending: false,
+    /** How long that flight takes, when it isn't the usual (the arrival's slow ease out). */
+    zoomHomeMs: 0,
     /** The list of what's here (hud/objects/objects-panel.vue): which kind it shows, and for stations which of them. */
     listKind: readHudPrefs().listKind ?? 'all',
     listWant: readHudPrefs().listWant ?? null,
@@ -317,6 +332,43 @@ export const useUIStore = defineStore('UI', {
       this.hudHidden = !this.hudHidden
     },
     /**
+     * The arrival (state.arrival), once the system is in: snap very close on your ship with the HUD
+     * away, ease out to its own zoom while the white clears, bring the HUD in, then Minerva's message
+     * opens by itself (the one time one does).
+     */
+    landArrival(myShipId = useStarMapStore().myShipId) {
+      const arrival = this.arrival
+      if (!arrival || myShipId == null) return
+      this.arrival = null
+      this.hudHidden = true
+      this.closeMenu()
+      this.selectSprite(myShipId)
+      this.viewport.xTween = null
+      this.viewport.yTween = null
+      this.viewport.scaleTween = null
+      this.viewport.scale = this.closestScale
+      this.zoomHomeMs = ARRIVAL.zoomMs
+      this.zoomHomePending = true
+      this.arrivalStage = 'zoom'
+      const messages = useMessagesStore()
+      setTimeout(() => {
+        this.hudHidden = false
+        this.arrivalStage = 'hud'
+      }, ARRIVAL.hudAtMs)
+      setTimeout(() => {
+        this.arrivalStage = null
+        if (!arrival.message) return
+        messages.post(arrival.message)
+        this.openMessage(arrival.message.id)
+      }, ARRIVAL.hudAtMs + ARRIVAL.hudFadeMs)
+    },
+    /** Minerva's menu, open on one of her messages. */
+    openMessage(id) {
+      useMessagesStore().open(id)
+      this.minervaPage = 'messages'
+      this.openMenu('minerva')
+    },
+    /**
      * Keeps screenSize.dpr up to date: a media query matching the current ratio fires when it stops
      * matching (another screen, browser zoom), then is set up again for the new ratio.
      */
@@ -436,8 +488,10 @@ export const useUIStore = defineStore('UI', {
       if (this.zoomHomePending) {
         this.zoomHomePending = false
         if (telemetry.scale > 0 && telemetry.scale !== this.viewport.scale) {
-          this.viewport.scaleTween = new Tween(this.viewport.scale, telemetry.scale, CAMERA.SELECT_TWEEN_MS)
+          this.viewport.scaleTween = new Tween(this.viewport.scale, telemetry.scale, this.zoomHomeMs || CAMERA.SELECT_TWEEN_MS)
+          if (this.zoomHomeMs) this.viewport.scaleTween.useGeometric()
         }
+        this.zoomHomeMs = 0
       }
       // The ring's menu is only up at the selection's own zoom: a zoom away from it (the wheel, the
       // keys, the rail, a pad) folds it.

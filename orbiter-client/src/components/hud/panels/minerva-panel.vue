@@ -13,6 +13,7 @@
       <div class="k-tabs pages" role="tablist">
         <button type="button" role="tab" class="k-tab" :class="{ on: page === 'link' }" :aria-selected="page === 'link' ? 'true' : 'false'" @click="go('link')"><small-icon name="session" />Link</button>
         <button type="button" role="tab" class="k-tab" :class="{ on: page === 'waiting' }" :aria-selected="page === 'waiting' ? 'true' : 'false'" @click="go('waiting')"><small-icon name="scan" />Under way<b v-if="all.length" class="count">{{ all.length }}</b></button>
+        <button type="button" role="tab" class="k-tab" :class="{ on: page === 'messages' }" :aria-selected="page === 'messages' ? 'true' : 'false'" @click="go('messages')"><small-icon name="message" />Messages<b v-if="unread" class="count">{{ unread }}</b></button>
       </div>
     </div>
 
@@ -50,6 +51,29 @@
       </section>
     </template>
 
+    <!-- her messages (stores/messages.js): one open, read in full with her face, or the list of them -->
+    <section v-else-if="page === 'messages' && letter" class="letter">
+      <div class="said">
+        <minerva-face state="talking" :size="narrow ? 96 : 132" pokeable />
+        <div class="words">
+          <h3><span>{{ letter.title }}</span><small class="when">{{ when(letter.at) }}</small></h3>
+          <p>{{ letter.body }}</p>
+        </div>
+      </div>
+      <p class="foot">
+        <button v-if="items.length > 1" type="button" class="k-quiet" @click="toList">All messages</button><span v-else />
+        <button ref="understood" type="button" class="k-main" @click="understood"><i class="g-sheen" aria-hidden="true" />Understood</button>
+      </p>
+    </section>
+    <section v-else-if="page === 'messages'">
+      <p v-if="!items.length" class="k-none">No messages from Minerva.</p>
+      <button v-for="item in items" :key="item.id" type="button" class="k-row item" :class="{ unread: !item.read }" @click="read(item.id)">
+        <span class="mark"><small-icon name="message" /></span>
+        <span class="k-text"><b>{{ item.title }}</b><small>{{ item.body }}</small></span>
+        <small class="left">{{ when(item.at) }}</small>
+      </button>
+    </section>
+
     <section v-else>
       <p v-if="!all.length" class="k-none">Nothing under way.</p>
       <button v-for="item in all" :key="item.id" type="button" class="k-row item" :class="item.kind" @click="press(item)">
@@ -68,6 +92,7 @@ import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore } from '@/stores/ui'
 import { usePlayerStore } from '@/stores/player'
 import { useTransactionsStore } from '@/stores/transactions'
+import { useMessagesStore } from '@/stores/messages'
 import { activities, sessionLeft } from '@/libs/activities'
 import MinervaFace from '@/components/minerva/minerva-face.vue'
 import SmallIcon from '../small-icon.vue'
@@ -83,11 +108,20 @@ export default {
     narrow: { type: Boolean, default: false }
   },
   data() {
-    return { player: usePlayerStore(), page: 'link', copied: false, starting: false, now: Date.now() }
+    const ui = useUIStore()
+    // (opened on a page by something else: her message icon, the arrival)
+    const page = ui.minervaPage ?? 'link'
+    ui.minervaPage = null
+    return { player: usePlayerStore(), page, copied: false, starting: false, now: Date.now() }
   },
   computed: {
     ...mapState(useChainStore, ['account', 'balance', 'blockId', 'networkName', 'networkData', 'chainId', 'connectionLost']),
     ...mapState(useTransactionsStore, { transactions: 'items' }),
+    ...mapState(useMessagesStore, ['items', 'unread', 'openId']),
+    ...mapState(useUIStore, ['minervaPage']),
+    letter() {
+      return this.items.find((item) => item.id === this.openId) ?? null
+    },
     ...mapState(useStarMapStore, ['systemObjects', 'myShipId']),
     currency() {
       return this.networkData[this.chainId]?.currency?.symbol ?? ''
@@ -112,8 +146,20 @@ export default {
       return activities({ player: this.player, transactions: this.transactions, now: this.now, myShip: this.systemObjects[this.myShipId] })
     }
   },
+  watch: {
+    // asked for a page while open
+    minervaPage(page) {
+      if (!page) return
+      this.page = page
+      useUIStore().minervaPage = null
+    },
+    letter(letter) {
+      if (letter) this.$nextTick(() => this.$refs.understood?.focus({ preventScroll: true }))
+    }
+  },
   mounted() {
     this.clock = setInterval(() => (this.now = Date.now()), 1000)
+    if (this.letter) this.$nextTick(() => this.$refs.understood?.focus({ preventScroll: true }))
   },
   unmounted() {
     clearInterval(this.clock)
@@ -132,6 +178,27 @@ export default {
     end() {
       this.o8audio?.playEffect('click')
       this.player.endSession()
+    },
+    read(id) {
+      this.o8audio?.playEffect('click')
+      useMessagesStore().open(id)
+    },
+    toList() {
+      this.o8audio?.playEffect('click')
+      useMessagesStore().close()
+    },
+    understood() {
+      this.o8audio?.playEffect('click')
+      useMessagesStore().close()
+      useUIStore().closeMenu()
+    },
+    /** "just now", "12 min ago", "3 h ago", or the date */
+    when(at) {
+      const minutes = Math.round((this.now - at) / 60000)
+      if (minutes < 1) return 'just now'
+      if (minutes < 60) return minutes + ' min ago'
+      if (minutes < 24 * 60) return Math.round(minutes / 60) + ' h ago'
+      return new Date(at).toLocaleDateString()
     },
     press(item) {
       this.o8audio?.playEffect('click')
@@ -158,6 +225,53 @@ export default {
 <style scoped>
 .pages {
   margin-top: 14px;
+}
+/* a message, open: her face beside her words */
+.letter .said {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.letter .said > :first-child {
+  flex: none;
+}
+.letter .words p {
+  margin: 6px 0 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--o8-text-1, #f1eefa);
+}
+.letter h3 {
+  margin: 4px 0 0;
+}
+.when {
+  font-weight: normal;
+  font-size: 12px;
+  color: var(--o8-text-3, #9088aa);
+}
+.letter .foot {
+  margin-top: 16px;
+}
+.narrow .letter .said {
+  flex-direction: column;
+  align-items: center;
+}
+.item.unread .k-text b::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: #d4c2ff;
+  vertical-align: middle;
+}
+.item .k-text small {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .count {
   margin-left: 2px;

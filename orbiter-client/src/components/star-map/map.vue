@@ -71,7 +71,7 @@
     </svg>
     <!-- the HUD itself (components/hud/hud-overlay.vue): HTML over the map's layers; on the galaxy map
          only the pilot's plate stays -->
-    <hud-overlay v-if="mapDataLoaded && !jumpAnimationState" v-show="!hudHidden" />
+    <hud-overlay v-if="mapDataLoaded && !jumpAnimationState" v-show="!hudHidden" :class="{ 'arrival-in': arrivalStage === 'hud' }" />
   </div>
 </template>
 
@@ -195,9 +195,16 @@ export default {
         this.scaleAnimateTo({ scale: CAMERA.ARRIVAL_SYSTEM_SCALE, time: CAMERA.ARRIVAL_TWEEN_MS })
       }
     },
+    // Waking on your ship after the intro (stores/ui.js landArrival), once the system is in.
+    mapDataLoaded: {
+      immediate: true,
+      handler(loaded) {
+        if (loaded && useUIStore().arrival) useUIStore().landArrival(this.myShipId)
+      }
+    },
     currentStarSystemId: function (val, oldVal) {
-      // (a jump's arrival places the camera itself, above)
-      if (val != oldVal && !this.jumpAnimationState) {
+      // (a jump's arrival places the camera itself, above; the intro's arrival, landArrival)
+      if (val != oldVal && !this.jumpAnimationState && !useUIStore().arrivalStage) {
         if (this.myShipId !== STAR_KEY) {
           this.selectSprite(this.myShipId)
           this.scaleAnimateTo({ scale: CAMERA.ARRIVAL_SHIP_SCALE, time: CAMERA.ARRIVAL_TWEEN_MS })
@@ -404,6 +411,16 @@ export default {
 
 <!-- Add "scoped" attribute to limit CSS to this component only -->
 <style scoped lang="scss">
+/* waking on your ship: the HUD fades in once the camera has nearly eased out (stores/ui.js ARRIVAL) */
+.arrival-in {
+  animation: arrival-in 1.4s ease-out both;
+}
+@keyframes arrival-in {
+  from {
+    opacity: 0;
+  }
+}
+
 .star-map {
   display: block;
   /* The map handles its own drags and pinches; the page never scrolls or zooms under them. */
