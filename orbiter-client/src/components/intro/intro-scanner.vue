@@ -190,7 +190,10 @@ export default {
             this.knownTimer = setTimeout(() => this.$emit('done'), 700)
           }, KNOWN_MS - 700)
         }
-        if (phase === 'name') this.$nextTick(() => this.$refs.input?.focus())
+        if (phase === 'name') {
+          this.o8audio?.speak('introVerify')
+          this.$nextTick(() => this.$refs.input?.focus())
+        }
       }
     }
   },

@@ -21,8 +21,21 @@ export const VOICE_LINES = {
   reconnected: 'all-systems-nominal',
   console: 'minerva-console-online',
   // the intro (speech/ has the text each was made from)
+  introHallway: 'intro-hallway',
+  introVerify: 'intro-verify',
+  introVerified: 'intro-verified',
   introWelcome: 'intro-welcome',
-  introSignedIn: 'intro-signed-in',
+  introPowerOff: 'intro-power-off',
+  introNoPower: 'intro-no-power',
+  introPowerOn: 'intro-power-on',
+  introCardStays: 'intro-card-stays',
+  introCurfew: 'intro-curfew',
+  introCar: 'intro-car',
+  introCarArrived: 'intro-car-arrived',
+  introProcessed: 'intro-processed',
+  introShipDone: 'intro-ship-done',
+  introShipFailed: 'intro-ship-failed',
+  introSignedIn: 'intro-signed-in', // (retired: the power comes from the card slot now)
   siegeAlert: 'siege-alert',
   claimRegistered: 'claim-registered',
   newStarCharted: 'new-star-charted',
@@ -161,11 +174,12 @@ export default class Sound {
    * Minerva says one of VOICE_LINES. A new line cuts off the one she's saying; the same line isn't
    * repeated within VOICE_REPEAT_MS. Lines the browser blocks (before the first click) are skipped.
    * @param {keyof typeof VOICE_LINES} line
+   * @returns {HTMLAudioElement | null} the line playing (to follow it with another), or null if it isn't
    */
   speak(line) {
-    if (this.voiceVolume === 0 || !VOICE_LINES[line]) return
+    if (this.voiceVolume === 0 || !VOICE_LINES[line]) return null
     const now = Date.now()
-    if (now - (this.voiceSpoken[line] ?? -Infinity) < VOICE_REPEAT_MS) return
+    if (now - (this.voiceSpoken[line] ?? -Infinity) < VOICE_REPEAT_MS) return null
     this.voiceSpoken[line] = now
     this.voices[line] ??= new Audio(`./audio/voice/${VOICE_LINES[line]}.mp3`)
     const voice = this.voices[line]
@@ -174,6 +188,7 @@ export default class Sound {
     voice.currentTime = 0
     voice.volume = this.voiceVolume
     voice.play()?.catch?.(() => {})
+    return voice
   }
 
   playMusic(song) {

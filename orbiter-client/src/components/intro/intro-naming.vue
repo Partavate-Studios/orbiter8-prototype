@@ -156,6 +156,10 @@ export default {
         this.slow = false
         if (status === 'sent') this.slowTimer = setTimeout(() => (this.slow = true), SLOW_MS)
         if (status === 'done') this.$refs.face?.play('paid')
+        // (her recorded lines: the ones without a name in them)
+        if (status === 'done') this.o8audio?.speak('introShipDone')
+        if (status === 'failed') this.o8audio?.speak('introShipFailed')
+        if (status === null && !this.registration) this.o8audio?.speak('introProcessed')
         if (status === 'failed') {
           this.$refs.face?.play('glitch')
           this.$nextTick(() => this.$refs.retry?.focus())

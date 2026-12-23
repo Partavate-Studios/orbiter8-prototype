@@ -303,6 +303,7 @@ export default {
     if (this.gone) return
     this.sceneReady = true
     this.scene.usable(this.usableKeys)
+    if (this.phase === 'hall') this.o8audio?.speak('introHallway')
     // back in the middle of things after a reload
     if (this.start === 'escort') return this.toNaming({ quietly: true })
     if (this.start === 'filing') this.openScanner('filing')
@@ -367,15 +368,16 @@ export default {
         case 'reader':
           return this.openScanner(this.haveAvatar ? 'known' : 'name')
         case 'switch':
-          if (!this.power) return this.say('No power', SAY.noPower, { state: 'skeptical' })
+          if (!this.power) return this.noPower()
           this.fluorescent = !this.fluorescent
           return this.scene.set({ fluorescent: this.fluorescent })
         case 'slot':
           if (this.phase === 'dark') return this.cardIn()
+          this.o8audio?.speak('introCardStays')
           return this.say('Minerva', SAY.cardStays, { state: 'skeptical' })
         case 'console':
         case 'rail-console':
-          if (this.phase === 'dark') return this.say('No power', SAY.noPower, { state: 'skeptical' })
+          if (this.phase === 'dark') return this.noPower()
           return this.toConsole(key === 'rail-console')
         case 'tv':
           if (this.stop === 'tv') return this.nextChannel()
@@ -399,7 +401,10 @@ export default {
         case 'door':
           await this.goTo('door')
           if (this.corp) this.say(this.corp.name + ' · Curfew', this.corp.curfew, { hold: true })
-          else this.say('Minerva · Public notice', SAY.curfew, { hold: true })
+          else {
+            this.say('Minerva · Public notice', SAY.curfew, { hold: true })
+            this.o8audio?.speak('introCurfew')
+          }
       }
     },
     /** A click on nothing (the scene's onMiss: not the end of a drag) steps back. */
@@ -462,6 +467,11 @@ export default {
     },
 
     // ---- the hallway: your name, the first transaction
+    /** The console or the light switch, in the dark. */
+    noPower() {
+      this.o8audio?.speak('introNoPower')
+      return this.say('No power', SAY.noPower, { state: 'skeptical' })
+    },
     openScanner(phase) {
       this.scannerPhase = phase
       this.scene.set({ hand: 'card' })
@@ -484,6 +494,8 @@ export default {
     /** Your name is on file (or was): Minerva opens the door, you step in, it locks behind you. */
     async filed() {
       if (this.phase !== 'hall') return
+      // (the scanner closes at once: she says it as the door opens)
+      this.o8audio?.speak('introVerified')
       this.overlay = null
       this.clearRegistration()
       this.scene.set({ hand: null })
@@ -495,7 +507,12 @@ export default {
       this.phase = 'dark'
       // facing the door as it locks; she speaks, and you turn back to the room
       this.say('Minerva', SAY.arrive, { hold: true })
-      this.o8audio?.speak('introWelcome')
+      // the welcome, then (still in the dark) where the power comes from
+      this.o8audio?.speak('introWelcome')?.addEventListener(
+        'ended',
+        () => !this.gone && this.phase === 'dark' && !this.busy && this.o8audio?.speak('introPowerOff'),
+        { once: true }
+      )
       // (facing the door: the card slot beside it is where the power comes from)
       if (this.skipping) return this.cardIn()
     },
@@ -525,6 +542,7 @@ export default {
       this.scene.set({ power: true, tv: this.corp ? 'ads' : 'sponsor' })
       this.o8audio?.startRadio()
       this.say('Minerva', this.corp ? SAY.powerOnSponsored(this.corp.name) : SAY.powerOn, { hold: true })
+      if (!this.corp) this.o8audio?.speak('introPowerOn')
       if (this.skipping) this.toConsole()
     },
     async toConsole(fromRail = false) {
@@ -571,6 +589,7 @@ export default {
       this.skipping = false
       this.phase = 'car'
       this.jobStep = 'car'
+      this.o8audio?.speak('introCar')
       this.countdown = CAR.says
       clearInterval(this.carClock)
       this.carClock = setInterval(() => this.countdown > 3 && this.countdown--, 1000)
@@ -593,6 +612,7 @@ export default {
       this.phase = 'leaving'
       // (her console says it, if it's open)
       if (this.overlay !== 'console') this.say('Minerva', SAY.carArrived)
+      this.o8audio?.speak('introCarArrived')
       await this.wait(1600)
       this.overlay = null
       this.notice = null
