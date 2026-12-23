@@ -28,6 +28,7 @@
 //
 // A factory returns at once: a body whose model is still loading returns its empty group and fills it
 // when the model arrives.
+import { createStar } from './star.js'
 import { createPlanet } from './planet.js'
 import { createMoon } from './moon.js'
 import { createStation } from './station.js'
@@ -35,6 +36,7 @@ import { createShip } from './ship.js'
 import { createAsteroid } from './asteroid.js'
 
 export const factories = {
+  star: createStar,
   planet: createPlanet,
   moon: createMoon,
   station: createStation,

@@ -18,7 +18,7 @@ import * as THREE from 'three'
 import { shipOrbitRadius } from '@orbiter8/sdk/game/orbits'
 import { ART, spriteScaleOf } from '@/libs/sprite-types'
 import { STAR_CLASSES } from '@/libs/palette'
-import { THREE_TYPES } from '@/libs/three-mode'
+import { isThreeBody } from '@/libs/three-mode'
 import { factories } from './bodies/index.js'
 import { createSpots } from './spots.js'
 import { createRings } from './rings.js'
@@ -31,10 +31,11 @@ const LAMPS = [3, 6]
 const BLACK_HOLE_LIGHT = '#8d7fc0' // a black hole gives no light of its own: its disc's dim glow
 const DEPTH = 200000 // pixels in front of and behind the map that are drawn
 // As the SVG sprites do (components/star-map/sprites/sprite-transform.svg.vue): moons, stations and
-// ships under TINY_DIAMETER pixels are a dot there, so not drawn here; planets never get smaller than
-// MIN_PLANET_RADIUS_PX; what orbits a planet is hidden while it would sit inside the planet as drawn.
+// ships under TINY_DIAMETER pixels are a dot there, so not drawn here; planets and the star never get
+// smaller than MIN_RADIUS_PX; what orbits a planet is hidden while it would sit inside the planet as drawn.
 const TINY_DIAMETER = 6
-const MIN_PLANET_RADIUS_PX = 4
+const MIN_RADIUS_PX = { planet: 4, star: 7 }
+const MIN_PLANET_RADIUS_PX = MIN_RADIUS_PX.planet
 const FOLD_MARGIN_PX = 3
 const SELECTOR = { moon: 6, station: 12, shell: 12, ship: 10, asteroid: 10 }
 
@@ -109,7 +110,7 @@ export function createStage(canvas) {
     // (one object for every body's update, not one each: there are a lot of bodies, sixty times a second)
     const context = { ...frame, pixels, stage, sprite: null, scale: 1 }
     for (const [key, sprite] of Object.entries(sprites)) {
-      if (!THREE_TYPES.includes(sprite.type) || !factories[sprite.type]) continue
+      if (!isThreeBody(sprite.type, sprite.object) || !factories[sprite.type]) continue
       let entry = bodies.get(key)
       // (my own ship may wear another hull: stores/config.js SHIP_LOOKS; a new look is a new body)
       const look = sprite.type === 'ship' ? (sprite.object?.isMine && frame.myLook) || 'orbiter8' : undefined
@@ -182,15 +183,16 @@ function scaleOf(sprite, objects, drawnPixels) {
     return spriteScaleOf({ ...sprite.object, orbiting: sprite.visit, orbit: { radius: shipOrbitRadius(Number(planet?.size ?? 0)) } }, objects)
   }
   const scale = artScale(sprite.object, objects)
-  if (sprite.type !== 'planet') return scale
-  return scale * Math.max(1, MIN_PLANET_RADIUS_PX / (ART.planet * scale * drawnPixels))
+  const minimum = MIN_RADIUS_PX[sprite.type]
+  if (!minimum) return scale
+  return scale * Math.max(1, minimum / (ART[sprite.type] * scale * drawnPixels))
 }
 
 /** Whether a body is drawn this frame: on screen, big enough to be more than a dot, not folded into its planet. */
 function shown(sprite, scale, { drawnPixels, sprites, objects, selected, isOnScreen }) {
-  const reach = (SELECTOR[sprite.type] ?? ART.planet * 1.4) * scale
+  const reach = (SELECTOR[sprite.type] ?? (ART[sprite.type] ?? ART.planet) * 1.4) * scale
   const isSelected = sprite.key === selected
-  if (sprite.type !== 'planet' && 2 * reach * drawnPixels < TINY_DIAMETER) return false
+  if (!MIN_RADIUS_PX[sprite.type] && 2 * reach * drawnPixels < TINY_DIAMETER) return false
   const planet = sprites[sprite.orbiting]
   const isMyShip = sprite.type === 'ship' && sprite.object.isMine
   if (planet?.type === 'planet' && !isSelected && !isMyShip && !sprite.transit) {

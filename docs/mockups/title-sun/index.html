@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbiter 8: the title's sun, side by side</title>
+<meta name="claude:search" content="Four versions of a cartoon sun for a space game's title screen, side by side, rendered live: the current flat single-colour ball, and three options that give its face more than one colour: a gradient from a gold centre to a pale rim, slow soft mottling, and a lit edge that joins the glow. Each shown at title scale and close up, with its rays and glow.">
+<style>
+  :root { --bg: #0b0916; --text: #f1eefa; --text2: #bdb5d4; --text3: #9088aa; --lav: #b9a0ff; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Ubuntu, system-ui, sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 28px; }
+  h1 { font-weight: 500; font-size: 26px; margin: 0 0 6px; }
+  p { color: var(--text2); max-width: 80ch; margin: 0 0 10px; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 18px 0 6px; }
+  figure { margin: 0; }
+  canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; border: 1px solid #ffffff14; }
+  figcaption { margin-top: 6px; }
+  figcaption b { font-weight: 500; display: block; }
+  figcaption span { color: var(--text3); font-size: 13px; }
+  h2 { font-weight: 500; font-size: 17px; color: var(--lav); margin: 26px 0 0; }
+  label { color: var(--text2); font-size: 14px; }
+  @media (max-width: 800px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The title's sun, side by side</h1>
+  <p>The title's own sun code (<code>orbiter-client/src/three/title-view.js</code>): the same glow and the same two sheets of rays
+  turning against each other. Only the ball changes. Sol's colours: a deeper gold and its pale yellow (<code>palette.js</code>
+  class G), never orange. Live; the mottling churns over minutes, not seconds.</p>
+  <label><input id="fast" type="checkbox"> Run the churn 20× faster, to see it move</label>
+
+  <h2>At the title's scale</h2>
+  <div class="row" id="far"></div>
+  <h2>Close up</h2>
+  <div class="row" id="near"></div>
+</main>
+
+<script type="module">
+import * as THREE from './three.module.min.js'
+
+const SPACE = 0x130e24
+const MID = new THREE.Color('#fff1c4') // palette.js STAR_CLASSES.G.mid
+const WHITE = new THREE.Color(0xffffff)
+const DEEP = new THREE.Color('#ffd27a') // a deeper gold for the middle
+const PALE = new THREE.Color('#fff8e6') // the rim, nearly white
+const clamp01 = (x) => Math.min(1, Math.max(0, x))
+const smooth = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t) }
+const RADIUS = 34
+
+const VARIANTS = [
+  { key: 'now', name: 'Now', note: 'One flat colour: Sol\'s pale yellow, 55% toward white' },
+  { key: 'one', name: '1. A gradient', note: 'Deeper gold in the middle, pale at the rim' },
+  { key: 'two', name: '2. And soft mottling', note: 'Warmer and paler blotches, slowly churning' },
+  { key: 'three', name: '3. And a lit edge', note: 'A bright fringe at the rim, joining the glow' }
+]
+
+// 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT)
+const NOISE = `
+vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+vec4 permute(vec4 x){return mod289(((x*34.0)+10.0)*x);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+float snoise(vec3 v){
+  const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);
+  vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);
+  vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);
+  vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+  i=mod289(i);
+  vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+  float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;
+  vec4 j=p-49.0*floor(p*ns.z*ns.z); vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);
+  vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);
+  vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+  vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));
+  vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+  vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+  vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+  p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+  vec4 m=max(0.5-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
+  return 105.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+}`
+
+function ballMaterial(key) {
+  if (key === 'now') return new THREE.MeshBasicMaterial({ color: MID.clone().lerp(WHITE, 0.55) })
+  return new THREE.ShaderMaterial({
+    uniforms: { time: { value: 0 }, deep: { value: DEEP }, pale: { value: PALE }, mottle: { value: key !== 'one' ? 1 : 0 }, edge: { value: key === 'three' ? 1 : 0 } },
+    vertexShader: `
+      varying vec3 vNormal; varying vec3 vView; varying vec3 vPos;
+      void main() {
+        vPos = position;
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vView = normalize(-mv.xyz);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: NOISE + `
+      uniform float time; uniform vec3 deep; uniform vec3 pale; uniform float mottle; uniform float edge;
+      varying vec3 vNormal; varying vec3 vView; varying vec3 vPos;
+      void main() {
+        float mu = clamp(dot(normalize(vNormal), normalize(vView)), 0.0, 1.0); // 1 in the middle, 0 at the rim
+        vec3 col = mix(pale, deep, pow(mu, 1.4));
+        if (mottle > 0.5) {
+          vec3 p = vPos * 2.2;
+          float n = snoise(p + vec3(0.0, time * 0.02, time * 0.013)) * 0.6
+                  + snoise(p * 2.3 - vec3(time * 0.017, 0.0, time * 0.011)) * 0.4;
+          // warmer where low, paler where high, gentle; less of it toward the rim, where it would be foreshortened
+          col = mix(col, col * vec3(0.93, 0.84, 0.70), smoothstep(0.0, -0.8, n) * 0.55 * mu);
+          col = mix(col, vec3(1.0, 0.98, 0.92), smoothstep(0.1, 0.9, n) * 0.35 * mu);
+        }
+        if (edge > 0.5) col += vec3(1.0, 0.97, 0.88) * pow(1.0 - mu, 3.0) * 0.6;
+        gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);
+        #include <colorspace_fragment>
+      }`
+  })
+}
+
+// the glow and the rays: as title-view.js draws them
+function glowTexture() {
+  const sheet = Object.assign(document.createElement('canvas'), { width: 256, height: 256 })
+  const pen = sheet.getContext('2d')
+  const fade = pen.createRadialGradient(128, 128, 0, 128, 128, 128)
+  for (const [stop, alpha] of [[0, 1], [0.12, 0.85], [0.3, 0.22], [1, 0]]) fade.addColorStop(stop, `rgba(255,255,255,${alpha})`)
+  pen.fillStyle = fade
+  pen.fillRect(0, 0, 256, 256)
+  return new THREE.CanvasTexture(sheet)
+}
+function spokeTexture(lengths, turned) {
+  const SIZE = 1024
+  const page = Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE })
+  const ink = page.getContext('2d')
+  ink.translate(SIZE / 2, SIZE / 2)
+  ink.globalCompositeOperation = 'lighter'
+  lengths.forEach((length, n) => {
+    ink.save()
+    ink.rotate(((n * 180) / lengths.length + turned) * (Math.PI / 180))
+    ink.scale(length, 0.03)
+    const spoke = ink.createRadialGradient(0, 0, 0, 0, 0, SIZE / 2)
+    for (let stop = 0; stop <= 12; stop++) spoke.addColorStop(stop / 12, `rgba(255,255,255,${(0.125 * (1 - smooth(stop / 12)) ** 2).toFixed(4)})`)
+    ink.fillStyle = spoke
+    ink.beginPath()
+    ink.arc(0, 0, SIZE / 2, 0, Math.PI * 2)
+    ink.fill()
+    ink.restore()
+  })
+  return new THREE.CanvasTexture(page)
+}
+const GLOW = glowTexture()
+const SPOKES = [spokeTexture(Array(9).fill(1), 0), spokeTexture(Array.from({ length: 9 }, (_, n) => 0.6 + (n % 4) * 0.12), 10)]
+
+const views = []
+function view(parent, variant, span) {
+  const fig = document.createElement('figure')
+  const canvas = document.createElement('canvas')
+  fig.append(canvas)
+  fig.insertAdjacentHTML('beforeend', `<figcaption><b>${variant.name}</b><span>${variant.note}</span></figcaption>`)
+  parent.append(fig)
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true })
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio))
+  const scene = new THREE.Scene()
+  scene.background = new THREE.Color(SPACE)
+  const camera = new THREE.PerspectiveCamera(30, 1, 1, 5000)
+  camera.position.set(0, 0, span / 2 / Math.tan((15 * Math.PI) / 180))
+  const flat = (texture, tint) => new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, color: tint, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }))
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 32), ballMaterial(variant.key))
+  ball.scale.setScalar(RADIUS)
+  const glow = flat(GLOW, MID)
+  glow.scale.setScalar(RADIUS * 6)
+  const rays = SPOKES.map((t) => flat(t, MID.clone().lerp(WHITE, 0.35)))
+  rays.forEach((r) => r.scale.setScalar(RADIUS * 11))
+  scene.add(ball, glow, ...rays)
+  views.push({ canvas, renderer, scene, camera, ball, rays })
+}
+for (const v of VARIANTS) view(document.getElementById('far'), v, 520)
+for (const v of VARIANTS) view(document.getElementById('near'), v, 150)
+
+const fast = document.getElementById('fast')
+let clock = 0, last = performance.now()
+function frame(now) {
+  const dt = (now - last) / 1000
+  last = now
+  clock += dt * (fast.checked ? 20 : 1)
+  const t = now / 1000
+  for (const v of views) {
+    const w = v.canvas.clientWidth
+    if (v.canvas.width !== Math.round(w * v.renderer.getPixelRatio())) v.renderer.setSize(w, w, false)
+    v.rays[0].material.rotation = t * 0.05
+    v.rays[1].material.rotation = -t * 0.05
+    v.rays[1].material.opacity = 0.75 + 0.25 * Math.sin(t * 0.7)
+    if (v.ball.material.uniforms) v.ball.material.uniforms.time.value = clock
+    v.ball.rotation.y = clock * 0.01
+    v.renderer.render(v.scene, v.camera)
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

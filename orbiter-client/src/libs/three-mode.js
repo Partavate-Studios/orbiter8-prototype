@@ -29,11 +29,13 @@ export const THREE_MODE = (asked === '3d' || (asked !== 'svg' && in3dAt(saved)))
 /** Whether moving between two graphics settings changes how the map is drawn, which takes a reload. */
 export const needsReload = (from, to) => !asked && in3dAt(from) !== in3dAt(to) && (THREE_MODE || hasWebGL())
 
-/** The kinds of body the 3D layer draws (the star, belt sections and their mining slots stay SVG). */
-export const THREE_TYPES = ['planet', 'moon', 'station', 'shell', 'asteroid', 'ship']
+/** The kinds of body the 3D layer draws (belt sections, their mining slots and black holes stay SVG). */
+export const THREE_TYPES = ['star', 'planet', 'moon', 'station', 'shell', 'asteroid', 'ship']
 
-/** Whether a body of this type is drawn by the 3D layer, so its SVG art is left out. */
-export const drawnIn3d = (type) => THREE_MODE && THREE_TYPES.includes(type)
+/** Whether a body is drawn by the 3D layer, so its SVG art is left out (a black hole keeps its SVG portal). */
+export const drawnIn3d = (type, object) => THREE_MODE && isThreeBody(type, object)
+/** Whether the 3D layer has a body for this one, when it's on. */
+export const isThreeBody = (type, object) => THREE_TYPES.includes(type) && !(type === 'star' && object?.blackHole)
 
 // Sizes in 3D (libs/sprite-types.js spriteScaleOf). Koda's calls on the mockups (docs/mockups/*-3d):
 /** Every station is one size (its level shows in its parts, not its size): this many ship lengths across. */

@@ -31,7 +31,7 @@
             <line :x1="sprite.dock.tube.from" y1="1.6" :x2="sprite.dock.tube.to" y2="1.6" />
           </g>
           <g transform="rotate(180)"><ship v-if="type === 'ship' && !in3d" :should-show-engines="!sprite.object.dock" :fitted="sprite.object.fitted" /></g>
-          <star v-if="type === 'star'" :black-hole="Boolean(sprite.object.blackHole)" :spectral="sprite.object.spectral" />
+          <star v-if="type === 'star' && !in3d" :black-hole="Boolean(sprite.object.blackHole)" :spectral="sprite.object.spectral" />
         </template>
         <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseleave="pointerOn(false)" @click.prevent="spriteAction($event)">
           <circle v-if="hitRadius > sprite.selectorSize" cx="0" cy="0" :r="hitRadius" fill="#ffffff00" />
@@ -183,7 +183,7 @@ export default {
     ...mapState(useConfigStore, ['graphicsQuality']),
     /** Drawn by the 3D layer instead of its SVG art (libs/three-mode.js). */
     in3d() {
-      return drawnIn3d(this.type)
+      return drawnIn3d(this.type, this.sprite.object)
     },
     /** The sprite's group scale (world units per sprite unit): its true size, or bigger when zoomed out (MIN_RADIUS_PX). */
     spriteScale() {
@@ -287,7 +287,7 @@ export default {
     },
     /**
      * On the low graphics tier, the world is hidden behind open menus. Not the 3D map (forced at that
-     * tier with ?planets=3d): its bodies stay, and only the star, the one body still SVG, went.
+     * tier with ?planets=3d): its bodies stay (a black hole, still SVG, goes).
      */
     hiddenByMenu() {
       return this.isMenuOn && this.graphicsQuality < 2 && !THREE_MODE
