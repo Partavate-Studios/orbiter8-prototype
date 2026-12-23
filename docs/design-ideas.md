@@ -427,6 +427,25 @@ ship has flown there anyway, and the flight isn't long, so following the ship ma
 than limiting. Koda wants to prototype it and see how it feels. Pinned until the in-world selection UI
 has been tried (the object-centred menus and holographic pop-ups mocked up on 2026-12-20).
 
+## NPCs: optional pilots run from outside the game (Koda, 2026-12-23; an idea, recorded while it was fresh)
+
+Real people are the players at launch, but the world can also hold NPCs: pilots run by scripts or AI on someone's server, clearly marked as NPCs.
+
+- **Optional by design:** the game never depends on them. If the service running them goes down, what they offered disappears from the world, and nothing in the core game breaks. This keeps the no-servers principle below: the game itself still needs no server.
+- **Like bots in a chat:** limited but useful. NPCs can use the game's currency, but they can't touch the core mechanics.
+- **No free money:** an NPC has only the currency it earned, by playing the game like anyone else (if it's allowed to play), or from the players it deals with.
+- **Example, a poker room:** an NPC runs poker games. If the house is broke, it can't play itself, but it can still host games between players and take a house cut. Poker has nothing to do with Orbiter 8, but because the game allows NPCs, someone could build it, and the world gets bigger.
+- **Others can build them:** anyone can run an NPC, so the game grows through other people's work.
+
+**Questions to settle (Suggestion, from Claude):**
+- **How an NPC is marked.** A self-declared flag on chain (an NPC flag and its operator's address) would let the client show a badge. Undeclared bots are a separate problem: they can't be stopped at the contract level, only discouraged.
+- **What the contracts must offer.** Paying another pilot in credits, and some way to escrow credits for a deal like a poker pot. Check what the credit contract supports today before designing more.
+- **Gambling with real value.** If credits can ever be traded for real money, a poker NPC is gambling in the legal sense in many places. That needs a decision before anyone builds one. Credits that can't be cashed out keep it a game.
+- **Trust.** The game can't vouch for a third party's NPC. The badge should say "run by a third party", and the client should never present an NPC's offer as the game's own.
+- **Fairness.** NPCs that play the game, not just offer services, compete with people. Do they get limits, or areas where they can't go?
+
+Related: the simulated pilots for testing (scripts on Koda's server, `docs/review.md` and the plan to come) are the first NPCs in practice. The same marking rule applies to them on testnet.
+
 ## Platform: chains, gas and decentralization
 
 The platform is undecided between Ethereum (L2s) and Polkadot. Gas is the Achilles heel, and everything must work with no servers.
