@@ -20,7 +20,7 @@ import { createPlanet } from './bodies/planet.js'
 import { makeStar } from './bodies/star.js'
 import { createStation } from './bodies/station.js'
 import { setTrafficPace } from './station-traffic.js'
-import { createShip } from './bodies/ship.js'
+import { AHEAD, createShip } from './bodies/ship.js'
 import { SHAPE } from './ship-fittings.js'
 import { FLEET_HULLS } from './ships/index.js'
 
@@ -65,8 +65,10 @@ const PAD = 0
 const REACH = DOCK_3D.face + DOCK_3D.gap
 // Where along the ship the clamp holds it: the fuselage ahead of the struts to the engine pods, 0.42
 // of the SVG ship's length from the nose, as the game docks it (bodies/ship.js AHEAD.docked). So the
-// ship's middle sits this far toward its tail from the pad's. The same for every hull.
-const HOLD = (0.5 - 0.42 * SHAPE.S) * 7.5
+// rig sits this far toward its tail from the pad. Here the model stays where it is in flight (AHEAD.flying
+// toward the nose from the rig's origin), which this allows for: without it the clamp held the ship at
+// its middle, in the strut (Koda). The same for every hull.
+const HOLD = (0.5 + AHEAD.flying - 0.42 * SHAPE.S) * 7.5
 const BERTHS = {
   orbiter8: { half: SHAPE.hull * 7.5, belly: true },
   polygon: { half: 2.75 },

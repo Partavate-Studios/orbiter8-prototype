@@ -26,7 +26,7 @@ const span = (x, from, to) => smooth((x - from) / (to - from))
 // the SVG ship is drawn: its nose 2300 of its 3547 ahead of the sprite's middle. At a pad, the clamp
 // (which is at the sprite's middle) holds the fuselage ahead of the struts, 0.42 of the SVG ship's
 // length from the nose, as on the docking mockup.
-const AHEAD = { flying: 2300 / 3547 - 0.5, docked: -(0.5 - 0.42 * SHAPE.S) }
+export const AHEAD = { flying: 2300 / 3547 - 0.5, docked: -(0.5 - 0.42 * SHAPE.S) }
 
 // Docking, in the station art's units, by how far the ship is from where it sits docked.
 const ROLL = { done: 3, from: 14 } // the quarter turn: finished before the pods could reach the station
@@ -54,8 +54,11 @@ const PLUME = {
   flight: { level: 1, main: 2.8, pod: 1.7 }, // under way to another planet (the SVG's beams were this long)
   ease: 1.6 // how fast it changes, per second
 }
+// The main engine's bell curls in at its mouth (to about 0.11 of the ship's length across, from 0.146), so
+// its plume is the mouth's width and starts back inside the bell (`inset`): as wide as the bell's outside,
+// it stood clear of the curled lip and the gap showed from the side (Koda).
 const NOZZLES = [
-  { z: 0, y: -0.5, radius: SHAPE.hullTail, pod: false },
+  { z: 0, y: -0.5, radius: 0.112 * SHAPE.S, pod: false, inset: 0.034 },
   { z: SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true },
   { z: -SHAPE.podOut, y: SHAPE.podEnd, radius: SHAPE.podTail, pod: true }
 ]
@@ -162,7 +165,7 @@ export function createShip(object, { look } = {}) {
     fittings.group.traverse((child) => { if (child.isMesh && !child.material.transparent) child.castShadow = child.receiveShadow = true })
     // longer pods end further back, and their engines with them
     for (const engine of engines) {
-      const y = engine.y - (engine.pod ? fittings.podsLonger : 0)
+      const y = engine.y - (engine.pod ? fittings.podsLonger : 0) + (engine.inset ?? 0)
       engine.cone.position.set(0, y + 0.012, engine.z)
       engine.disc.position.set(0, y + 0.03, engine.z)
     }
