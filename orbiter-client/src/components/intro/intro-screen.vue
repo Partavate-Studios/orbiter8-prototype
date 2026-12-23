@@ -292,6 +292,8 @@ export default {
       onHover: (key) => (this.hoverKey = key),
       onMiss: () => this.clickScene(),
       // (inside, through the glass, as it is; out on the balcony, next to a noisy lane: louder and longer, Koda)
+      // ?hand=ink or ?hand=outline: the hand drawn another way, to compare (three/intro/hand.js LOOKS)
+      hand: new URLSearchParams(location.search).get('hand') ?? undefined,
       onFlyby: (pass) =>
         this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0, this.stop === 'balcony' ? { loud: 2.6, long: 1.7, reach: 1.3 } : {})
     })

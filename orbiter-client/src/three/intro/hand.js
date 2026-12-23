@@ -57,33 +57,87 @@ function basis(across, along, out = new THREE.Quaternion()) {
   return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, v().crossVectors(x, y)))
 }
 
-export function buildHand() {
+/**
+ * Other looks for the hand, to compare (Koda: the shape is good, the rendering isn't; an outline?):
+ * `ink` a dark silhouette with a light edge, like the title's crew; `outline` only its edge, see-through.
+ * Each draws the hand's depth first, so only the nearest edge of each part shows, not the ones behind it.
+ */
+const LOOKS = {
+  ink: { fill: '#14111f', sleeve: '#0c0a14', alpha: 1, edge: '#d4c8ff', from: 0.5, to: 0.78 },
+  outline: { fill: '#1a1530', sleeve: '#1a1530', alpha: 0.18, edge: '#e8f08a', from: 0.55, to: 0.8 }
+}
+function lineMaterial(fill, look) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthFunc: THREE.LessEqualDepth,
+    uniforms: {
+      fill: { value: new THREE.Color(fill) },
+      edge: { value: new THREE.Color(look.edge) },
+      alpha: { value: look.alpha },
+      band: { value: new THREE.Vector2(look.from, look.to) }
+    },
+    vertexShader: `
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        vec4 at = modelViewMatrix * vec4(position, 1.0);
+        vN = normalMatrix * normal;
+        vV = -at.xyz;
+        gl_Position = projectionMatrix * at;
+      }`,
+    fragmentShader: `
+      uniform vec3 fill;
+      uniform vec3 edge;
+      uniform float alpha;
+      uniform vec2 band;
+      varying vec3 vN;
+      varying vec3 vV;
+      void main() {
+        float side = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+        float e = smoothstep(band.x, band.y, side);
+        gl_FragColor = vec4(mix(fill, edge, e), mix(alpha, 1.0, e));
+      }`
+  })
+}
+const depthOnly = new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true })
+
+/** @param {{ look?: 'solid' | 'ink' | 'outline' }} [options] */
+export function buildHand({ look = 'solid' } = {}) {
   const rig = new THREE.Group()
   const arm = new THREE.Group()
   rig.add(arm)
   rig.visible = false
+  const lined = LOOKS[look] ?? null
 
-  const skin = std('#6f6696', { roughness: 0.72 })
-  skin.onBeforeCompile = (shader) => {
+  const skin = lined ? lineMaterial(lined.fill, lined) : std('#6f6696', { roughness: 0.72 })
+  if (!lined) skin.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
       totalEmissiveRadiance += vec3(0.8, 0.95, 0.1) * 0.22 * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);`
     )
   }
-  const sleeve = std('#2b2442', { roughness: 0.95 })
+  const sleeve = lined ? lineMaterial(lined.sleeve, lined) : std('#2b2442', { roughness: 0.95 })
+  const cuff = lined ? sleeve : std('#3a3155', { roughness: 0.9 })
   const part = (geometry, material, parent, x = 0, y = 0, z = 0) => {
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.set(x, y, z)
     mesh.castShadow = false
     parent.add(mesh)
+    if (lined && (material === skin || material === sleeve)) {
+      // the depth first (drawn with the see-through things, after the room, so it hides nothing of it)
+      const depth = new THREE.Mesh(geometry, depthOnly)
+      depth.renderOrder = 20
+      mesh.renderOrder = 21
+      mesh.add(depth)
+    }
     return mesh
   }
   // the forearm in its sleeve, a cuff, the palm
   part(new THREE.CapsuleGeometry(0.041, 0.44, 6, 18), sleeve, arm, 0, -0.3, -0.004).scale.set(1, 1, 0.82)
   part(
     new THREE.CylinderGeometry(0.039, 0.044, 0.035, 18),
-    std('#3a3155', { roughness: 0.9 }),
+    cuff,
     arm,
     0,
     -0.045,

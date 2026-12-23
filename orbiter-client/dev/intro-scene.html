@@ -75,7 +75,8 @@
     <div id="log"></div>
     <script type="module">
       // A viewer for the intro's scene by itself (src/three/intro/): every stop, moment and setting on a button.
-      // ?bare hides the buttons (for screenshots); ?reduced asks for reduced motion. window.intro is the scene.
+      // ?bare hides the buttons (for screenshots); ?reduced asks for reduced motion; ?hand=ink or ?hand=outline
+      // draws the hand another way. window.intro is the scene.
       import { createIntroScene, STOPS, THINGS } from '/src/three/intro/index.js'
 
       const query = new URLSearchParams(location.search)
@@ -89,6 +90,7 @@
 
       const intro = createIntroScene(document.getElementById('view'), {
         reduced: query.has('reduced'),
+        hand: query.get('hand') ?? 'solid',
         onUse: (key) => {
           say('use: ' + key)
           used(key)

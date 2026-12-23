@@ -117,6 +117,7 @@ const VEIL = {
  *   onUse?: (key: string) => void,     // a usable thing was clicked, or chosen with useFocused()
  *   onHover?: (key: string | null) => void,   // null when the pointer (or the focus) is on nothing
  *   onMiss?: () => void,               // a click on nothing (not the end of a drag)
+ *   hand?: 'solid' | 'ink' | 'outline',  how the hand is drawn (three/intro/hand.js LOOKS)
  *   onFlyby?: (pass: { distance: number, pan: number, sweep: number, speed: number, in: number }) => void,
  *                                      // a flying car passes within earshot (metres; pan and sweep -1 left to 1 right;
  *                                      // sweep is the way it crosses). Rate-limited; never with reduced motion
@@ -266,7 +267,7 @@ export function createIntroScene(canvas, options = {}) {
 
     room = buildRoom({ tvTexture: tv.texture, consoleTexture: consoleScreen.texture })
     city = buildCity({ corps, ads: art.ads })
-    hand = buildHand()
+    hand = buildHand({ look: options.hand })
     room.things.vape = hand.vapeThing
     freeze = buildFreeze()
     world.add(room.root, city.root, hand.vapor)
