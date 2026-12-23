@@ -84,7 +84,9 @@ export function createStage(canvas) {
    */
   function draw(frame) {
     const { view, groupPixels, width, height, sprites, objects } = frame
-    const dpr = window.devicePixelRatio || 1
+    // (no sharper than 2 device pixels a pixel: a 3x phone fills more than twice the pixels for a
+    // difference that's hard to see; the title's view stops at 2 too)
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
     if (size !== width + 'x' + height + '@' + dpr) {
       size = width + 'x' + height + '@' + dpr
       renderer.setPixelRatio(dpr)
