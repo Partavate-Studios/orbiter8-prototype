@@ -59,8 +59,9 @@ SUN.at = CAMERA.clone().addScaledVector(SUN.toward, SUN.far)
 SUN.light = CAMERA.clone().addScaledVector(SUN.toward.clone().addScaledVector(Z, Math.tan(rad(SUN.lit))).normalize(), SUN.far)
 
 // The ship at pad 0 (degrees, as sdk/game/docking.js PADS), docked as in the game: its side along the
-// pad's face, the Orbiter 8 belly in (a pod above the plating and a pod below), the others lying flat.
-// `half`: how far its middle stands off the clamp's head.
+// pad's face, belly in (the Orbiter 8 with a pod above the plating and a pod below), every hull the same
+// way, as the game rolls them (Koda: all of them should). How far its middle stands off the clamp's head
+// is its belly's depth (the Orbiter 8's hull radius; another's measured from its model: shipRig).
 const PAD = 0
 const REACH = DOCK_3D.face + DOCK_3D.gap
 // Where along the ship the clamp holds it: the fuselage ahead of the struts to the engine pods, 0.42
@@ -69,12 +70,7 @@ const REACH = DOCK_3D.face + DOCK_3D.gap
 // toward the nose from the rig's origin), which this allows for: without it the clamp held the ship at
 // its middle, in the strut (Koda). The same for every hull.
 const HOLD = (0.5 + AHEAD.flying - 0.42 * SHAPE.S) * 7.5
-const BERTHS = {
-  orbiter8: { half: SHAPE.hull * 7.5, belly: true },
-  polygon: { half: 2.75 },
-  boba: { half: 2.3 },
-  moonbeam: { half: 1.3 }
-}
+const ORBITER8_BELLY = SHAPE.hull * 7.5
 // Its comings and goings, in seconds of one ship's stay: it flies in along the pad's face and stops
 // `off` out from its berth, slides in, the clamp shuts; later the clamp opens, it slides out and flies
 // on the way it was heading. `lead`: where in a stay the view opens (docked, a while before it leaves).
@@ -166,6 +162,7 @@ export function createTitleView(canvas) {
     const sprite = { key: design, object: { type: 'ship', fitted: null }, transit: true, power: 1, spin: 0 }
     let body = null
     let plumes = []
+    let belly = ORBITER8_BELLY
     if (design === 'orbiter8') {
       body = createShip(sprite.object)
       body.group.scale.setScalar(SHIP)
@@ -178,6 +175,8 @@ export function createTitleView(canvas) {
       hull.scale.setScalar(7.5)
       hull.add(group)
       rig.add(hull)
+      // its belly's depth, below its middle (the rig is still where it was made: at the origin, unturned)
+      belly = Math.max(0.3, -new THREE.Box3().setFromObject(hull).min.z)
       const shape = new THREE.CylinderGeometry(1, 0.72, 1, 16, 1, true).translate(0, -0.5, 0)
       plumes = nozzles.flatMap((nozzle) =>
         [[1, 0.32], [0.55, 0.5]].map(([wide, bright]) => {
@@ -196,6 +195,7 @@ export function createTitleView(canvas) {
     const basis = new THREE.Matrix4()
     return {
       rig,
+      belly,
       /** Shows it: where, which way its nose points, which way its back faces, its engines (0 off to 1 in flight) and its size. */
       put(place, forward, up = Z, burn = 1, grown = 1) {
         back.copy(forward).normalize().negate()
@@ -333,7 +333,7 @@ export function createTitleView(canvas) {
 
   const pad = { out: v(Math.cos(rad(PAD)), -Math.sin(rad(PAD)), 0), along: v(Math.sin(rad(PAD)), Math.cos(rad(PAD)), 0) }
   const nose = pad.along // (as the game docks it; its lettering then reads the right way from the window)
-  const berth = pad.out.clone().multiplyScalar(REACH + BERTHS.orbiter8.half)
+  const berth = pad.out.clone().multiplyScalar(REACH + ORBITER8_BELLY)
   const place = v()
   const stay = { index: null, design: 'orbiter8' }
   const aim = v()
@@ -376,7 +376,7 @@ export function createTitleView(canvas) {
         stay.index = index
       }
       const t = clock - index * STAY.all
-      const { half, belly } = BERTHS[stay.design]
+      const half = dockers[stay.design].belly
       // (how far it is from its berth: along its heading, behind it coming in and ahead going out; and out from the pad)
       const coming = 1 - ease(t / STAY.arrive)
       const going = clamp01((t - STAY.leave + 2) / (STAY.arrive + 2))
@@ -385,7 +385,7 @@ export function createTitleView(canvas) {
       const burn = Math.max(coming > 0.02 ? 0.35 + 0.65 * coming : 0, going > 0 ? Math.min(1, 0.3 + going * 3) : 0)
       for (const rig of Object.values(dockers)) rig.rig.visible = false
       place.copy(pad.out).multiplyScalar(REACH + half + off).addScaledVector(nose, ahead - HOLD)
-      dockers[stay.design].put(place, nose, belly ? pad.out : Z, burn)
+      dockers[stay.design].put(place, nose, pad.out, burn)
       // the clamp: out and open while a ship is by the pad, shut and lit on the one it holds, folded away between ships
       const by = t > STAY.arrive * 0.6 && t < STAY.leave
       const open = t < STAY.open ? 1 - ease((t - STAY.in) / STAY.clamp) : ease((t - STAY.open) / STAY.clamp)
