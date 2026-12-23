@@ -1,0 +1,241 @@
+[
+ {
+  "scene": "rtitle",
+  "url": "http://localhost:8106/?account=5",
+  "steps": [
+   "wait:7000"
+  ],
+  "grabs": [
+   {
+    "id": "r-status",
+    "sel": ".status-pill",
+    "pad": 10
+   },
+   {
+    "id": "r-main",
+    "sel": "button.o8-button.main",
+    "pad": 12
+   },
+   {
+    "id": "r-main-hover",
+    "sel": "button.o8-button.main",
+    "pad": 12,
+    "hover": true
+   },
+   {
+    "id": "r-secondary",
+    "sel": ".secondary",
+    "pad": 10
+   },
+   {
+    "id": "r-quiet",
+    "sel": "a.o8-button.small",
+    "pad": 8
+   },
+   {
+    "id": "r-band",
+    "sel": "section.band",
+    "pad": 0
+   }
+  ]
+ },
+ {
+  "scene": "rhud",
+  "url": "http://localhost:8106/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "r-pilot",
+    "sel": ".pilot-plate",
+    "pad": 12
+   },
+   {
+    "id": "r-sysblock",
+    "sel": ".system-block",
+    "pad": 10
+   },
+   {
+    "id": "r-zoom",
+    "sel": ".zoom-rail",
+    "pad": 8
+   },
+   {
+    "id": "r-here",
+    "sel": ".system-block .here",
+    "pad": 10
+   },
+   {
+    "id": "r-strip",
+    "sel": ".system-strip",
+    "pad": 10
+   },
+   {
+    "id": "r-hand",
+    "sel": ".selection .hand",
+    "pad": 12
+   },
+   {
+    "id": "r-action",
+    "sel": "button.action.pictured",
+    "pad": 8
+   },
+   {
+    "id": "r-action-hover",
+    "sel": "button.action.pictured",
+    "pad": 8,
+    "hover": true
+   },
+   {
+    "id": "r-tab",
+    "sel": ".hand button.tab",
+    "pad": 8
+   },
+   {
+    "id": "r-dock",
+    "sel": "nav.dock",
+    "pad": 10
+   },
+   {
+    "id": "r-dock-hover",
+    "sel": "nav.dock .rim-button",
+    "nth": 2,
+    "pad": 8,
+    "hover": true
+   },
+   {
+    "id": "r-settings",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "wait:1500"
+    ]
+   },
+   {
+    "id": "r-close",
+    "sel": ".menu-sheet .close",
+    "pad": 8
+   },
+   {
+    "id": "r-planets",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"planets\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-ranks",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"leaderboard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-help",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"help\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-chat",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"chat\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-loadout",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"loadout\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-trade",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:2500",
+     "commit:UI/openMenu=\"trade\"",
+     "wait:3000"
+    ]
+   },
+   {
+    "id": "r-slider",
+    "sel": ".trade-slider",
+    "nth": 1,
+    "pad": 8
+   },
+   {
+    "id": "r-trade-row",
+    "sel": ".trade-panel .row",
+    "nth": 2,
+    "pad": 6
+   },
+   {
+    "id": "r-yard",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"shipyard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "r-station-hand",
+    "sel": ".selection .hand",
+    "pad": 12,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1500"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "rextra",
+  "url": "http://localhost:8106/?account=5",
+  "steps": [
+   "wait:7000"
+  ],
+  "grabs": [
+   {
+    "id": "r-tsettings",
+    "sel": ".panel-frame",
+    "pad": 12,
+    "before": [
+     "click:Settings",
+     "wait:2500"
+    ]
+   }
+  ]
+ }
+]

@@ -1252,6 +1252,18 @@ Checked on a local chain with the crowd bots, at 1440 × 900 and 390 × 844; `np
   move `run-latest.json` and `cache/Deploy.s.sol/31337/run-latest.json.recovery.json` out of the way.
   Parallel sessions should share one local game, or `dev/local.js` could deploy with `--start-fresh`.
 
+## 23. A UI inventory (Koda, 2026-12-22, `mockups/ui-inventory/`)
+
+Koda asked for one page with every button, window and widget, plus a second section of the styles
+abandoned since the last release, to judge whether there is a design language. There is no `dev`
+branch; I took "the last release" as the tag `testnet-2026-11-19`, run from a throwaway worktree.
+The pictures are taken from the running games by `orbiter-client/dev/harness/specimens.mjs` (plans in
+`plans/`), and `build.py` writes the page. What it shows, briefly: two Settings panels that disagree
+(controls and labels), three button families, the lit frame written three times (`glass.css`, the
+title deck, the menu sheet), two window grounds (lit glass and the title's flat purple with scan
+lines), no type or radius scale, and far more colors, radii, sizes and shadows than the release
+(260 colors against 117), most of them not palette tokens. No changes made; these wait on Koda.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

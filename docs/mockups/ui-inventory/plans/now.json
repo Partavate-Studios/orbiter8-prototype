@@ -1,0 +1,519 @@
+[
+ {
+  "scene": "ctitle",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:7000"
+  ],
+  "grabs": [
+   {
+    "id": "t-console",
+    "sel": "button.console",
+    "pad": 10
+   },
+   {
+    "id": "t-pcard",
+    "sel": ".pcard",
+    "pad": 14,
+    "before": [
+     "eval:document.querySelector('.console').click()",
+     "wait:6000"
+    ]
+   },
+   {
+    "id": "t-who",
+    "sel": ".who2",
+    "pad": 12
+   },
+   {
+    "id": "t-main",
+    "sel": "button.main",
+    "pad": 14
+   },
+   {
+    "id": "t-main-hover",
+    "sel": "button.main",
+    "pad": 14,
+    "hover": true
+   },
+   {
+    "id": "t-ranks",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[0].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-settings",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[1].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-network",
+    "sel": ".scroll",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelectorAll('.tools button')[2].click()",
+     "wait:3500"
+    ]
+   },
+   {
+    "id": "t-display-on",
+    "sel": ".display-spot .you",
+    "pad": 14,
+    "before": [
+     "eval:document.querySelector('.console').click()",
+     "wait:1500",
+     "eval:document.querySelector('.console').click()"
+    ],
+    "frames": [
+     60,
+     180,
+     300,
+     450,
+     700
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "ctitle-new",
+  "url": "http://localhost:8096/?account=17",
+  "steps": [
+   "wait:7000",
+   "eval:document.querySelector('.console').click()",
+   "wait:3000"
+  ],
+  "grabs": [
+   {
+    "id": "t-cback",
+    "sel": ".cback",
+    "pad": 14
+   },
+   {
+    "id": "t-who-new",
+    "sel": ".who2",
+    "pad": 12
+   }
+  ]
+ },
+ {
+  "scene": "chud",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "h-pilot",
+    "sel": ".pilot-plate",
+    "pad": 12
+   },
+   {
+    "id": "h-minerva",
+    "sel": ".minerva-plate",
+    "pad": 12
+   },
+   {
+    "id": "h-cornermap",
+    "sel": ".corner-map",
+    "pad": 12
+   },
+   {
+    "id": "h-bar",
+    "sel": ".ring-menu .bar",
+    "pad": 12
+   },
+   {
+    "id": "h-strip",
+    "sel": ".system-strip",
+    "pad": 10
+   },
+   {
+    "id": "h-more",
+    "sel": ".more-gem.gem-place",
+    "pad": 8
+   },
+   {
+    "id": "h-lists",
+    "sel": ".more-gem.lists-place",
+    "pad": 8
+   },
+   {
+    "id": "h-more-open",
+    "sel": ".more-gem.gem-place",
+    "pad": 8,
+    "before": [
+     "eval:document.querySelector('.more-gem.gem-place > .gem').click()",
+     "wait:1500"
+    ]
+   },
+   {
+    "id": "h-map-open",
+    "sel": ".corner-map",
+    "pad": 12,
+    "before": [
+     "eval:document.querySelector('.more-gem.gem-place > .gem').click()",
+     "eval:document.querySelector('.corner-map .map')?.click()",
+     "wait:1800"
+    ]
+   },
+   {
+    "id": "m-settings",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "eval:document.querySelector('.corner-map .map')?.click()",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "k-tabs",
+    "sel": ".menu-sheet .k-tabs",
+    "pad": 8
+   },
+   {
+    "id": "k-tab-hover",
+    "sel": ".menu-sheet .k-tab",
+    "nth": 2,
+    "pad": 8,
+    "hover": true
+   },
+   {
+    "id": "k-quiet",
+    "sel": ".menu-sheet .foot",
+    "pad": 8
+   },
+   {
+    "id": "m-close",
+    "sel": ".menu-sheet .close",
+    "pad": 8
+   },
+   {
+    "id": "k-rows",
+    "sel": ".menu-sheet .k-row",
+    "nth": 0,
+    "pad": 8
+   },
+   {
+    "id": "m-ranks",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"leaderboard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-help",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"help\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-chat",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"chat\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-feed",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"feed\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-profile",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"profile\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-minerva",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"minerva\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-loadout",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"loadout\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-info",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"info\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-yard",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"shipyard\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "m-armory",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"armory\"",
+     "wait:2600"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "ctitle-tools",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:7000",
+   "eval:document.querySelector('.console').click()",
+   "wait:3500",
+   "wait:6000"
+  ],
+  "grabs": [
+   {
+    "id": "t-tools",
+    "sel": ".tools",
+    "pad": 10
+   },
+   {
+    "id": "t-pillbar",
+    "sel": ".pillbar",
+    "pad": 10
+   },
+   {
+    "id": "t-gem-hover",
+    "sel": ".tools button",
+    "nth": 1,
+    "pad": 10,
+    "hover": true
+   }
+  ]
+ },
+ {
+  "scene": "cextra",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "m-objects2",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/openMenu=\"objects\"",
+     "wait:2600"
+    ]
+   },
+   {
+    "id": "k-rows",
+    "sel": ".menu-sheet .row",
+    "nth": 3,
+    "pad": 6
+   },
+   {
+    "id": "k-row-on",
+    "sel": ".menu-sheet .row.on",
+    "pad": 6
+   },
+   {
+    "id": "m-trade",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:700",
+     "commit:UI/selectSprite=\"station:3\"",
+     "wait:3000",
+     "commit:UI/openMenu=\"trade\"",
+     "wait:6000"
+    ]
+   }
+  ]
+ },
+ {
+  "scene": "cacts",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000",
+   "eval:document.querySelector('.ring-menu .tog')?.click()",
+   "wait:1500"
+  ],
+  "grabs": [
+   {
+    "id": "h-act-main",
+    "sel": ".hud button.act.main",
+    "pad": 8
+   },
+   {
+    "id": "h-act",
+    "sel": ".hud button.act:not(.main)",
+    "pad": 8
+   },
+   {
+    "id": "h-act-hover",
+    "sel": ".hud button.act:not(.main)",
+    "pad": 8,
+    "hover": true
+   }
+  ]
+ },
+ {
+  "scene": "ctv",
+  "url": "http://localhost:8096/?account=5",
+  "steps": [
+   "wait:6000",
+   "click:Continue",
+   "wait:16000"
+  ],
+  "grabs": [
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     40
+    ]
+   },
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     120
+    ]
+   },
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     200
+    ]
+   },
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     280
+    ]
+   },
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     380
+    ]
+   },
+   {
+    "id": "h-sheet-on",
+    "sel": ".menu-sheet",
+    "pad": 16,
+    "before": [
+     "commit:UI/closeMenu",
+     "wait:1200",
+     "commit:UI/openMenu=\"settings\"",
+     "wait:40"
+    ],
+    "frames": [
+     550
+    ]
+   }
+  ]
+ }
+]
