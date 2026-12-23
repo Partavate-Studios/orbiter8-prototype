@@ -79,14 +79,15 @@ export function flyerParts() {
  * The buzz of a car going past: two saws a little apart through a filter, falling in pitch as it goes by,
  * crossing from one ear to the other. It's ambience: quiet, and quieter with distance.
  * Makes no sound before the player has touched the page (browsers wouldn't let it anyway).
- * @returns {{ play: (pass: { distance: number, pan?: number, sweep?: number, speed?: number }, volume: number) => void, dispose: () => void }}
+ * @returns {{ play: (pass: { distance: number, pan?: number, sweep?: number, speed?: number, in?: number }, volume: number, scale?: { loud?: number, long?: number, reach?: number }) => void, dispose: () => void }}
  *   `volume` is the game's effects volume, 0 to 1
  */
 export function flybySound() {
   let ctx = null
   return {
-    /** `loud` and `long` scale it (outside on the balcony it's louder and longer than through the glass). */
-    play({ distance, pan = 0, sweep = 0, speed = 12 }, volume, { loud = 1, long = 1 } = {}) {
+    /** `loud`, `long` and `reach` scale it (outside on the balcony it's louder, longer and heard further than
+     *  through the glass). `in`: seconds until the car is level with you; the swell peaks then. Passes overlap. */
+    play({ distance, pan = 0, sweep = 0, speed = 12, in: soon = 0 }, volume, { loud = 1, long = 1, reach = 1 } = {}) {
       if (!(volume > 0) || typeof AudioContext === 'undefined') return
       if (globalThis.navigator?.userActivation && !globalThis.navigator.userActivation.hasBeenActive) return
       try {
@@ -96,11 +97,11 @@ export function flybySound() {
           ctx.resume()?.catch?.(() => {})
           return
         }
-        const near = Math.max(0, 1 - distance / 20)
+        const near = Math.max(0, 1 - distance / (20 * reach))
         const peak = Math.min(0.6, 0.11 * loud * volume * near * near)
         if (peak < 0.002) return
-        const t = ctx.currentTime
         const T = Math.max(1.2, Math.min(2.6, 26 / speed)) * long
+        const t = ctx.currentTime + Math.max(0, soon - T * 0.4)
         const pitch = 70 + speed * 3.2
         const out = ctx.createGain()
         out.gain.setValueAtTime(0.0001, t)
@@ -134,7 +135,7 @@ export function flybySound() {
           saw.stop(t + T + 0.05)
           saw.onended = () => saw.disconnect()
         }
-        setTimeout(() => out.disconnect(), (T + 0.2) * 1000)
+        setTimeout(() => out.disconnect(), (t - ctx.currentTime + T + 0.2) * 1000)
       } catch {
         // no audio here: fine
       }

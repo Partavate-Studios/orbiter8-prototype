@@ -426,10 +426,10 @@ export function buildCity({ corps, ads }) {
   }
   const flyAt = new THREE.Matrix4()
   const turned = new THREE.Matrix4().makeRotationY(Math.PI)
-  /** A car heard from further than this isn't heard; and they're heard no more often than this (seconds). */
-  const HEARD = 18
-  const HEARD_GAP = 3.5
-  let heardAt = -HEARD_GAP
+  /** A car further than this to the side isn't reported. Each car is reported `AHEAD` seconds before it's
+   *  level with you, so its sound can swell to its loudest as it passes; cars overlap freely (Koda). */
+  const HEARD = 26
+  const AHEAD = 2.4
   /** @param {{ eye?: THREE.Vector3, onFlyby?: Function }} view  a car about to pass `eye` close by is reported */
   function fly(t, reduced, { eye, onFlyby } = {}) {
     for (let i = 0; i < FLYERS; i++) {
@@ -439,18 +439,15 @@ export function buildCity({ corps, ads }) {
       else flyAt.copy(turned)
       body.setMatrixAt(i, flyAt.setPosition(f.x, f.y, z))
       if (!eye || !onFlyby || reduced) continue
-      // just short of level with you (the sound takes a moment to swell): negative coming, positive gone
-      const along = f.way * (z - eye.z) + f.speed * 0.6
-      if (f.before < 0 && along >= 0 && f.before > -4 && t - heardAt >= HEARD_GAP) {
+      // seconds until it's level with you: negative coming, positive gone
+      const at = (f.way * (z - eye.z)) / f.speed
+      if (f.before < -AHEAD && at >= -AHEAD && f.before > -AHEAD - 1.5) {
         const dx = f.x - eye.x,
           dy = f.y - eye.y
         const distance = Math.hypot(dx, dy)
-        if (distance < HEARD) {
-          heardAt = t
-          onFlyby({ distance, dx, dy, way: f.way, speed: f.speed })
-        }
+        if (distance < HEARD) onFlyby({ distance, dx, dy, way: f.way, speed: f.speed, in: -at })
       }
-      f.before = along
+      f.before = at
     }
     body.instanceMatrix.needsUpdate = true
   }
@@ -592,7 +589,8 @@ export function buildCity({ corps, ads }) {
     /**
      * @param {number} t seconds
      * @param {{ reduced: boolean, pixels: number, eye?: THREE.Vector3, onFlyby?: Function }} view
-     *   `onFlyby({ distance, dx, dy, way, speed })`: a flying car is passing `eye` close by (not with reduced motion)
+     *   `onFlyby({ distance, dx, dy, way, speed, in })`: a flying car will pass `eye` close by in `in` seconds
+     *   (not with reduced motion)
      */
     update(t, { reduced, pixels, eye, onFlyby }) {
       rainMaterial.uniforms.time.value = t

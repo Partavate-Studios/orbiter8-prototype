@@ -19,6 +19,7 @@ import { createSpots } from './spots.js'
 import { createPlanet } from './bodies/planet.js'
 import { makeStar } from './bodies/star.js'
 import { createStation } from './bodies/station.js'
+import { setTrafficPace } from './station-traffic.js'
 import { createShip } from './bodies/ship.js'
 import { SHAPE } from './ship-fittings.js'
 import { FLEET_HULLS } from './ships/index.js'
@@ -111,6 +112,8 @@ const ease = (x) => { const t = clamp01(x); return t * t * (3 - 2 * t) }
  * @returns {{ draw: (frame: { width: number, height: number, seconds: number, now: number }) => void, dispose: () => void }}
  */
 export function createTitleView(canvas) {
+  // the station's little craft fly slower out this window than on the map (Koda)
+  setTrafficPace(0.6)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
   renderer.setClearColor(SPACE, 1)
   canvas.style.opacity = '0'
@@ -425,6 +428,7 @@ export function createTitleView(canvas) {
       }
     },
     dispose() {
+      setTrafficPace(1)
       for (const one of Object.values(actors)) one.body.dispose?.()
       sun.dispose()
       air.dispose()

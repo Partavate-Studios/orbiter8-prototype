@@ -122,7 +122,13 @@ export function createTraffic(count, seed) {
   return { mesh, dispose: () => geometry.dispose() }
 }
 
+/** How fast the craft fly, 1 as in the game; the title's view slows them (Koda: 40% slower there). */
+let pace = 1
+export function setTrafficPace(value) {
+  pace = value
+}
+
 /** Once a frame, by any station: the clock every craft flies by (seconds). */
 export function flyTraffic(now) {
-  time.value = now / 1000
+  time.value = (now / 1000) * pace
 }

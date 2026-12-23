@@ -301,7 +301,7 @@ export default {
       onMiss: () => this.clickScene(),
       // (inside, through the glass, as it is; out on the balcony, next to a noisy lane: louder and longer, Koda)
       onFlyby: (pass) =>
-        this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0, this.stop === 'balcony' ? { loud: 2.6, long: 1.7 } : {})
+        this.flybySound?.play(pass, this.o8audio?.effectsVolume ?? 0, this.stop === 'balcony' ? { loud: 2.6, long: 1.7, reach: 1.3 } : {})
     })
     if (this.subscription) this.scene.set({ corp: this.subscription })
     await this.scene.goTo('hall', { instant: true })

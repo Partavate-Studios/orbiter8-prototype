@@ -117,7 +117,7 @@ const VEIL = {
  *   onUse?: (key: string) => void,     // a usable thing was clicked, or chosen with useFocused()
  *   onHover?: (key: string | null) => void,   // null when the pointer (or the focus) is on nothing
  *   onMiss?: () => void,               // a click on nothing (not the end of a drag)
- *   onFlyby?: (pass: { distance: number, pan: number, sweep: number, speed: number }) => void,
+ *   onFlyby?: (pass: { distance: number, pan: number, sweep: number, speed: number, in: number }) => void,
  *                                      // a flying car passes within earshot (metres; pan and sweep -1 left to 1 right;
  *                                      // sweep is the way it crosses). Rate-limited; never with reduced motion
  *   parallax?: number                  // how much the mouse shifts the view: 1 as designed, 0 off, negative the other way
@@ -126,13 +126,14 @@ const VEIL = {
 export function createIntroScene(canvas, options = {}) {
   const rightward = new THREE.Vector3()
   /** A flying car passing close, as the listener hears it: where it is (pan) and which way it crosses (sweep). */
-  function flyby({ distance, dx, dy, way, speed }) {
+  function flyby({ distance, dx, dy, way, speed, in: soon }) {
     rightward.setFromMatrixColumn(camera.matrixWorld, 0)
     options.onFlyby({
       distance,
       pan: (dx * rightward.x + dy * rightward.y) / Math.max(1, distance),
       sweep: way * rightward.z,
-      speed
+      speed,
+      in: soon
     })
   }
   const reduced = !!options.reduced
