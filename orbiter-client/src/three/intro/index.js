@@ -44,7 +44,7 @@ export const STOPS = {
   room: stop([3.7, 1.6, 2.85], [1.6, 1.1, 0.6], { yaw: [-60, 150], pitch: [-35, 30] }),
   console: stop([3.1, 1.14, 0.88], [3.1, 1.03, 0.19], { yaw: [-25, 25], pitch: [-12, 14] }),
   tv: stop([1.8, 0.92, 1.42], [1.8, 0.82, 0.22], { yaw: [-45, 45], pitch: [-15, 25] }),
-  bed: stop([0.5, 0.94, 1.5], [2.6, 0.82, 0.3], { yaw: [-70, 110], pitch: [-30, 35] }, 'vape'),
+  bed: stop([0.5, 0.94, 1.5], [1.8, 0.55, 0.25], { yaw: [-70, 110], pitch: [-30, 35] }, 'vape'),
   lying: {
     pos: v(0.62, 0.46, 0.62),
     yaw: Math.PI,
@@ -64,6 +64,7 @@ export const THINGS = [
   'switch',
   'tv',
   'bed',
+  'vape',
   'pillow',
   'window',
   'glass',
@@ -248,6 +249,7 @@ export function createIntroScene(canvas, options = {}) {
     room = buildRoom({ tvTexture: tv.texture, consoleTexture: consoleScreen.texture })
     city = buildCity({ corps, ads: art.ads })
     hand = buildHand()
+    room.things.vape = hand.vapeThing
     freeze = buildFreeze()
     world.add(room.root, city.root, hand.vapor)
     camera.add(hand.rig)
@@ -306,6 +308,9 @@ export function createIntroScene(canvas, options = {}) {
 
   const right = v(),
     forward = v()
+  /** How much the mouse sways the view at each stop (Koda: the hallway's is right; lots on the balcony). */
+  const SWAY = { balcony: { turn: 8, shift: 2 } }
+  const sway = { turn: 1, shift: 1 }
   function applyPose(dt) {
     // the drag eases to where it was pulled; the mouse's shift eases to the pointer
     const pull = 1 - Math.exp(-dt * 9)
@@ -314,13 +319,20 @@ export function createIntroScene(canvas, options = {}) {
     const follow = reduced ? 1 : 1 - Math.exp(-dt * 3.5)
     mouse.x += (mouse.toX - mouse.x) * follow
     mouse.y += (mouse.toY - mouse.y) * follow
-    const yaw = pose.yaw + look.yaw + mouse.x * 0.012 * parallax
-    const pitch = THREE.MathUtils.clamp(pose.pitch + look.pitch + mouse.y * 0.008 * parallax, -1.5, 1.5)
+    // (eased, so arriving at a stop doesn't jolt)
+    const want = SWAY[now.stop] ?? { turn: 1, shift: 1 }
+    const ease1 = 1 - Math.exp(-dt * 1.5)
+    sway.turn += (want.turn - sway.turn) * ease1
+    sway.shift += (want.shift - sway.shift) * ease1
+    const turn = parallax * sway.turn
+    const shift = parallax * sway.shift
+    const yaw = pose.yaw + look.yaw + mouse.x * 0.012 * turn
+    const pitch = THREE.MathUtils.clamp(pose.pitch + look.pitch + mouse.y * 0.008 * turn, -1.5, 1.5)
     camera.rotation.set(pitch, yaw, 0)
     forward.set(-Math.sin(yaw), 0, -Math.cos(yaw))
     right.set(Math.cos(yaw), 0, -Math.sin(yaw))
-    camera.position.copy(pose.pos).addScaledVector(right, -mouse.x * 0.045 * parallax)
-    camera.position.y += mouse.y * 0.025 * parallax
+    camera.position.copy(pose.pos).addScaledVector(right, -mouse.x * 0.045 * shift)
+    camera.position.y += mouse.y * 0.025 * shift
     // breathing, while you stand still
     if (!reduced && !motion) camera.position.y += Math.sin(now.t * 0.9) * 0.004
     camera.updateMatrixWorld()

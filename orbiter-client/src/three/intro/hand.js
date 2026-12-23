@@ -124,7 +124,11 @@ export function buildHand() {
   vape.position.set(0.022, 0.084, 0.024)
   arm.add(vape)
   const metal = std('#b9b0e0', { roughness: 0.4, metalness: 0.35 })
-  part(new THREE.CapsuleGeometry(0.0105, 0.11, 4, 14), metal, vape).rotation.z = Math.PI / 2
+  const stick = part(new THREE.CapsuleGeometry(0.0105, 0.11, 4, 14), metal, vape)
+  stick.rotation.z = Math.PI / 2
+  // what a click on the vape in your hand hits: a generous invisible box round it
+  const vapeHit = part(new THREE.BoxGeometry(0.2, 0.09, 0.09), new THREE.MeshBasicMaterial({ visible: false }), vape)
+  vapeHit.castShadow = false
   part(
     new THREE.CylinderGeometry(0.0062, 0.009, 0.022, 12),
     std('#1a1626', { roughness: 0.4 }),
@@ -195,6 +199,8 @@ export function buildHand() {
   return {
     rig,
     vapor,
+    /** The vape in your hand as a usable thing (the scene registers it as 'vape'). */
+    vapeThing: { key: 'vape', outline: [stick], hit: [vapeHit] },
     /** What it should hold: null, 'card' or 'vape'. It lowers out of sight to change. */
     hold(what) {
       state.wanted = what ?? null

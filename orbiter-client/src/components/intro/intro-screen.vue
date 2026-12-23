@@ -63,6 +63,7 @@
       <transition name="intro-grow">
         <intro-console
           v-if="overlay === 'console'"
+          ref="console"
           :style="growFrom('console')"
           :tab="consoleTab"
           :job-step="jobStep"
@@ -133,7 +134,8 @@ const LABELS = {
   door: 'Door',
   console: 'Minerva’s console',
   tv: 'TV',
-  bed: 'Vape',
+  bed: 'Bed',
+  vape: 'Vape',
   pillow: 'Pillow',
   switch: 'Light switch',
   glass: 'Balcony',
@@ -213,17 +215,19 @@ export default {
       if (this.phase !== 'lit') return []
       switch (this.stop) {
         case 'bed':
-          return ['bed', 'pillow', 'tv']
+          // (whatever you can see from the bed answers: the console and the TV too)
+          return ['vape', 'pillow', 'tv', 'console']
         case 'lying':
           return []
         case 'balcony':
-          return ['rail-console', 'inside']
-        case 'window':
-        case 'door':
+          return ['vape', 'rail-console', 'inside']
         case 'tv':
           return []
-        default:
-          return ['console', 'tv', 'bed', 'switch', 'glass', 'window', 'door']
+        default: {
+          // in the room, and at the window or the door: everything in the room but where you stand
+          const all = ['console', 'tv', 'bed', 'switch', 'glass', 'window', 'door']
+          return all.filter((key) => key !== this.stop)
+        }
       }
     },
     nameTag() {
@@ -239,16 +243,12 @@ export default {
       if (!this.power) return narrow ? '23:41 · No power' : '23:41 · Unit 7-2216 · No power'
       return narrow ? '23:41 · Curfew' : `23:41 · Curfew: ${CURFEW_WHY} · Block 7 · Unit 7-2216`
     },
+    /** Only what you must do to go on; the rest of the room is yours to find (Koda: explore, discover). */
     hint() {
-      if (this.overlayOpen || this.busy || !this.sceneReady || ['car', 'leaving', 'freeze'].includes(this.phase)) return ''
-      const back = 'Esc, B or a click on nothing steps back'
+      if (this.overlayOpen || this.busy || !this.sceneReady) return ''
       if (this.phase === 'hall') return 'Click the ID reader by the door'
       if (this.phase === 'dark') return 'Click Minerva’s console on the desk'
-      if (this.stop === 'lying') return 'Click anywhere to sit up'
-      if (this.stop === 'bed') return `Click the vape for a hit, the pillow to lie back, or the TV · ${back}`
-      if (this.stop === 'balcony') return `Click Minerva to open her console · ${back}`
-      if (this.stop !== 'room') return back
-      return 'Click a thing to use it · drag to look around'
+      return ''
     },
     /** Skipping jumps to the next thing that needs you; nothing skips a move on its way, or a transaction. */
     canSkip() {
@@ -346,6 +346,8 @@ export default {
     },
     /** Moves to a stop; nothing answers while you're on your way. */
     async goTo(stop) {
+      // the vape stays in your hand only where you sit with it: the bed (and lying there), the balcony
+      if (!['bed', 'lying', 'balcony'].includes(stop)) this.scene.set({ hand: null })
       this.stop = stop
       this.busy = true
       try {
@@ -377,10 +379,10 @@ export default {
           this.overlay = 'tv'
           return
         case 'bed':
-          if (this.stop !== 'bed') {
-            await this.goTo('bed')
-            this.scene.set({ hand: 'vape' })
-          }
+          // sit first; the vape is in your hand from there
+          this.scene.set({ hand: 'vape' })
+          return this.goTo('bed')
+        case 'vape':
           return this.hit()
         case 'pillow':
           this.scene.set({ lying: true, hand: null })
@@ -401,6 +403,11 @@ export default {
     },
     /** A click on nothing (the scene's onMiss: not the end of a drag) steps back. */
     clickScene() {
+      // with her console or the TV open, a click outside it closes it (not while it's busy: a registration, the car)
+      if (this.overlay === 'console' || this.overlay === 'tv') {
+        if (!this.$refs.console?.locked) this.back()
+        return
+      }
       if (this.busy || this.overlayOpen) return
       if (this.phase === 'lit' || this.phase === 'dark') this.back()
     },

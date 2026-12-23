@@ -375,8 +375,8 @@ export const SAY = {
   // the hallway reader
   hallway: 'Unit 7-2216. Hold your ID card to the reader to sign in.',
   known: (name) => `Card read. Welcome back, ${name}.`,
-  filed: (name) => `On file. Welcome home, ${name}.`,
-  mustFile: 'The door stays shut until a name is on file.',
+  filed: (name) => `Verified. Welcome home, ${name}.`,
+  mustFile: 'The door stays shut until you’re verified.',
   recognized: 'Card read. You’re on file. Welcome back.',
   // the dark room, as the door locks behind you
   arrive:
@@ -415,8 +415,9 @@ export const SAY = {
   opening:
     'Welcome home. This is Minerva, your building’s network. The unit stays shut until it has a registered occupant. Hold your ID card to the reader by the door, and sign in.',
   locked: 'Locked. Curfew runs until five.',
-  askName: 'Card read. No name on file for this card. What’s your name?',
-  filing: 'Filing your name.',
+  // (you've lived here a while: Minerva knows you; the name is how she checks it's you, Koda 2026-12-23)
+  askName: 'Card read. Verification step required: please provide your name.',
+  filing: 'Verifying your identity.',
   lightsOn:
     'You’re signed in. Power is on. A few things before you get comfortable. Curfew runs from ten at night until five in the morning. The door stays locked until then, and after hours, security response is not guaranteed. Your utilities need a corporate sponsor within 24 hours: choose one at the terminal on the desk. You can switch sponsors later. On Earth, it’s free. Your account is on the terminal too. I wouldn’t look at it before bed. Good luck. Statistically, you’ll need it.',
   firstBoot:

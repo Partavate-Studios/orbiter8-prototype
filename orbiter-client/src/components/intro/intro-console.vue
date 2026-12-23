@@ -296,6 +296,7 @@
                 <span v-if="letter.welcome" class="letter-logo" aria-hidden="true" v-html="logo(corp.key, 44)"></span>
                 <!-- eslint-enable vue/no-v-html -->
                 <p class="ms-cap">{{ letter.from }}</p>
+                <p v-if="pilotName" class="ms-cap letter-to">To {{ pilotName }} · Unit {{ UNIT }}</p>
                 <h3>{{ letter.subject }}</h3>
                 <p v-for="line in letter.body" :key="line">{{ line }}</p>
                 <button
@@ -639,8 +640,10 @@ export default {
       return Boolean(this.reg) || (this.view === 'Jobs' && this.jobStep === 'car')
     },
     bandText() {
-      if (!this.corp) return `Housing unit ${UNIT} · unsponsored`
-      return `${this.corp.name} sponsored housing · Unit ${UNIT}`
+      // (your name first: she knows you, Koda 2026-12-23)
+      const you = this.pilotName ? `${this.pilotName} · ` : ''
+      if (!this.corp) return `${you}Housing unit ${UNIT} · unsponsored`
+      return `${you}${this.corp.name} sponsored housing · Unit ${UNIT}`
     },
     /** The unit's mail: your sponsor's welcome first. */
     mail() {
@@ -1427,6 +1430,10 @@ button.row:focus-visible {
 .letter {
   position: relative;
   padding: 1.3em 1.5em 1.4em;
+}
+.letter .letter-to {
+  margin: 0.15em 0 0.5em;
+  opacity: 0.75;
 }
 .letter h3 {
   margin-top: 0.3em;

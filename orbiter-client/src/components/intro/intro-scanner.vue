@@ -45,7 +45,7 @@
             {{ hint }}
           </p>
           <button type="submit" class="o8-pill main big ms-main" :disabled="Boolean(problem)">
-            <i class="g-sheen" aria-hidden="true" />File with Minerva
+            <i class="g-sheen" aria-hidden="true" />Verify
           </button>
           <p class="ms-hint">Your wallet signs this: your first move on chain.</p>
         </form>
@@ -55,10 +55,10 @@
       <template v-else>
         <p id="scanner-say" class="say filed-name">{{ registration?.name }}</p>
         <p class="sub" aria-live="polite">{{ sub }}</p>
-        <ol class="ms-steps" aria-label="Filing your name">
+        <ol class="ms-steps" aria-label="Verifying your identity">
           <li class="done">Card read</li>
           <li :class="signState">Your signature</li>
-          <li :class="{ done: filed, now: status === 'sent' }">On file</li>
+          <li :class="{ done: filed, now: status === 'sent' }">Verified</li>
         </ol>
         <p v-if="status === 'confirm'" class="ms-wallet" role="status">Confirm it in your wallet</p>
         <p v-else-if="status === 'sent'" class="ms-hint" role="status">
@@ -66,7 +66,7 @@
         </p>
         <template v-else-if="failed">
           <div class="error" role="alert">
-            <p class="ms-cap">Not filed</p>
+            <p class="ms-cap">Not verified</p>
             <p>{{ failureText }}</p>
             <p class="ms-hint">{{ SAY.mustFile }}</p>
           </div>
@@ -123,7 +123,7 @@ export default {
       return this.pilotName ? SAY.known(this.pilotName) : SAY.recognized
     },
     sub() {
-      if (this.failed) return 'Not filed.'
+      if (this.failed) return 'Not verified.'
       if (this.filed) return SAY.filed(this.registration.name)
       return SAY.filing
     },
@@ -148,16 +148,16 @@ export default {
         case 'too long':
           return `At most ${NAME_MAX_LENGTH} characters.`
         case 'taken':
-          return 'That name is on file already. Names are unique.'
+          return 'That name belongs to another resident.'
         default:
-          return 'Filed with Minerva. Names are unique.'
+          return 'The name you’re registered under with Minerva.'
       }
     },
     /** Why it wasn't filed, plainly. */
     failureText() {
       switch (this.registration?.failure) {
         case 'rejected':
-          return 'You declined in your wallet, so nothing was signed and nothing was filed.'
+          return 'You declined in your wallet, so nothing was signed and you’re not verified.'
         case 'pending':
           return 'Your wallet already has a request waiting. Open it, finish or cancel that one, then try again.'
         default:
