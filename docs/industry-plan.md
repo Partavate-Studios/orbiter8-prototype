@@ -51,6 +51,11 @@ The only autofactory big enough to build a new Orbiter 8 would be in orbit aroun
 intense solar energy. Koda has more to go with this; it's written down here to come back to. (It
 bears on open question 8, a second Orbiter 8, and on which of the three autofactories builds ships.)
 
+## Koda's notes on developing planets (2026-12-22)
+
+Domes and atmosphere, the citadel as power, colonists or robots, planet mining, real production and
+the ship-building autofactories at other stars: [`planet-development.md`](planet-development.md).
+
 ## The drones' names (Claude's suggestions)
 
 Two short names that read as a pair, work as button labels on a phone, and say what the drone does

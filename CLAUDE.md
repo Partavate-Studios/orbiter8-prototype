@@ -74,7 +74,8 @@ asking him); and it gives where things stand, how to run and see the game, and w
 - `docs/review.md`: every call made while working without Koda; its end lists what still waits on him.
 - `docs/ui-plan.md`: the UI plan from Koda's 2026-11-21 direction, with its build log.
 - `docs/expansion-plan.md` (belts, drones, bays; built) and `docs/industry-plan.md` (autofactories,
-  drones that build, cargo ships; design only, open questions).
+  drones that build, cargo ships; design only, open questions). `docs/planet-development.md`: Koda's
+  notes on building out a planet on its map (domes, power, colonists or robots, mining; design only).
 - `newsroom/`: the news and information portal (design only, 2026-11-29): a system on Koda's machines that
   watches the contracts and publishes news as static files, read by a portal in Minerva's console. Start with its README.
 - `docs/archive/`: finished briefs and historical documents, kept for the record.

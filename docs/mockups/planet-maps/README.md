@@ -59,6 +59,11 @@ pixel. The map is painted once into a small picture and reused. Two ways to put 
 
 **32 × 16 is enough** for a planet to look like its own place from orbit.
 
+## Koda's notes (2026-12-22)
+
+How building on these maps could work (domes, the citadel's power range, buildings bigger than a tile,
+colonists or robots): [`docs/planet-development.md`](../../planet-development.md).
+
 ## Open questions
 
 - **A ball or a doughnut?** Looping north–south as well as east–west makes the world a doughnut:
