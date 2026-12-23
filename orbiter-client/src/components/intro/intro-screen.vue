@@ -500,17 +500,23 @@ export default {
 
     // ---- the console: the power, the sponsor, the job
     async toConsole(fromRail = false) {
-      if (!fromRail) await this.goTo('console')
+      // In the dark, a click on the terminal does one thing: the power, from where you stand, and you watch
+      // the lamps come up. Minerva says it in a notice; her console opens on the next click (Koda: going
+      // into it to turn the power on felt clunky, more so with a sponsor already chosen). Skipping opens it.
       if (this.phase === 'dark') {
         this.busy = true
+        if (this.stop !== 'room') await this.scene.goTo('room')
+        this.stop = 'room'
         await this.scene.play('powerOn')
         this.busy = false
         this.power = true
         this.phase = 'lit'
         this.scene.set({ power: true, tv: this.corp ? 'ads' : 'sponsor' })
         this.o8audio?.startRadio()
-        this.powerFresh = true
+        this.say('Minerva', this.corp ? SAY.powerOnSponsored(this.corp.name) : SAY.powerOn, { hold: true })
+        if (!this.skipping) return
       }
+      if (!fromRail) await this.goTo('console')
       this.openConsole()
     },
     openConsole(tab, jobStep) {

@@ -386,6 +386,8 @@ export const SAY = {
   curfew:
     'Locked. Curfew runs from ten at night until five in the morning. There’s violence in Block 7 tonight, and nobody is paid to come if you call.',
   // the console's first open, as the lights come on
+  // the power on from the terminal, when your sponsor already pays for it (a pilot back after a reload)
+  powerOnSponsored: (corpName) => `Power is on. ${corpName} has your utilities. Welcome home.`,
   powerOn:
     'Power is on, for now. Please select a corporate sponsor within 24 hours to prevent any interruption to your utilities.',
   sponsorless: 'You have no sponsor. Compare them here; your utilities run on a 24-hour grace until you choose.',
