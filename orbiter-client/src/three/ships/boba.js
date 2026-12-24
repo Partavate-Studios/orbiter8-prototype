@@ -1,7 +1,9 @@
-// The Boba in 3D: the fleet's third ship design (sdk/src/ship-designs.js `boba`), corporation Y's,
-// built from its outline (parts.js). The outline gives what it looks like from above; the rest is
-// invented for a ship that is all armor: rounded and heavy, a blunt pointed nose, two thick mantles
-// swept back over its shoulders and hanging a little, a broad stern with two engines.
+// The Boba in 3D: the fleet's third ship design (sdk/src/ship-designs.js `boba`), corporation Y's
+// Heirloom, built from its outline (parts.js). The outline gives what it looks like from above; the
+// rest is invented for a ship that is all armor: rounded and heavy, a blunt pointed nose, a broad stern
+// with two engines, and a weapons platform over each shoulder (Koda, 2026-12-23: a spacecraft needs no
+// wings; these carry the guns, held off the core so that a hit out there leaves the core alive). The
+// platforms are level gun decks with turrets on them, a dark neck between each and the core.
 //
 // Axes and size match the Orbiter 8's model: nose +Y, dorsal +X, sides ±Z, one unit long.
 import * as THREE from 'three'
@@ -9,7 +11,7 @@ import { shipGroup, shipKit, shipPaints } from './parts.js'
 
 /** The outline: its design, its length (tail to nose) and where its axis runs. */
 export const BOBA_OUTLINE = { design: 'boba', length: 1502, axis: 775 }
-const { u, loft, slab, bell } = shipKit(BOBA_OUTLINE.length)
+const { u, along, loft, slab, bell } = shipKit(BOBA_OUTLINE.length)
 
 // The nose: its half width at stations back from the tip (read off the outline's curve).
 const NOSE = [[1112, 329], [1200, 292], [1280, 255], [1393, 171], [1450, 118], [1485, 62], [1500, 14]]
@@ -18,8 +20,38 @@ const MANTLE = [[1112, 290], [1112, 552], [1055, 640], [981, 672], [538, 772], [
 const PLATE = [[1065, 345], [1065, 545], [981, 618], [640, 700], [760, 400]]
 // The stern: widest near the back; two engines 206.5 either side of the axis.
 const ENGINE = { out: 206.5, half: 129, back: 0 }
-/** How far the mantles hang, in degrees. */
-const HANG = 13
+// The body's sections, stern first (as every loft's: listed nose first, its faces were turned inside
+// out and it looked see-through): round behind the nose, broadening and squaring off to the stern.
+const BODY = [
+  { at: 66, half: 452, up: 178, down: 160, power: 4 },
+  { at: 157, half: 498, up: 200, down: 178, power: 4 },
+  { at: 330, half: 465, up: 205, down: 180, power: 4 },
+  { at: 500, half: 400, up: 215, down: 185, power: 3.6 },
+  { at: 600, half: 310, up: 240, down: 195, power: 3 },
+  { at: 720, half: 300, up: 250, down: 200, power: 2.6 },
+  { at: 1100, half: 320, up: 258, down: 200, power: 2.2 }
+]
+/** A platform's deck: its top's height above the axis, and how thick it is. */
+const DECK = { top: 180, thick: 120 }
+// A platform's turrets, front to back: [station, out from the axis, radius, how far its guns reach].
+const TURRETS = [[975, 445, 56, 62], [842, 558, 50, 56], [704, 628, 42, 48]]
+
+/** The body's section at a station, `grow` larger all round (for a belt that sits on it). */
+function bodyAt(at, grow = 0) {
+  const i = Math.max(1, BODY.findIndex((s) => s.at >= at))
+  const [a, b] = [BODY[i - 1], BODY[i]]
+  const t = (at - a.at) / (b.at - a.at)
+  const mix = (key) => a[key] + (b[key] - a[key]) * t
+  return { at, half: mix('half') + grow, up: mix('up') + grow, down: mix('down') + grow, power: mix('power') }
+}
+
+/** A point on the nose's skin: at a station, `angle` round from its top (radians), in outline units. */
+function nosePoint(at, angle) {
+  const i = Math.max(1, NOSE.findIndex((s) => s[0] >= at))
+  const [[a, ha], [b, hb]] = [NOSE[i - 1], NOSE[i]]
+  const half = ha + ((hb - ha) * (at - a)) / (b - a)
+  return new THREE.Vector3(Math.cos(angle) * half * 0.8, at, Math.sin(angle) * half)
+}
 
 /**
  * The Boba, one unit long in the model's axes.
@@ -31,38 +63,35 @@ export function createBobaHull() {
 
   // the nose: a blunt point, a little flatter below than above
   add(loft(NOSE.map(([at, half]) => ({ at, half, up: half * 0.8, down: half * 0.62 }))), paints.hull)
-  // a dark collar where it meets the body
-  add(loft([{ at: 1082, half: 338, up: 272, down: 212 }, { at: 1122, half: 338, up: 272, down: 212 }]), paints.dark)
-  // its window: a dark blister along the top of the nose
-  add(
-    loft(
-      [
-        { at: 1150, half: 30, up: 12, lift: 246 },
-        { at: 1215, half: 150, up: 60, lift: 205 },
-        { at: 1320, half: 118, up: 52, lift: 152 },
-        { at: 1410, half: 46, up: 24, lift: 108 },
-        { at: 1440, half: 10, up: 6, lift: 92 }
-      ],
-      20
-    ),
-    paints.glass
-  )
+  // a collar where it meets the body: a brown band, a dark seam either side of it
+  add(loft([{ at: 1076, half: 334, up: 268, down: 209 }, { at: 1128, half: 334, up: 268, down: 209 }]), paints.dark)
+  add(loft([{ at: 1086, half: 341, up: 275, down: 214 }, { at: 1118, half: 341, up: 275, down: 214 }]), paints.third)
+  // its windows: portholes in brown rims, in rows over the top of the nose, each set into the skin
+  // (Koda, 2026-12-23: no great windshield on a ship this size; a treatment of its own)
+  const UP = new THREE.Vector3(0, 1, 0)
+  for (const [at, reach, step] of [[1168, 63, 10.5], [1236, 57.75, 10.5], [1304, 52.5, 10.5]]) {
+    for (let turn = -reach; turn <= reach + 0.01; turn += step) {
+      const angle = THREE.MathUtils.degToRad(turn)
+      const p = nosePoint(at, angle)
+      const round = nosePoint(at, angle + 0.01).sub(nosePoint(at, angle - 0.01))
+      const length = nosePoint(at + 2, angle).sub(nosePoint(at - 2, angle))
+      const out = new THREE.Vector3().crossVectors(length, round).normalize()
+      if (out.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) out.negate()
+      for (const [radius, deep, paint] of [[18, 9, paints.third], [11, 12, paints.window]]) {
+        const disc = add(new THREE.CylinderGeometry(u(radius), u(radius), u(deep), 14), paint)
+        disc.quaternion.setFromUnitVectors(UP, out)
+        // (sunk a little: the skin is in flat facets, just inside its true curve)
+        disc.position.set(u(p.x - out.x * 2), along(p.y) - u(out.y * 2), u(p.z - out.z * 2))
+      }
+    }
+  }
+  // a brown ram on its tip
+  add(loft(NOSE.slice(-3).map(([at, half]) => ({ at, half: half + 3, up: half * 0.8 + 3, down: half * 0.62 + 3 }))), paints.third)
 
-  // the body: round behind the nose, broadening and squaring off to the stern (its stations stern
-  // first, as every loft's: listed nose first, its faces were turned inside out and it looked see-through)
-  add(
-    loft([
-      { at: 66, half: 452, up: 178, down: 160, power: 4 },
-      { at: 157, half: 498, up: 200, down: 178, power: 4 },
-      { at: 330, half: 465, up: 205, down: 180, power: 4 },
-      { at: 500, half: 400, up: 215, down: 185, power: 3.6 },
-      { at: 600, half: 310, up: 240, down: 195, power: 3 },
-      { at: 720, half: 300, up: 250, down: 200, power: 2.6 },
-      { at: 1100, half: 320, up: 258, down: 200, power: 2.2 }
-    ]),
-    paints.hull
-  )
-  // armor along its back: a long hump (in its second color, as the mantles are), and a dark plate either side of it on the stern
+  // the body, and brown belts round it: one behind the platforms, one across the stern
+  add(loft(BODY), paints.hull)
+  for (const [from, to] of [[618, 656], [236, 270]]) add(loft([bodyAt(from, 7), bodyAt(to, 7)]), paints.third)
+  // armor along its back: a long hump (in its second color, as the mantles are), and a brown plate either side of it on the stern
   add(
     loft([
       { at: 180, half: 120, up: 60, lift: 190, power: 3 },
@@ -78,21 +107,29 @@ export function createBobaHull() {
         { at: 150, half: 110, up: 22, lift: 190, out: side * 310, power: 5 },
         { at: 450, half: 100, up: 22, lift: 200, out: side * 290, power: 5 }
       ]),
-      paints.dark
+      paints.third
     )
   }
 
-  // the mantles: thick armor over each shoulder, swept back and hanging a little
+  // the weapons platforms: a level gun deck over each shoulder, a dark neck holding it off the core,
+  // a brown armor plate on it carrying three turrets, and a magazine slung under it
   for (const side of [1, -1]) {
-    const pivot = new THREE.Group()
-    pivot.position.set(u(120), 0, u(side * 290))
-    pivot.rotation.y = side * THREE.MathUtils.degToRad(HANG)
-    group.add(pivot)
-    const outline = (points) => (shape) => points.forEach(([x, z], i) => (i ? shape.lineTo(x, side * (z - 290)) : shape.moveTo(x, side * (z - 290))))
-    add(slab(outline(MANTLE), { thick: 120, bevel: 38, lift: -60 }), paints.second, pivot)
-    add(slab(outline(PLATE), { thick: 30, bevel: 9, lift: 48 }), paints.dark, pivot)
-    // (a lit strip along its outer edge)
-    add(slab(outline([[960, 680], [560, 770], [560, 748], [960, 658]]), { thick: 20, bevel: 5, lift: 52 }), paints.trim, pivot)
+    const outline = (points) => (shape) => points.forEach(([x, z], i) => (i ? shape.lineTo(x, side * z) : shape.moveTo(x, side * z)))
+    add(slab(outline(MANTLE), { thick: DECK.thick, bevel: 38, lift: DECK.top - DECK.thick }), paints.second)
+    add(slab(outline([[750, 240], [750, 345], [1095, 345], [1095, 240]]), { thick: 90, bevel: 10, lift: DECK.top - 105 }), paints.dark)
+    add(slab(outline(PLATE), { thick: 30, bevel: 9, lift: DECK.top - 12 }), paints.third)
+    add(slab(outline(PLATE), { thick: 56, bevel: 14, lift: DECK.top - DECK.thick - 40 }), paints.dark)
+    const deck = DECK.top + 18
+    for (const [at, out, radius, reach] of TURRETS) {
+      // (a cylinder stands along the ship; turned, it stands up from the deck, its first radius at the foot)
+      const stand = (foot, top, from, to) => new THREE.CylinderGeometry(u(foot), u(top), u(to - from), 20).rotateZ(Math.PI / 2).translate(u((from + to) / 2), along(at), u(side * out))
+      add(stand(radius * 1.06, radius, deck - 8, deck + 14), paints.dark)
+      add(stand(radius * 0.8, radius * 0.62, deck + 14, deck + 46), paints.hull)
+      for (const gun of [-1, 1]) {
+        const barrel = new THREE.CylinderGeometry(u(6.5), u(6.5), u(radius * 0.5 + reach), 8)
+        add(barrel, paints.dark).position.set(u(deck + 30), along(at + radius * 0.25 + (radius * 0.5 + reach) / 2), u(side * out + gun * radius * 0.26))
+      }
+    }
   }
 
   // the engines: two housings on the stern, each with a round bell and its light

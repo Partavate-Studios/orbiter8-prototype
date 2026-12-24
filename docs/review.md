@@ -1501,6 +1501,17 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
   the edge trims looked poor). Next: its "wings" as weapons platforms, a light chocolate brown as the
   complement, a new skin by Fable.
 
+- **B5. Heirloom: weapons platforms and a three-color skin** (Fable, boba.js; `third` in `LIVERIES.Y`).
+  The model did change for the new intent: the "wings" no longer hang 13 degrees, they are level gun decks
+  (a gun wants a level deck and a clear sky), each with a dark neck between it and the core, a brown armor
+  plate carrying three twin-gun turrets, and a dark magazine slung under it. From above the shape is the
+  outline's own (level, a platform's tip sits about 1% further out than when it hung; nothing else moved).
+  The skin: green core, teal platforms and spine, and a light chocolate brown (`0x8f6446`) for the lines:
+  the collar, a belt behind the platforms and one across the stern, the stern plates, the deck plates, a
+  ram on the nose tip. The windshield is gone: three rows of brown-rimmed portholes over the nose, set
+  into the skin. The ivory edge strip went with the hang. **For Koda:** the porthole and turret sizes and
+  the belts' places are first guesses.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
