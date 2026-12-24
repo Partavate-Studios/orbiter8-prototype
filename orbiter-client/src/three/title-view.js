@@ -106,6 +106,8 @@ STAY.open = STAY.shut + STAY.docked
 STAY.out = STAY.open + STAY.clamp
 STAY.leave = STAY.out + STAY.slide
 STAY.all = STAY.leave + STAY.arrive
+/** How long (s) on each side of its stop it takes to roll belly in, and of its leaving to roll level. */
+const ROLL_S = 3
 // The lamps on it. Two pan: each on the mast of a corner tower (the model's, 30° either side of the
 // pad), its pool of light wandering slowly along the ship and up and down it. One floods it softly from over
 // the pad, so it's never lost against the night side.
@@ -364,6 +366,7 @@ export function createTitleView(canvas) {
   const nose = pad.along // (as the game docks it; its lettering then reads the right way from the window)
   const berth = pad.out.clone().multiplyScalar(REACH + ORBITER8_BELLY)
   const place = v()
+  const upward = v()
   // (?dockShip=moonbeam, in development: that ship at the pad every stay, to look at how it's held)
   const DOCK_SHIP = import.meta.env?.DEV ? new URLSearchParams(location.search).get('dockShip') : null
   const stay = { index: null, design: dockers[DOCK_SHIP] ? DOCK_SHIP : 'orbiter8' }
@@ -416,7 +419,11 @@ export function createTitleView(canvas) {
       const burn = Math.max(coming > 0.02 ? 0.35 + 0.65 * coming : 0, going > 0 ? Math.min(1, 0.3 + going * 3) : 0)
       for (const rig of Object.values(dockers)) rig.rig.visible = false
       place.copy(pad.out).multiplyScalar(REACH + half + off).addScaledVector(nose, ahead - HOLD)
-      dockers[stay.design].put(place, nose, pad.out, burn)
+      // level on the way in, rolled belly to the pad just before it slides in, and level again as it
+      // goes (Koda: they came in already rolled)
+      const rolled = t < STAY.open ? ease((t - STAY.arrive + ROLL_S) / (ROLL_S * 2)) : 1 - ease((t - STAY.leave + ROLL_S) / (ROLL_S * 2))
+      upward.copy(Z).multiplyScalar(Math.cos(rolled * Math.PI / 2)).addScaledVector(pad.out, Math.sin(rolled * Math.PI / 2))
+      dockers[stay.design].put(place, nose, upward, burn)
       // the clamp: out and open while a ship is by the pad, shut and lit on the one it holds, folded away between ships
       const by = t > STAY.arrive * 0.6 && t < STAY.leave
       const open = t < STAY.open ? 1 - ease((t - STAY.in) / STAY.clamp) : ease((t - STAY.open) / STAY.clamp)
