@@ -71,6 +71,31 @@ const REACH = DOCK_3D.face + DOCK_3D.gap
 // its middle, in the strut (Koda). The same for every hull.
 const HOLD = (0.5 + AHEAD.flying - 0.42 * SHAPE.S) * 7.5
 const ORBITER8_BELLY = SHAPE.hull * 7.5
+/** How far the clamp's fingers slide past its head onto another hull, and their room beside it. */
+const FINGERS = { deep: 0.45, room: 0.08, span: 0.4 }
+
+/**
+ * The clamp fitted to a hull where it holds it (Koda: it cut into Longshot). The ship stands off the pad
+ * by its deepest point anywhere, but where the clamp holds it the hull can sit higher (a gap the head
+ * reaches across), and be wider than it is deep (the fingers close beside its belly there, not inside it).
+ * Measured in the rig as made: z up from the belly, y along the ship (the nose at -y), x across.
+ */
+function clampFit(hull, belly) {
+  hull.updateMatrixWorld(true)
+  const point = new THREE.Vector3()
+  const near = []
+  hull.traverse((mesh) => {
+    if (!mesh.isMesh) return
+    const position = mesh.geometry.attributes.position
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld)
+      if (Math.abs(point.y + HOLD) < FINGERS.span) near.push([point.z + belly, Math.abs(point.x)])
+    }
+  })
+  const bottom = Math.min(...near.map(([up]) => up))
+  const wide = Math.max(0.2, ...near.filter(([up]) => up < bottom + FINGERS.deep).map(([, across]) => across))
+  return { gap: bottom, grip: wide + FINGERS.room, deep: FINGERS.deep }
+}
 // Its comings and goings, in seconds of one ship's stay: it flies in along the pad's face and stops
 // `off` out from its berth, slides in, the clamp shuts; later the clamp opens, it slides out and flies
 // on the way it was heading. `lead`: where in a stay the view opens (docked, a while before it leaves).
@@ -163,6 +188,8 @@ export function createTitleView(canvas) {
     let body = null
     let plumes = []
     let belly = ORBITER8_BELLY
+    // how the clamp holds it (null: the Orbiter 8's, sized by its round belly)
+    let hold = null
     if (design === 'orbiter8') {
       body = createShip(sprite.object)
       body.group.scale.setScalar(SHIP)
@@ -177,6 +204,7 @@ export function createTitleView(canvas) {
       rig.add(hull)
       // its belly's depth, below its middle (the rig is still where it was made: at the origin, unturned)
       belly = Math.max(0.3, -new THREE.Box3().setFromObject(hull).min.z)
+      hold = clampFit(hull, belly)
       const shape = new THREE.CylinderGeometry(1, 0.72, 1, 16, 1, true).translate(0, -0.5, 0)
       plumes = nozzles.flatMap((nozzle) =>
         [[1, 0.32], [0.55, 0.5]].map(([wide, bright]) => {
@@ -196,6 +224,7 @@ export function createTitleView(canvas) {
     return {
       rig,
       belly,
+      hold,
       /** Shows it: where, which way its nose points, which way its back faces, its engines (0 off to 1 in flight) and its size. */
       put(place, forward, up = Z, burn = 1, grown = 1) {
         back.copy(forward).normalize().negate()
@@ -335,7 +364,9 @@ export function createTitleView(canvas) {
   const nose = pad.along // (as the game docks it; its lettering then reads the right way from the window)
   const berth = pad.out.clone().multiplyScalar(REACH + ORBITER8_BELLY)
   const place = v()
-  const stay = { index: null, design: 'orbiter8' }
+  // (?dockShip=moonbeam, in development: that ship at the pad every stay, to look at how it's held)
+  const DOCK_SHIP = import.meta.env?.DEV ? new URLSearchParams(location.search).get('dockShip') : null
+  const stay = { index: null, design: dockers[DOCK_SHIP] ? DOCK_SHIP : 'orbiter8' }
   const aim = v()
   const pass = { index: null, rig: null, from: v(), to: v() }
 
@@ -372,7 +403,7 @@ export function createTitleView(canvas) {
       const clock = seconds + STAY.lead
       const index = Math.floor(clock / STAY.all)
       if (index !== stay.index) {
-        if (stay.index != null) stay.design = PASSING.designs[Math.floor(Math.random() * PASSING.designs.length)]
+        if (stay.index != null && !dockers[DOCK_SHIP]) stay.design = PASSING.designs[Math.floor(Math.random() * PASSING.designs.length)]
         stay.index = index
       }
       const t = clock - index * STAY.all
@@ -389,8 +420,8 @@ export function createTitleView(canvas) {
       // the clamp: out and open while a ship is by the pad, shut and lit on the one it holds, folded away between ships
       const by = t > STAY.arrive * 0.6 && t < STAY.leave
       const open = t < STAY.open ? 1 - ease((t - STAY.in) / STAY.clamp) : ease((t - STAY.open) / STAY.clamp)
-      const grip = Math.min(half, 1.8)
-      station.body.setClamp?.(PAD, by ? { reach: REACH, grip, deep: grip * 1.15, open: 0.05 + 0.95 * open, lit: 1 - open } : null)
+      const fit = dockers[stay.design].hold ?? { gap: 0, grip: Math.min(half, 1.8), deep: Math.min(half, 1.8) * 1.15 }
+      station.body.setClamp?.(PAD, by ? { reach: REACH + fit.gap, grip: fit.grip, deep: fit.deep, open: 0.05 + 0.95 * open, lit: 1 - open } : null)
 
       // the lamps on it
       for (const lamp of PANNING) {
