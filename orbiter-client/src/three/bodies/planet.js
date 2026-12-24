@@ -36,11 +36,12 @@ const CITY_STRENGTH = 1.4
 function paintCities(map, id) {
   const W = 1024
   const H = 512
-  const look = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true })
-  look.drawImage(map, 0, 0, W, H)
-  const ground = look.getImageData(0, 0, W, H).data
+  // the map's own pixels (libs/planet-texture.js keeps them), read at this picture's scale
+  const source = map.pixels ?? readBack(map)
+  const ground = source.data
+  const [sx, sy] = [source.width / W, source.height / H]
   const isLand = (x, y) => {
-    const at = (((y | 0) % H) * W + (((x | 0) % W) + W) % W) * 4
+    const at = ((Math.floor((((y | 0) % H) + 0.5) * sy) * source.width) + Math.floor((((((x | 0) % W) + W) % W) + 0.5) * sx)) * 4
     const [r, g, b] = [ground[at], ground[at + 1], ground[at + 2]]
     const water = b > r + 25 && b >= g - 10
     const ice = r > 200 && g > 200 && b > 200
@@ -50,15 +51,19 @@ function paintCities(map, id) {
   const next = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
   // a few dozen centres where people gather, the rest scattered thinly
   const centres = Array.from({ length: 140 }, () => [next() * W, H * (0.2 + 0.6 * next())]).filter(([x, y]) => isLand(x, y))
-  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
-  const pen = canvas.getContext('2d')
-  pen.fillStyle = '#000'
-  pen.fillRect(0, 0, W, H)
-  pen.globalCompositeOperation = 'lighter'
+  // (painted into the pixels directly, each dot adding its light by how much of a pixel it covers: as
+  // 40,000 canvas rectangles it held the title up for seconds)
+  const light = new Float32Array(W * H)
   const dot = (x, y, size, bright) => {
     if (!isLand(x, y)) return
-    pen.fillStyle = `rgba(255,255,255,${bright.toFixed(3)})`
-    pen.fillRect(x, y, size, size)
+    for (let py = Math.floor(y); py < y + size; py++) {
+      const tall = Math.min(py + 1, y + size) - Math.max(py, y)
+      if (py < 0 || py >= H || tall <= 0) continue
+      for (let px = Math.floor(x); px < x + size; px++) {
+        const wide = Math.min(px + 1, x + size) - Math.max(px, x)
+        if (px >= 0 && px < W && wide > 0) light[py * W + px] += bright * wide * tall
+      }
+    }
   }
   for (const [cx, cy] of centres) {
     const spread = 6 + next() * 22
@@ -69,10 +74,23 @@ function paintCities(map, id) {
     }
   }
   for (let n = 0; n < 9000; n++) dot(next() * W, H * (0.12 + 0.76 * next()), 1, 0.15 + 0.35 * next())
+  const canvas = Object.assign(document.createElement('canvas'), { width: W, height: H })
+  const pixels = new ImageData(W, H)
+  for (let i = 0; i < light.length; i++) {
+    const v = Math.min(255, Math.round(light[i] * 255))
+    pixels.data[i * 4] = pixels.data[i * 4 + 1] = pixels.data[i * 4 + 2] = v
+    pixels.data[i * 4 + 3] = 255
+  }
+  canvas.getContext('2d').putImageData(pixels, 0, 0)
   const sheet = new THREE.CanvasTexture(canvas)
   sheet.colorSpace = THREE.SRGBColorSpace
   sheet.wrapS = THREE.RepeatWrapping
   return sheet
+}
+
+/** A canvas's pixels, read back (slow: only for a map that didn't come with its own). */
+function readBack(map) {
+  return map.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, map.width, map.height)
 }
 
 /** Adds the city lights to a planet's ground: added light, faded out wherever the star's light falls. */

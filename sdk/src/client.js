@@ -30,6 +30,12 @@ export const SLIPPAGE = 0.02
 /** How far back events are kept: recent trades (docking), chat, registrations; and the siege feed. */
 const LOOKBACK_BLOCKS = 20_000
 const FEED_LOOKBACK_BLOCKS = 50_000
+/**
+ * And at most this many of each kind, the latest (sdk/event-log.js `most`): a busy galaxy fits tens of
+ * thousands of trades in the window. A pilot whose last trade or arrival is older than these is placed
+ * as if it weren't known (at the star, or a planet of theirs).
+ */
+const EVENTS_KEPT = 2000
 /** How many ships a star system shows at most: the player's own and the most recently active (Koda, 2026-12-20). */
 export const SHIPS_SHOWN = 20
 /** How much more recent (in blocks) another pilot must be to take a shown ship's place among them. */
@@ -1059,11 +1065,11 @@ export function createGameClient() {
       pilotsBlock = discoveredBlock = callsignsBlock = startBlock - 1
       callsignOf.clear()
       logs = {
-        trades: createEventLog({ read: game.trades, lookback: LOOKBACK_BLOCKS, startBlock }),
-        arrivals: createEventLog({ read: game.arrivals, lookback: LOOKBACK_BLOCKS, startBlock }),
-        broadcasts: createEventLog({ read: game.broadcasts, lookback: LOOKBACK_BLOCKS, startBlock }),
-        registrations: createEventLog({ read: game.registrations, lookback: LOOKBACK_BLOCKS, startBlock }),
-        feed: createEventLog({ read: game.siegeEvents, lookback: FEED_LOOKBACK_BLOCKS, startBlock })
+        trades: createEventLog({ read: game.trades, lookback: LOOKBACK_BLOCKS, startBlock, most: EVENTS_KEPT }),
+        arrivals: createEventLog({ read: game.arrivals, lookback: LOOKBACK_BLOCKS, startBlock, most: EVENTS_KEPT }),
+        broadcasts: createEventLog({ read: game.broadcasts, lookback: LOOKBACK_BLOCKS, startBlock, most: EVENTS_KEPT }),
+        registrations: createEventLog({ read: game.registrations, lookback: LOOKBACK_BLOCKS, startBlock, most: EVENTS_KEPT }),
+        feed: createEventLog({ read: game.siegeEvents, lookback: FEED_LOOKBACK_BLOCKS, startBlock, most: 2 * EVENTS_KEPT })
       }
       ;[state.universe, state.economy, state.rules] = await Promise.all([
         game.universe(),

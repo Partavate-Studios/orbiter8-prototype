@@ -230,11 +230,11 @@ export function createGame(runner, addresses, { startBlock = 0, logChunk } = {})
   const deeds = addresses.deeds ? new Contract(addresses.deeds, DEEDS_ABI, runner) : null
   const provider = runner.provider ?? runner
   /** Events after `fromBlock` (exclusive) up to the latest block, and that block: for reading only what's new. */
-  const since = async (contract, filter, fromBlock) => {
+  const since = async (contract, filter, fromBlock, options) => {
     fromBlock = Math.max(fromBlock, startBlock - 1)
     const latest = await provider.getBlockNumber()
     if (latest <= fromBlock) return { logs: [], toBlock: fromBlock }
-    return { logs: await queryChunked(contract, filter, fromBlock + 1, latest, logChunk), toBlock: latest }
+    return { logs: await queryChunked(contract, filter, fromBlock + 1, latest, logChunk, options), toBlock: latest }
   }
 
   const game = {
@@ -460,7 +460,7 @@ export function createGame(runner, addresses, { startBlock = 0, logChunk } = {})
 
     /** Stars discovered after `fromBlock` (Galaxy's Discovered events): how many, and the block read up to. */
     async discoveriesSince(fromBlock = -1) {
-      const { logs, toBlock } = await since(galaxy, galaxy.filters.Discovered(), fromBlock)
+      const { logs, toBlock } = await since(galaxy, galaxy.filters.Discovered(), fromBlock, { raw: true })
       return { count: logs.length, toBlock }
     },
 

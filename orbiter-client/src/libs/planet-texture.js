@@ -271,6 +271,8 @@ function paintWrap(map) {
     }
   }
   ctx.putImageData(out, 0, 0)
+  // (its pixels kept with it, for whoever reads them: the city lights; reading a canvas back is slow)
+  canvas.pixels = out
   return canvas
 }
 

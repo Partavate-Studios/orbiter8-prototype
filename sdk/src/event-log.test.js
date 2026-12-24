@@ -59,3 +59,22 @@ describe('createEventLog', () => {
     expect(reads).toEqual([[500, 700]])
   })
 })
+
+describe('createEventLog with a cap', () => {
+  it('reads back from the newest block only until it has the latest `most`, then keeps that many', async () => {
+    // one event a block, blocks 0 to 9,999
+    const reads = []
+    const read = async (from, to) => (reads.push([from, to]), Array.from({ length: to - from + 1 }, (_, i) => ({ block: from + i })))
+    const log = createEventLog({ read, lookback: 20_000, most: 500 })
+    const items = await log.update(9_999)
+    expect(items.length).toBe(500)
+    expect(items[0].block).toBe(9_500)
+    expect(items.at(-1).block).toBe(9_999)
+    // it never read the old blocks
+    expect(Math.min(...reads.map(([from]) => from))).toBeGreaterThan(9_000)
+    // new blocks are added and the oldest dropped
+    const later = await log.update(10_009)
+    expect(later.length).toBe(500)
+    expect(later.at(-1).block).toBe(10_009)
+  })
+})
