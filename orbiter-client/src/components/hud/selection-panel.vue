@@ -14,7 +14,8 @@
        the actions are round the selection's ring (ring-menu.vue). The number keys still press them. -->
   <div class="selection" :class="{ sheet, corner: inCorner }" :style="themeVars">
     <!-- (in the corner, a menu covers it: away while one is up) -->
-    <system-strip v-if="(!sheet || selected != null) && !(inCorner && menuOpen)" class="strip" :compact="sheet" />
+    <!-- (not on the ring's HUD: the star's own menu lists every planet now; Koda, 2026-12-23) -->
+    <system-strip v-if="(!sheet || selected != null) && !inCorner" class="strip" :compact="sheet" />
 
     <div v-if="object && !inCorner" class="card3 g-fr" :class="{ ship: isShip, besieged, listed: listOpen }">
       <!-- the corner brackets, in the home's color (not on the ship's card: Koda's purple frame) -->

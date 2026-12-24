@@ -199,12 +199,13 @@ describe('HUD', () => {
     expect(problems).toEqual([])
   })
 
-  it('holds no card in the corner: the strip of bodies, and everything about a thing under its "i"', async () => {
+  it('holds no card in the corner, nor the strip of bodies: everything about a thing is under its "i"', async () => {
     ui.selectSprite(null)
     await settle()
     expect(ui.selected).toBe(null)
     expect(root.querySelector('.card3')).toBe(null)
-    expect(root.querySelector('.system-strip')).not.toBe(null)
+    // (the star's menu lists the planets now: no strip on the ring's HUD; Koda, 2026-12-23)
+    expect(root.querySelector('.system-strip')).toBe(null)
     // (nothing selected: nothing to tell)
     ui.openMenu('info')
     await settle()
@@ -222,7 +223,8 @@ describe('HUD', () => {
     expect(problems).toEqual([])
   })
 
-  it('steps through the system from the strip on the card', async () => {
+  it("steps through the system from a phone's strip", async () => {
+    ui.calculateViewableArea({ x: 390, y: 844 })
     ui.selectSprite('star')
     await settle()
     root.querySelector('.system-strip [aria-label="Next"]').click()

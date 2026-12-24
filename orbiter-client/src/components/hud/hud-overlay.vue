@@ -356,7 +356,7 @@ export default {
   right: calc(var(--edge) - 4px + env(safe-area-inset-right));
   bottom: calc(var(--edge) - 4px + env(safe-area-inset-bottom));
 }
-/* (the planets' strip stands beside the lists' gem) */
+/* (clear of the lists' gem) */
 .ring .selected {
   right: calc(var(--edge) + 62px + env(safe-area-inset-right));
 }
