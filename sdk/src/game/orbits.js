@@ -115,16 +115,35 @@ export function shipOrbitRadius(planetSize) {
 export const SHIP_ORBIT_SPEED = halfway(2500, 8 * 2500)
 
 /**
- * Where each of the ships sharing an orbit sits round it (degrees), so they don't overlap: spread
- * evenly in id order, then each nudged by up to a fifth of the gap (by its id), so it doesn't look
- * arranged.
+ * Where each of the ships sharing an orbit sits round it (degrees), so they don't overlap. Each ship
+ * has its own place, from its id, whoever else is there; only ships closer than about two thirds of an
+ * even share are pushed apart. So a ship joining or leaving moves its near neighbours a little, not
+ * everyone round the orbit (Koda, 2026-12-23: when places were handed out in id order, one ship joining
+ * sent the rest gliding round to new ones).
  * @param {Array<number | string>} shipIds
  * @returns {Map<string, number>}  by id (as a string)
  */
 export function shipOrbitPhases(shipIds) {
-  const ids = [...shipIds].map(String).sort((a, b) => Number(a) - Number(b))
-  const gap = 360 / Math.max(ids.length, 1)
-  // A fraction in [-1, 1) from the id, fixed for each ship.
-  const nudge = (id) => ((Number(id) * 0.6180339887) % 1) * 2 - 1
-  return new Map(ids.map((id, index) => [id, index * gap + (ids.length > 1 ? nudge(id) * gap * 0.2 : 0)]))
+  const ids = [...new Set([...shipIds].map(String))]
+  const own = (id) => ((Number(id) * 0.6180339887) % 1) * 360
+  const at = new Map(ids.map((id) => [id, own(id)]))
+  if (ids.length < 2) return at
+  const least = (360 / ids.length) * 0.66
+  // (pairs too close each give way half the shortfall; a few rounds settle them)
+  for (let round = 0; round < 60; round++) {
+    const order = [...ids].sort((a, b) => at.get(a) - at.get(b) || Number(a) - Number(b))
+    let moved = false
+    order.forEach((id, i) => {
+      const next = order[(i + 1) % order.length]
+      const gap = (((at.get(next) - at.get(id)) % 360) + 360) % 360 || (i + 1 === order.length ? 360 : 0)
+      if (gap >= least) return
+      const push = (least - gap) / 2 + 0.01
+      at.set(id, at.get(id) - push)
+      at.set(next, at.get(next) + push)
+      moved = true
+    })
+    if (!moved) break
+  }
+  for (const id of ids) at.set(id, ((at.get(id) % 360) + 360) % 360)
+  return at
 }

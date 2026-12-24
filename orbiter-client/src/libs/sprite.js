@@ -1,10 +1,17 @@
 import { markRaw } from 'vue'
-import { asteroidRoam, orbitAt, shipOrbitRadius, SHIP_ORBIT_SPEED } from '@orbiter8/sdk/game/orbits'
+import { asteroidRoam, orbitAt, shipOrbitRadius, SHIP_ORBIT_SPEED, ORBIT_SPEED_SCALE } from '@orbiter8/sdk/game/orbits'
 import { SPRITE_TYPES, SHIP_SIZE, SHIP_LENGTH, STATION_START_ROTATION, ART, spriteScaleOf } from '@/libs/sprite-types'
 import { THREE_MODE, DOCK_3D } from '@/libs/three-mode'
 
-/** How fast a ship slides round its orbit to a new place among the ships sharing it. */
-const PHASE_GLIDE_DEG_PER_S = 30
+/**
+ * How a ship moves to a new place among the ships sharing its orbit (one joined or left): ahead, it
+ * speeds up by this much (degrees a second); a little behind (up to PHASE_BACK_MOST degrees), it slows
+ * to PHASE_BACK_SHARE of its orbit's speed until its place catches up; further behind, it goes on round
+ * to it. It never flies backwards (Koda, 2026-12-23: it did, at 30 degrees a second).
+ */
+const PHASE_GLIDE_DEG_PER_S = 6
+const PHASE_BACK_MOST = 60
+const PHASE_BACK_SHARE = 0.7
 /** How long a ship takes to fly from its orbit to its pad, or back. */
 const DOCKING_S = 3
 /** A docking tube's length, as a share of the station's radius (title-visitor.js has the same look). */
@@ -76,7 +83,7 @@ export default class Sprite {
     // (3D trial) the asteroid a station stands on: it turns with the rock, not at its own spin.
     this.rock = THREE_MODE && object.onAsteroid ? (objects?.[object.orbiting] ?? null) : null
     // Degrees ahead on its orbit (ships sharing one are spread out; see sdk/game/orbits.js
-    // shipOrbitPhases). When the ships sharing an orbit change, it glides to its new place.
+    // shipOrbitPhases). When the ships sharing an orbit change, it glides to its new place (glidePhase).
     this.phase = object.orbit?.phase ?? 0
     this.phaseTime = null
     // Docked at a station (ships): 0 in orbit, 1 at the pad, between while flying from one to the other.
@@ -165,8 +172,12 @@ export default class Sprite {
     const target = this.object.orbit?.phase ?? 0
     const elapsed = this.phaseTime == null ? 0 : Math.max(0, gameTime - this.phaseTime) / 1000
     this.phaseTime = gameTime
-    const off = ((((target - this.phase) % 360) + 540) % 360) - 180
-    const step = PHASE_GLIDE_DEG_PER_S * elapsed
+    if (elapsed === 0 || target === this.phase) return
+    // how far its new place is ahead of it, (-PHASE_BACK_MOST, 360 - PHASE_BACK_MOST]
+    const ahead = ((((target - this.phase) % 360) + 360) % 360)
+    const off = ahead > 360 - PHASE_BACK_MOST ? ahead - 360 : ahead
+    const orbitDegPerS = (Math.abs(this.object.orbit?.speed ?? 0) * ORBIT_SPEED_SCALE * 1000 * 180) / Math.PI
+    const step = (off > 0 ? PHASE_GLIDE_DEG_PER_S : PHASE_BACK_SHARE * orbitDegPerS) * elapsed
     this.phase = Math.abs(off) <= step ? target : this.phase + Math.sign(off) * step
   }
 
