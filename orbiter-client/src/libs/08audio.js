@@ -135,6 +135,8 @@ export default class Sound {
     this.voices = {}
     this.voiceSpoken = {}
     this.speaking = null
+    /** The music is held back (holdMusic): asked for, but not started. */
+    this.musicHeld = false
     /** Lines waiting for the one being said: [{ voice, at }] (Koda: one cut "a car has come..." off). */
     this.voiceQueue = []
   }
@@ -225,13 +227,26 @@ export default class Sound {
       this.music[this.currentMusic].pause()
     }
 
-    if (this.musicVolume > 0) {
+    if (this.musicVolume > 0 && !this.musicHeld) {
       this.music[song].currentTime = 0
       this.music[song].volume = this.musicVolume
       this.startPlaying(this.music[song])
-    }
+    } else this.music[song].currentTime = 0
 
     this.currentMusic = song
+  }
+
+  /**
+   * Holds the music back (the opening's black screen: Koda, 2026-12-23, the music starts as it fades
+   * out): what's asked for meanwhile is noted, and starts at releaseMusic.
+   */
+  holdMusic() {
+    this.musicHeld = true
+  }
+
+  releaseMusic() {
+    this.musicHeld = false
+    if (this.musicVolume > 0) this.resumeMusic()
   }
 
   stopMusic() {
@@ -249,7 +264,7 @@ export default class Sound {
   }
 
   resumeMusic() {
-    if (this.currentMusic != '') {
+    if (this.currentMusic != '' && !this.musicHeld) {
       this.music[this.currentMusic].volume = this.musicVolume
       this.startPlaying(this.music[this.currentMusic])
     }

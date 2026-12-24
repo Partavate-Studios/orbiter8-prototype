@@ -4,18 +4,31 @@
   <div id="app">
     <router-view />
   </div>
+  <opening-splash v-if="splash" />
 </template>
 
 <script>
 import SvgDefs from '@/components/svg-defs.vue'
 import GamepadOverlay from '@/components/gamepad-overlay.vue'
+import OpeningSplash, { opensOnSplash } from '@/components/opening-splash.vue'
 import router from '@/router/router'
+import { gameAudio } from '@/libs/08audio'
 
 export default {
   name: 'Orbiter8Game',
   components: {
     SvgDefs,
-    GamepadOverlay
+    GamepadOverlay,
+    OpeningSplash
+  },
+  data() {
+    // Every page load goes to the title (below) and opens on the splash; the dev labs don't.
+    const path = location.hash.replace(/^#/, '').split('?')[0] || '/'
+    const lab = import.meta.env.DEV && ['/minerva-lab', '/title-lab', '/title-flat'].includes(path)
+    const splash = !lab && opensOnSplash('/')
+    // (the title asks for its music as it opens: it waits for the splash to fade)
+    if (splash) gameAudio().holdMusic()
+    return { splash }
   },
   created: function () {
     // Always start at the title screen, which connects the wallet and loads the game. Vue Router 4
