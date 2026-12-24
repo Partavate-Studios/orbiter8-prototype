@@ -108,13 +108,13 @@ export function createMoonbeamHull() {
   add(new THREE.SphereGeometry(u(26), 12, 8), paints.lamp).position.set(u(196), along(1200), 0)
 
   // the spine: a long tube from the capsule back through the crescent, ringed where the parts join
-  add(loft([{ at: 215, half: 92, up: 92 }, { at: HEAD.back + 20, half: 92, up: 92 }], 16), paints.hull)
+  add(loft([{ at: 215, half: 92, up: 92 }, { at: HEAD.back + 20, half: 92, up: 92 }], 16), paints.second)
   for (const at of [700, 800, 900, 1000]) add(loft([{ at: at - 16, half: 112, up: 112 }, { at: at + 16, half: 112, up: 112 }], 16), paints.dark)
   add(loft([{ at: 180, half: 60, up: 60 }, { at: 220, half: 100, up: 100 }], 16), paints.dark)
 
   // the crescent: a shallow bowl, thick enough to stand on, with a dark collector let into its top
   const both = (paint) => Object.assign(paint.clone(), { side: THREE.DoubleSide })
-  add(crescent({ rim: 62.5, thick: 56, lift: -18 }), both(paints.hull))
+  add(crescent({ rim: 62.5, thick: 56, lift: -18 }), both(paints.second))
   add(crescent({ inset: 44, rim: 72, thick: 10, lift: 36 }), both(paints.glass))
   // (ribs out from the spine to the rim, over the collector)
   for (const turn of [-150, -120, -90, 90, 120, 150]) {

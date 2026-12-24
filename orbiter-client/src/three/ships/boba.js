@@ -89,7 +89,7 @@ export function createBobaHull() {
     pivot.rotation.y = side * THREE.MathUtils.degToRad(HANG)
     group.add(pivot)
     const outline = (points) => (shape) => points.forEach(([x, z], i) => (i ? shape.lineTo(x, side * (z - 290)) : shape.moveTo(x, side * (z - 290))))
-    add(slab(outline(MANTLE), { thick: 120, bevel: 38, lift: -60 }), paints.hull, pivot)
+    add(slab(outline(MANTLE), { thick: 120, bevel: 38, lift: -60 }), paints.second, pivot)
     add(slab(outline(PLATE), { thick: 30, bevel: 9, lift: 48 }), paints.dark, pivot)
     // (a lit strip along its outer edge)
     add(slab(outline([[960, 680], [560, 770], [560, 748], [960, 658]]), { thick: 20, bevel: 5, lift: 52 }), paints.trim, pivot)

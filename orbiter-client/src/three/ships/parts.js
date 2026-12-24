@@ -202,11 +202,12 @@ export const LIVERIES = {
   // X, the shareholder corporation (Meridian): its slate blue, navy panels, trim lit blue (`lit`: the
   // trim's own glow)
   X: { hull: 0x9aa9d4, dark: 0x27324f, trim: 0x9db8ff, lit: 0x3d63ff, glass: 0x2a4cff },
-  // Y, the family conglomerate (Heirloom): deep green armor, green-black panels, ivory trim
-  Y: { hull: 0x55905f, dark: 0x1d2c22, trim: 0xe6dfcc, glass: 0x1a5a32 },
-  // Z, the space-born upstart (Longshot): burnt orange, graphite panels, cream trim (Koda: one of them
-  // orange, to stand apart from the Orbiter 8's purple)
-  Z: { hull: 0xd9772f, dark: 0x2b2727, trim: 0xece4d6, glass: 0x6a2c0c }
+  // Y, the family conglomerate (Heirloom): deep green armor, its mantles teal (`second`: the hull's
+  // other color, on the parts each ship names), green-black panels, ivory trim
+  Y: { hull: 0x55905f, second: 0x2f8584, dark: 0x1d2c22, trim: 0xe6dfcc, glass: 0x1a5a32 },
+  // Z, the space-born upstart (Longshot): burnt orange and white (Koda: one of them orange, to stand
+  // apart from the Orbiter 8's purple; then, a little less of it), graphite panels, cream trim
+  Z: { hull: 0xd9772f, second: 0xece8e0, dark: 0x2b2727, trim: 0xece4d6, glass: 0x6a2c0c }
 }
 
 export function shipPaints({ flat = false, livery = 'plain' } = {}) {
@@ -215,6 +216,7 @@ export function shipPaints({ flat = false, livery = 'plain' } = {}) {
   const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, flatShading: flat, roughness: 0.62, metalness: 0.12, map: sheet?.skin ?? null, bumpMap: sheet?.grooves ?? null, bumpScale: 1.2, ...more })
   return {
     hull: paint(colors.hull),
+    second: paint(colors.second ?? colors.hull),
     dark: paint(colors.dark, { roughness: 0.5 }),
     trim: paint(colors.trim, { roughness: 0.45, metalness: 0.2, ...(colors.lit ? { emissive: colors.lit, emissiveIntensity: 0.7 } : {}) }),
     glass: new THREE.MeshStandardMaterial({ color: 0x1a1436, flatShading: flat, roughness: 0.12, metalness: 0.6, emissive: colors.glass, emissiveIntensity: 0.25 }),
