@@ -62,7 +62,7 @@ export function createBobaHull() {
     ]),
     paints.hull
   )
-  // armor along its back: a long hump, and a dark plate either side of it on the stern
+  // armor along its back: a long hump (in its second color, as the mantles are), and a dark plate either side of it on the stern
   add(
     loft([
       { at: 180, half: 120, up: 60, lift: 190, power: 3 },
@@ -70,7 +70,7 @@ export function createBobaHull() {
       { at: 700, half: 150, up: 80, lift: 215, power: 3 },
       { at: 900, half: 90, up: 40, lift: 235, power: 3 }
     ]),
-    paints.hull
+    paints.second
   )
   for (const side of [1, -1]) {
     add(

@@ -115,7 +115,7 @@ export function createMoonbeamHull() {
   // the crescent: a shallow bowl, thick enough to stand on, with a dark collector let into its top
   const both = (paint) => Object.assign(paint.clone(), { side: THREE.DoubleSide })
   add(crescent({ rim: 62.5, thick: 56, lift: -18 }), both(paints.second))
-  add(crescent({ inset: 44, rim: 72, thick: 10, lift: 36 }), both(paints.glass))
+  add(crescent({ inset: 44, rim: 72, thick: 10, lift: 36 }), both(paints.dark))
   // (ribs out from the spine to the rim, over the collector)
   for (const turn of [-150, -120, -90, 90, 120, 150]) {
     const [cs, sn] = [Math.cos(deg(turn)), Math.sin(deg(turn))]

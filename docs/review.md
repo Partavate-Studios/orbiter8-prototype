@@ -1484,6 +1484,12 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
   orange, graphite panels, cream trim. Z's intro hue (teal, copper accent) is unchanged: say if the
   console and ads should turn orange too. In `LIVERIES`, three/ships/parts.js. The Orbiter 8 keeps its
   lavender; the engines' glow stays the game's lavender for every ship.
+- **B2. An aesthetic pass** (Koda: "almost good... adjust for esthetic quality"). Heirloom's teal is brighter
+  (`0x2f9c98`) and also paints the armor hump along its back, so from above it reads green and teal, not
+  green with dark-teal wings; its panels and window glow went teal-black to tie the two together.
+  Longshot's collector (the bowl inside its crescent) is graphite instead of glowing glass: it rendered a
+  muddy brown that read as more orange, and now the ship is orange (capsule, ribs, engines), white (rim,
+  spine) and graphite. Meridian's hull is a touch bluer (`0x8ea3d6`), further from the Orbiter 8's lavender.
 - **For Koda:** a first pass to react to in the ship viewer (`#/ship-viewer`); engine glow per corp is an
   option if you want them further apart.
 
