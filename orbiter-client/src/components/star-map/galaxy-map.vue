@@ -7,7 +7,8 @@
        you can make; hovering a star in range draws its line. Regions load as you pan. -->
   <div
     class="galaxy-map"
-    :style="{ '--space-center': MAP.spaceCenter, '--space-edge': MAP.spaceEdge }"
+    :class="{ jumping: !!jumpMap, windowed }"
+    :style="{ '--space-center': MAP.spaceCenter, '--space-edge': MAP.spaceEdge, clipPath: clip, opacity: landFade }"
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"
@@ -62,6 +63,13 @@
         stroke-width="1.3"
         stroke-dasharray="5 5"
       />
+      <!-- a jump under way (stores/ui.js jumpMap): its line, the part flown so far (placed every frame),
+           and a ring on where it's going -->
+      <g v-if="jumpLine" class="jump-line">
+        <line :x1="jumpLine.x1" :y1="jumpLine.y1" :x2="jumpLine.x2" :y2="jumpLine.y2" :stroke="MAP.route" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="5 5" />
+        <line ref="trail" :stroke="MAP.route" stroke-width="2.4" stroke-linecap="round" />
+        <circle :cx="jumpLine.x2" :cy="jumpLine.y2" :r="jumpLine.r" fill="none" :stroke="MAP.route" stroke-opacity="0.8" stroke-width="1.4" />
+      </g>
       <g
         v-for="star in drawn"
         :key="star.cell"
@@ -125,6 +133,14 @@
     <!-- (3D trial) the ship as its model, on a canvas over the map -->
     <canvas v-if="shipIn3d" ref="shipCanvas" class="map ship" />
 
+    <!-- A jump under way: this same map is masked down to a window (the clip above) while the ship
+         flies; this is the window's frame and where it's going. It opens out again on arrival. -->
+    <div v-if="jumpMap" class="jump-window" :class="{ open: windowed }" :style="windowBox">
+      <p class="route">
+        <b>{{ nameOf(jumpMap.from) }}</b><span aria-hidden="true">→</span><b>{{ nameOf(jumpMap.to) }}</b>
+      </p>
+    </div>
+
     <!-- the hovered star: its name and where it stands, beside the pointer -->
     <div v-if="tip" class="tip" :style="{ left: tip.x + 'px', top: tip.y + 'px' }">
       <b>{{ tip.name }}</b>
@@ -135,14 +151,15 @@
          jump there, through the black hole, or back into the system from your own star. Up while the
          pointer is on the star or the button; not while the map flies open. -->
     <button
-      v-if="act"
+      v-for="act in acts"
+      :key="act.word"
       type="button"
       class="act"
       :class="{ main: act.main, dim: !act.run, west: act.west }"
       :style="{ left: act.x + 'px', top: act.y + 'px' }"
       :disabled="!act.run || waiting"
       @pointerenter="overAct = true"
-      @pointerleave="overAct = false"
+      @pointerleave="leaveAct"
       @click.stop="act.run && act.run()"
     >
       <span class="gem g-med"><small-icon :name="act.icon" /></span>
@@ -197,6 +214,7 @@ import { usePortCounts, wantPortCounts } from '@/libs/port-counts'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeAttribute } from '@/libs/dom-writes'
 import { HELIOPAUSE_RADIUS, WORLD_OFFSET_Y } from '@/constants'
+import { JUMP_DEPART_MS, JUMP_LAND_MS, jumpMapProgress } from '@/libs/jump-slide'
 import FleetShip from '@/components/assets/fleet-ship.svg'
 import { THREE_MODE } from '@/libs/three-mode'
 import Portal from '@/components/star-map/sprites/portal.svg.vue'
@@ -232,6 +250,15 @@ const BACKGROUND_PARALLAX = 20 // background-canvas.vue PARALLAX
 const MAX_ZOOM = 3
 const MIN_ZOOM = 0.15
 const easeOut = (t) => 1 - Math.pow(1 - t, 3)
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+const clamp01 = (t) => Math.min(1, Math.max(0, t))
+// A jump under way (stores/ui.js jumpMap). On arrival the window waits UNMASK_DELAY_MS (the big ship
+// flies off first), then opens out over UNMASK_MS (the same numbers as the clip's CSS transition);
+// the Orbiter 8 leaves its orbit for the line, and takes up the new one, over JUMP_ORBIT_MS.
+const UNMASK_DELAY_MS = 350
+const UNMASK_MS = 1000
+const JUMP_ORBIT_MS = 700
+const JUMP_FINISH_MS = 900
 /** Up to four dots in an arc over a star of radius r: one for each of your planets there. */
 const ownedDots = (count, r) => {
   const n = Math.min(4, count)
@@ -266,6 +293,8 @@ export default {
       now: Date.now(),
       /** the star under the pointer, and where the pointer is (for the tooltip) */
       hover: null,
+      /** a flight of the view (flyTo): from, to, how far out on the way, when it began, how long, and its resolve */
+      flight: null,
       /** the pointer is on the chosen star's button; and the button lingers a moment after the pointer leaves the star */
       overAct: false,
       actLinger: false,
@@ -285,6 +314,41 @@ export default {
   computed: {
     client() {
       return game.state
+    },
+    /** A jump under way with this map kept up through it (stores/ui.js), or null. */
+    jumpMap() {
+      return this.ui.jumpMap
+    },
+    /** The map is masked down to the jump's window (until the arrival opens it out again). */
+    windowed() {
+      return !!this.jumpMap && this.jumpMap.stage === 'window' && this.ui.jumpPhase !== 'arrive'
+    },
+    /** The jump's window: a comfortable size at the top left, clear of the ship and the words; a phone's is a band across the top. */
+    windowRect() {
+      if (this.width < 600) return { x: 12, y: 12, w: this.width - 24, h: Math.round(Math.min(230, this.height * 0.28)) }
+      return { x: 20, y: 20, w: Math.round(Math.min(480, this.width * 0.36)), h: Math.round(Math.min(360, this.height * 0.42)) }
+    },
+    windowBox() {
+      const w = this.windowRect
+      return { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px' }
+    },
+    /** The mask: the window during a jump, the whole screen otherwise (always an inset, so it can ease between them). */
+    clip() {
+      if (!this.windowed) return 'inset(0px 0px 0px 0px round 0px)'
+      const w = this.windowRect
+      return `inset(${w.y}px ${this.width - w.x - w.w}px ${this.height - w.y - w.h}px ${w.x}px round 14px)`
+    },
+    /** Landing a jump, the map thins away at the end of its dive, onto the system under it. */
+    landFade() {
+      return this.jumpMap?.stage === 'land' ? Math.min(1, this.opening / 0.3) : null
+    },
+    /** The jump's line on screen, from where you left to where you're going. */
+    jumpLine() {
+      const jump = this.jumpMap
+      if (!jump || jump.stage === 'land') return null
+      const [x1, y1] = this.project(jump.from)
+      const [x2, y2] = this.project(jump.to)
+      return { x1, y1, x2, y2, r: (this.points.get(jump.to)?.r ?? 5) + 7 }
     },
     /** Ports by star, where known (libs/port-counts.js). */
     portCounts() {
@@ -426,7 +490,7 @@ export default {
     /** As in the prototype: hovering your star fans out to every star in range; hovering (or choosing) one in range draws its line. */
     routeLines() {
       const from = this.herePoint
-      if (!from) return []
+      if (!from || this.jumpMap) return []
       const reachable = this.drawn.filter((star) => star.reachable)
       let targets = []
       if (this.hover === this.shipCell) targets = reachable
@@ -457,7 +521,7 @@ export default {
     /** The hovered star's name and where it stands. */
     tip() {
       // A mouse thing: on touch the tapped star's card names it, and there's no pointer to sit beside.
-      if (this.touch || this.hover === null || this.drag?.moved) return null
+      if (this.touch || this.hover === null || this.drag?.moved || this.jumpMap) return null
       // (the chosen star's card and button already say it)
       if (this.hover === this.chosen) return null
       const c = this.client.cells.get(this.hover)
@@ -518,29 +582,35 @@ export default {
       return distance(this.shipCell, this.chosen)
     },
     /** The chosen star's one move and where its button stands, or null when it's down. */
-    act() {
-      if (this.chosen === null || this.opening < 1 || this.drag?.moved || this.pinch) return null
-      if (!this.touch && this.hover !== this.chosen && !this.overAct && !this.actLinger) return null
+    acts() {
+      if (this.chosen === null || this.opening < 1 || this.flight || this.drag?.moved || this.pinch || this.jumpMap) return []
+      if (!this.touch && this.hover !== this.chosen && !this.overAct && !this.actLinger) return []
       const star = this.points.get(this.chosen)
-      if (!star) return null
-      let act
-      if (this.chosen === this.shipCell) act = { icon: 'planet', word: 'Explore', note: this.hereName, main: true, run: () => this.back() }
-      else if (this.isPartnerHere)
-        act = { icon: 'traverse', word: this.waiting ? 'Entering…' : 'Enter', note: 'through to ' + this.chosenName, main: true, run: () => this.enterBlackHole() }
+      if (!star) return []
+      const acts = []
+      const enter = () => ({ icon: 'traverse', word: this.waiting ? 'Entering…' : 'Enter', note: 'through to ' + this.nameOf(this.partnerHere), main: true, run: () => this.enterBlackHole() })
+      if (this.chosen === this.shipCell) {
+        // (at a black hole: in, or through)
+        acts.push({ icon: 'planet', word: 'Explore', note: this.hereName, main: !this.partnerHere, run: () => this.back() })
+        if (this.partnerHere) acts.push(enter())
+      } else if (this.isPartnerHere)
+        // (from its far side: the view flies back to your ship first, then the passage starts)
+        acts.push({ ...enter(), note: 'from ' + this.hereName, run: () => this.enterFromFarSide() })
       else if (this.canJump)
-        act = {
+        acts.push({
           icon: 'jump',
           word: this.waiting ? 'Jumping…' : 'Jump',
           note: `${this.chosenName} · ${this.distanceAway} ${this.distanceAway === 1 ? 'step' : 'steps'}`,
           main: true,
           run: () => this.jump()
-        }
-      else act = { icon: 'jump', word: 'Jump', note: 'out of range', run: null }
-      if (this.failed) Object.assign(act, { note: "didn't go through", pink: true })
-      // beside the hex's right edge (its left, near the screen's edge)
+        })
+      else acts.push({ icon: 'jump', word: 'Jump', note: 'out of range', run: null })
+      const move = acts.at(-1)
+      if (this.failed && move.icon !== 'planet') Object.assign(move, { note: "didn't go through", pink: true })
+      // beside the hex's right edge (its left, near the screen's edge), stacked about its middle
       const reach = this.scale > 30 ? this.scale / 2 + 6 : star.r + 14
       const west = star.x + reach + 190 > this.width
-      return { ...act, x: west ? star.x - reach : star.x + reach, y: star.y, west }
+      return acts.map((act, i) => ({ ...act, x: west ? star.x - reach : star.x + reach, y: star.y + (i - (acts.length - 1) / 2) * 46, west }))
     },
     canJump() {
       return this.distanceAway > 0 && this.distanceAway <= this.range
@@ -662,27 +732,43 @@ export default {
      * parallax. The ship is placed by writing its transform, so Vue doesn't re-render for it.
      */
     onFrame(now) {
-      if (this.opening < 1) {
+      const jump = this.ui.jumpMap
+      if (jump) this.jumpFrame(jump, now)
+      else this.jumpRun = null
+      if (this.flight) this.flyFrame(now)
+      if (this.opening < 1 && !jump) {
         this.opening = Math.min(1, (now - this.openedAt) / ENTER_MS)
         const t = easeOut(this.opening)
         this.camera.zoom = this.zoomStart * Math.pow(this.zoomEnd / this.zoomStart, t)
       }
       const seconds = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0
       this.lastFrame = now
-      const target = (2 * Math.PI) / (this.waiting ? RACING_SECONDS : ORBIT_SECONDS)
+      // (racing round while the move waits for the wallet; calm again once it has arrived)
+      const arrived = jump && (this.ui.jumpPhase === 'arrive' || jump.stage === 'land')
+      const target = (2 * Math.PI) / (this.waiting && !arrived ? RACING_SECONDS : ORBIT_SECONDS)
       this.orbit.speed += (target - this.orbit.speed) * Math.min(1, seconds * 2.5)
       this.orbit.angle += this.orbit.speed * seconds
+      // Where the ship is: on its jump's line, or circling your star.
+      let ship = jump && jump.stage !== 'land' ? this.jumpShip(jump, now, seconds) : null
       const center = this.herePoint
       const star = this.points.get(this.shipCell)
-      if (center && star) {
+      if (!ship && center && star) {
         const reveal = easeOut(this.opening)
         const radius = (star.r + ORBIT_GAP) * reveal
-        const x = center.x + radius * Math.cos(this.orbit.angle)
-        const y = center.y + radius * Math.sin(this.orbit.angle)
-        // Nose along the orbit (the art points up; angles grow clockwise on screen).
-        const heading = (this.orbit.angle * 180) / Math.PI + 180
+        ship = {
+          x: center.x + radius * Math.cos(this.orbit.angle),
+          y: center.y + radius * Math.sin(this.orbit.angle),
+          // Nose along the orbit (the art points up; angles grow clockwise on screen).
+          heading: (this.orbit.angle * 180) / Math.PI + 180,
+          reveal,
+          light: { x: center.x, y: center.y, color: star.blackHole ? undefined : star.color },
+          burning: this.waiting
+        }
+      }
+      if (ship) {
+        const { x, y, heading, reveal } = ship
         if (this.shipIn3d) {
-          this.ship3d?.draw({ width: this.width, height: this.height, x, y, heading, length: reveal > 0.05 ? SHIP_3D_PX * reveal : 0, star: { x: center.x, y: center.y, color: star.blackHole ? undefined : star.color }, burning: this.waiting, now })
+          this.ship3d?.draw({ width: this.width, height: this.height, x, y, heading, length: reveal > 0.05 ? SHIP_3D_PX * reveal : 0, star: ship.light, burning: ship.burning, now })
         } else {
           writeAttribute(this.$refs.ship, 'display', reveal > 0.05 ? 'inline' : 'none')
           writeAttribute(this.$refs.ship, 'transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${heading.toFixed(1)}) scale(${reveal.toFixed(3)})`)
@@ -697,6 +783,162 @@ export default {
       const px = Math.round((hx - this.camera.x) * k)
       const py = Math.round((hy - this.camera.y) * k)
       if (pan.x !== px || pan.y !== py) useUIStore().galaxyPan = { x: px, y: py }
+    },
+    /**
+     * The view through a jump (stores/ui.js jumpMap). Masked to its window, it frames the jump's line
+     * there; on the arrival it opens out over the star you've come to, from above; landing, it dives
+     * into that star: the map's opening run backwards, the heliopause growing out to where the system
+     * view takes over (ui.jumpLanded).
+     */
+    jumpFrame(jump, now) {
+      const ui = this.ui
+      let run = this.jumpRun
+      if (!run) {
+        // the jump begins: whatever the view was doing stops
+        this.opening = 1
+        this.flight?.resolve(false)
+        this.flight = this.drag = this.pinch = null
+        this.hover = null
+        this.pointers.clear()
+        game.loadAround(jump.to)
+        const [x0, y0] = position(jump.from)
+        const [x1, y1] = position(jump.to)
+        const box = this.windowRect
+        // both ends inside the window, however far apart (a black hole's partner can be a long way off)
+        const cells = Math.max(0.5, Math.hypot(x1 - x0, y1 - y0))
+        const zoom = Math.min(MAX_ZOOM, this.framingZoom() * 1.8, (0.56 * Math.min(box.w, box.h)) / (cells * SPACING))
+        const scale = SPACING * zoom
+        run = this.jumpRun = {
+          at: now,
+          // (opened in the middle of a jump: no flight to the window, it's there)
+          fresh: now - this.openedAt < 200,
+          from: { ...this.camera },
+          to: { x: (x0 + x1) / 2 - (box.x + box.w / 2 - this.width / 2) / scale, y: (y0 + y1) / 2 - (box.y + box.h / 2 - this.height / 2) / (scale * FLAT), zoom },
+          ms: 0,
+          p: 0
+        }
+      }
+      // where it lands: the star you've come to (the one you left, if the jump stalled), from above
+      const landing = () => {
+        const [x, y] = position(ui.jumpShipGone ? jump.from : jump.to)
+        return { x, y, zoom: this.framingZoom() }
+      }
+      if (jump.stage === 'land') {
+        if (!run.landing) {
+          run.landing = true
+          Object.assign(this.camera, landing())
+          this.zoomEnd = this.camera.zoom
+          this.zoomStart = Math.min(MAX_ZOOM * 2, this.zoomEnd * FLY_IN)
+          this.heliopauseStart = (HELIOPAUSE_RADIUS * ui.groupPixels) / ui.neighborSwitchScale
+          this.startShift = WORLD_OFFSET_Y * ui.groupPixels
+        }
+        this.opening = clamp01(1 - (Date.now() - jump.landAt) / JUMP_LAND_MS)
+        this.camera.zoom = this.zoomStart * Math.pow(this.zoomEnd / this.zoomStart, easeOut(this.opening))
+        return
+      }
+      let t
+      if (ui.jumpPhase === 'arrive') {
+        if (!run.arriveAt) Object.assign(run, { arriveAt: now, from: { ...this.camera }, to: landing(), pAt: run.p })
+        t = easeInOut(clamp01((now - run.arriveAt - UNMASK_DELAY_MS) / UNMASK_MS))
+      } else t = run.fresh ? 1 : easeInOut(clamp01((now - run.at) / JUMP_DEPART_MS))
+      this.camera.x = run.from.x + (run.to.x - run.from.x) * t
+      this.camera.y = run.from.y + (run.to.y - run.from.y) * t
+      this.camera.zoom = run.from.zoom * Math.pow(run.to.zoom / run.from.zoom, t)
+    },
+    /**
+     * The Orbiter 8 on a jump's map: it spirals out of its orbit onto the line, eases part of the way
+     * along and creeps (libs/jump-slide.js jumpMapProgress: the move takes as long as it takes), and
+     * on the arrival finishes the line and takes up its orbit round the new star. A stalled jump stops
+     * it where it is, and brings it back.
+     */
+    jumpShip(jump, now, seconds) {
+      const run = this.jumpRun
+      const ui = this.ui
+      const [ax, ay] = this.project(jump.from)
+      const [bx, by] = this.project(jump.to)
+      let orbiting
+      let around = jump.from
+      let back = false
+      if (ui.jumpPhase === 'arrive' && run.arriveAt) {
+        back = ui.jumpShipGone
+        const since = now - run.arriveAt
+        run.p = run.pAt + ((back ? 0 : 1) - run.pAt) * easeInOut(clamp01(since / JUMP_FINISH_MS))
+        orbiting = easeInOut(clamp01((since - (JUMP_FINISH_MS - JUMP_ORBIT_MS * 0.6)) / JUMP_ORBIT_MS))
+        if (!back) around = jump.to
+      } else {
+        if (!ui.jumpStall) run.ms += seconds * 1000
+        run.p = jumpMapProgress(run.ms)
+        orbiting = 1 - easeInOut(clamp01((now - run.at) / JUMP_ORBIT_MS))
+      }
+      const lx = ax + (bx - ax) * run.p
+      const ly = ay + (by - ay) * run.p
+      const star = this.points.get(around)
+      const radius = ((star?.r ?? 6) + ORBIT_GAP) * orbiting
+      const along = (Math.atan2(by - ay, bx - ax) * 180) / Math.PI + (back ? 270 : 90)
+      const round = (this.orbit.angle * 180) / Math.PI + 180
+      // (the nose turns the short way between the orbit and the line)
+      const turn = ((((round - along) % 360) + 540) % 360) - 180
+      const trail = this.$refs.trail
+      if (trail) {
+        writeAttribute(trail, 'x1', ax.toFixed(1))
+        writeAttribute(trail, 'y1', ay.toFixed(1))
+        writeAttribute(trail, 'x2', lx.toFixed(1))
+        writeAttribute(trail, 'y2', ly.toFixed(1))
+      }
+      const [sx, sy] = around === jump.from ? [ax, ay] : [bx, by]
+      return {
+        x: lx + radius * Math.cos(this.orbit.angle),
+        y: ly + radius * Math.sin(this.orbit.angle),
+        heading: along + turn * orbiting,
+        reveal: 1,
+        light: { x: sx, y: sy, color: star && !star.blackHole ? star.color : undefined },
+        burning: orbiting < 0.5
+      }
+    },
+    /**
+     * Flies the view to `cell` over `ms`, pulling out on the way when it's far (so where you were and
+     * where you're going both show). Resolves true on arrival, false if a drag or pinch took over.
+     */
+    flyTo(cell, ms = 1400) {
+      const [x, y] = position(cell)
+      const from = { x: this.camera.x, y: this.camera.y, zoom: this.camera.zoom }
+      const cells = Math.hypot(x - from.x, y - from.y)
+      // out to where the whole way fits in about half the screen's width, never closer than now
+      const outZoom = Math.min(from.zoom, Math.max(MIN_ZOOM, (0.5 * this.width) / Math.max(1, cells * SPACING)))
+      return new Promise((resolve) => {
+        this.flight?.resolve(false)
+        this.flight = { from, to: { x, y }, outZoom, start: performance.now(), ms: cells < 3 ? ms * 0.6 : ms, resolve }
+      })
+    },
+    flyFrame(now) {
+      const f = this.flight
+      const t = Math.min(1, (now - f.start) / f.ms)
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+      this.camera.x = f.from.x + (f.to.x - f.from.x) * e
+      this.camera.y = f.from.y + (f.to.y - f.from.y) * e
+      // the zoom dips out and back: geometric, so it reads as one smooth pull
+      const dip = Math.sin(Math.PI * e)
+      this.camera.zoom = f.from.zoom * Math.pow(f.outZoom / f.from.zoom, dip)
+      if (t >= 1) {
+        this.flight = null
+        f.resolve(true)
+      }
+    },
+    /** Enter, pressed on the black hole's far side: back to your ship, then through. */
+    async enterFromFarSide() {
+      if (this.waiting) return
+      this.o8audio.playEffect('click')
+      const there = await this.flyTo(this.shipCell)
+      if (!there) return
+      game.loadAround(this.shipCell)
+      this.enterBlackHole(true)
+    },
+    /** Off a button: the buttons linger a moment, as off the star (so the gap between two can be crossed). */
+    leaveAct() {
+      this.overAct = false
+      clearTimeout(this.lingerTimer)
+      this.actLinger = true
+      this.lingerTimer = setTimeout(() => (this.actLinger = false), 450)
     },
     centerOnShip() {
       const [x, y] = position(this.shipCell)
@@ -750,8 +992,8 @@ export default {
       return here?.state === STATE.BLACK_HOLE && here.partner === cell
     },
     /** Through the black hole to its partner, with the ship stretching into it (black-hole-entry.vue). */
-    async enterBlackHole() {
-      this.o8audio.playEffect('click')
+    async enterBlackHole(quiet = false) {
+      if (!quiet) this.o8audio.playEffect('click')
       this.waiting = true
       const through = await this.traverseBlackHole()
       this.waiting = false
@@ -785,6 +1027,10 @@ export default {
     onDown(event) {
       if (event.target.closest('.card, .act, .title')) return
       this.opening = 1
+      if (this.flight) {
+        this.flight.resolve(false)
+        this.flight = null
+      }
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
       this.startGesture()
       // Two fingers are never a tap: hold both pointers, so the pinch carries on past the stars.
@@ -843,6 +1089,10 @@ export default {
     onWheel(event) {
       if (event.target.closest('.card')) return
       event.preventDefault()
+      if (this.flight) {
+        this.flight.resolve(false)
+        this.flight = null
+      }
       event.stopPropagation()
       const factor = event.deltaY > 0 ? 1 / 1.15 : 1.15
       // Zooming in past the closest view, at your star: back into the system (the way you came out).
@@ -922,7 +1172,71 @@ export default {
   dominant-baseline: middle;
   pointer-events: none;
 }
-/* the jump has started from here: the map slides off to the left, as the system does (libs/jump-slide.js) */
+/* A jump under way (stores/ui.js jumpMap): the map is masked down to a window (the clip is set on the
+   element), with a dark back so the streaks don't show through; on arrival it opens out again, once
+   the big ship has flown off (the delay; UNMASK_DELAY_MS and UNMASK_MS in the script). */
+.galaxy-map {
+  background-color: #0d052000;
+  transition:
+    clip-path 1s cubic-bezier(0.65, 0, 0.25, 1),
+    background-color 0.8s ease;
+}
+.galaxy-map.windowed {
+  background-color: #0d0520;
+}
+.galaxy-map.jumping {
+  pointer-events: none;
+}
+.galaxy-map.jumping:not(.windowed) {
+  transition-delay: 0.35s;
+}
+.galaxy-map.jumping .title,
+.galaxy-map.jumping .card {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.jump-window {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #c3b3da77;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 0 0 1px #ffffff12,
+    inset 0 0 46px #7b4fd82e;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+.jump-window.open {
+  opacity: 1;
+  transition-delay: 0.45s;
+}
+.jump-window .route {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9px;
+  margin: 0;
+  text-align: center;
+  font-size: 0.82em;
+  letter-spacing: 0.05em;
+  color: #e6dcf5;
+  text-shadow: 0 1px 3px #0d0520;
+}
+.jump-window .route b {
+  font-weight: 500;
+}
+.jump-window .route span {
+  margin: 0 0.6em;
+  color: #ebff99;
+}
+@media (prefers-reduced-motion: reduce) {
+  .galaxy-map,
+  .jump-window {
+    transition: none;
+  }
+}
+/* (a black hole's passage from the map, before the map had a window: kept for a jump with nowhere known to go) */
 .galaxy-map.departing {
   pointer-events: none;
   animation: depart 1s cubic-bezier(0.55, 0, 1, 0.45) forwards;
