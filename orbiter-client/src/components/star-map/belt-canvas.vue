@@ -75,7 +75,12 @@ export default {
       const show = this.mapDataLoaded && !this.systemHidden && this.belt && this.perSlice && bandPx > SHOW_FROM_PX
       const ctx = canvas.getContext('2d')
       if (!show) {
-        if (!this.cleared) ctx.clearRect(0, 0, canvas.width, canvas.height)
+        // (the whole canvas: the drawing below leaves the context transformed, and a clear under that
+        // transform missed most of it, leaving a trace of the belt on screen as you zoomed out; Koda)
+        if (!this.cleared) {
+          ctx.setTransform(1, 0, 0, 1, 0, 0)
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+        }
         this.cleared = true
         return
       }
