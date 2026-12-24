@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { game } from '@orbiter8/sdk/client'
 import { useUIStore } from '@/stores/ui'
+import { usePlayerStore } from '@/stores/player'
 import { useTransactionsStore } from '@/stores/transactions'
 import { gameAudio } from '@/libs/08audio'
 import { BLACK_HOLE_ENTRY_MS } from '@/constants'
@@ -70,6 +71,7 @@ export const useGameStateStore = defineStore('GameState', {
     async moveToSystem(system) {
       const ui = useUIStore()
       ui.jumpPending = true
+      ui.jumpTarget = { from: usePlayerStore().ship?.cell ?? 0, to: Number(system) }
       try {
         await game.actions.moveTo(system, {
           onSent: () => {
@@ -95,6 +97,9 @@ export const useGameStateStore = defineStore('GameState', {
     async traverseBlackHole() {
       const ui = useUIStore()
       ui.jumpPending = true
+      const here = usePlayerStore().ship?.cell ?? 0
+      const partner = game.state.cells.get(here)?.partner
+      ui.jumpTarget = partner != null ? { from: here, to: partner } : null
       try {
         await game.actions.traverse({
           onSent: () => {

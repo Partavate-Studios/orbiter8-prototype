@@ -6,12 +6,12 @@
     <!-- The system: it fades out under the galaxy map, and slides away and in on a jump (libs/jump-slide.js);
          the background stays (it's the map's too, and the jump's). -->
     <div ref="slide" class="system-slide">
-    <guides-canvas class="system-part" :class="{ away: neighborView || jumpFromMap }" />
-    <belt-canvas class="system-part" :class="{ away: neighborView || jumpFromMap }" />
+    <guides-canvas class="system-part" :class="{ away: neighborView || jumpFromMap || jumpLanding }" />
+    <belt-canvas class="system-part" :class="{ away: neighborView || jumpFromMap || jumpLanding }" />
 
     <!-- The world is drawn for the camera in drawnView and slightly larger than the screen;
          between redraws a CSS transform (composited, no repaint) follows the live camera. -->
-    <div ref="world" class="world-layer system-part" :class="{ away: neighborView || jumpFromMap }" :style="worldBox">
+    <div ref="world" class="world-layer system-part" :class="{ away: neighborView || jumpFromMap || jumpLanding }" :style="worldBox">
       <svg
         id="gamelayer"
         ref="gamelayer"
@@ -47,7 +47,7 @@
         :origin-y="screenSize.height / 2 + worldMargin + worldUnit * worldOffsetY"
       />
     </div>
-    <three-layer v-if="threeMode" class="system-part" :class="{ away: neighborView || jumpFromMap }" />
+    <three-layer v-if="threeMode" class="system-part" :class="{ away: neighborView || jumpFromMap || jumpLanding }" />
 
     </div>
 
@@ -99,7 +99,7 @@ import LoadingBar from './hud/loading-bar.svg'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { CompositedLayer } from '@/libs/composited-layer'
 import { placeOfferedLabels } from '@/libs/label-layout'
-import { jumpSlide } from '@/libs/jump-slide'
+import { jumpSlide, jumpAxis } from '@/libs/jump-slide'
 
 // Pixels of world drawn beyond each screen edge, so the camera can pan a little before a redraw.
 const WORLD_MARGIN = 256
@@ -147,6 +147,7 @@ export default {
       'jumpAnimationState',
       'jumpPhase',
       'jumpFromMap',
+      'jumpLanding',
       'systemHidden'
     ]),
     ...mapState(useStarMapStore, ['currentStarSystemId', 'mapDataLoaded', 'myShipId', 'systemObjects', 'gameTime']),
@@ -187,6 +188,15 @@ export default {
     // doesn't jump), the camera on your ship, then flying in to it as arriving always has.
     jumpPhase(phase) {
       if (phase !== 'arrive') return
+      // With the jump's map up, the map lands the arrival (stores/ui.js jumpLanded): here the camera
+      // only gets onto your ship, out of sight under it.
+      if (useUIStore().jumpMap) {
+        const ui = useUIStore()
+        this.selectSprite(this.myShipId)
+        ui.zoomHomePending = false
+        ui.viewport.scaleTween = null
+        return
+      }
       if (this.myShipId !== STAR_KEY) {
         this.selectSprite(this.myShipId)
         if (useUIStore().jumpDepartScale > CAMERA.ARRIVAL_SHIP_SCALE * 1.5) {
@@ -286,10 +296,14 @@ export default {
     slideSystem() {
       const ui = useUIStore()
       const offset = ui.jumpAnimationState ? jumpSlide(ui.jumpPhase, Date.now() - ui.jumpPhaseAt).system : 0
-      const x = Math.round((offset ?? 0) * this.screenSize.width)
-      if (x === this.slidX) return
+      // (along the way the jump travels: away behind you, in from ahead)
+      const axis = jumpAxis(ui.jumpHeading, this.screenSize.width, this.screenSize.height)
+      const x = Math.round((offset ?? 0) * axis.reach * axis.x)
+      const y = Math.round((offset ?? 0) * axis.reach * axis.y)
+      if (x === this.slidX && y === this.slidY) return
       this.slidX = x
-      this.$refs.slide.style.transform = x ? `translateX(${x}px)` : ''
+      this.slidY = y
+      this.$refs.slide.style.transform = x || y ? `translate(${x}px, ${y}px)` : ''
     },
     /** Pixels from the screen's center. */
     fromCenter(point) {

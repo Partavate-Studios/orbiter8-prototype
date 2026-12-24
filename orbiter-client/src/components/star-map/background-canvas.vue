@@ -19,7 +19,7 @@ import { useConfigStore } from '@/stores/config'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { CompositedLayer } from '@/libs/composited-layer'
 import { paintBackdrop, BACKDROP_SIZE } from './assets/backdrop-art'
-import { jumpSlide, slidesWanted, JUMP_ARRIVE_MS } from '@/libs/jump-slide'
+import { jumpSlide, jumpAxis, slidesWanted, JUMP_ARRIVE_MS } from '@/libs/jump-slide'
 import { holeSurge, holeThroat } from '@/libs/hole-passage'
 import { MAP } from '@/libs/palette'
 
@@ -88,7 +88,7 @@ export default {
     screenDimensions() {
       return this.screenSize.width + 'x' + this.screenSize.height + '@' + this.screenSize.dpr
     },
-    ...mapState(useUIStore, ['viewport', 'screenSize', 'jumpAnimationState', 'jumpStall', 'galaxyPan', 'jumpPhase', 'jumpPhaseAt', 'jumpShipGone', 'jumpThroughHole']),
+    ...mapState(useUIStore, ['viewport', 'screenSize', 'jumpAnimationState', 'jumpStall', 'galaxyPan', 'jumpPhase', 'jumpPhaseAt', 'jumpShipGone', 'jumpThroughHole', 'jumpHeading']),
     ...mapState(useConfigStore, ['graphicsQuality']),
     showStars() {
       return this.graphicsQuality > 1
@@ -305,6 +305,9 @@ export default {
 
       // Map units inside the HUD's 1.25x group, as the SVG version used.
       const unit = this.unit() * 1.25
+      // (the streaks fly past the way you're travelling on the galaxy map)
+      ctx.rotate(this.jumpHeading)
+      ctx.save()
       ctx.scale(unit, unit)
       const leftSlide = this.jumpDistance % 10000
       const rightSlide = (this.jumpDistance + 5000) % 10000
@@ -323,7 +326,8 @@ export default {
           ctx.restore()
         }
       }
-      this.hideStreaksOutside(ctx, canvas, from, to)
+      ctx.restore()
+      this.hideStreaksOutside(ctx, from, to)
     },
     /**
      * The passage through a black hole, in place of the streaks (libs/hole-passage.js): dark, with a
@@ -400,12 +404,14 @@ export default {
      * Wipes the streaks outside the stretch they show in (`from` to `to`, in screen widths), with a soft
      * edge: the stars stream in from the right and out to the left (libs/jump-slide.js).
      */
-    hideStreaksOutside(ctx, canvas, from, to) {
+    hideStreaksOutside(ctx, from, to) {
       if (from <= 0 && to >= 1) return
-      const width = canvas.width
-      const soft = width * 0.08
+      // (`ctx` is centered and turned the way the jump travels: x runs along it, in CSS pixels)
+      const { width, height } = this.screenSize
+      const reach = jumpAxis(this.jumpHeading, width, height).reach
+      const far = Math.hypot(width, height)
+      const soft = reach * 0.08
       ctx.save()
-      ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.globalCompositeOperation = 'destination-out'
       // Erases fully on the hidden side of `edge`, fading to nothing over the soft band toward `inside`.
       const wipe = (edge, inside) => {
@@ -413,12 +419,13 @@ export default {
         fade.addColorStop(0, '#000000ff')
         fade.addColorStop(1, '#00000000')
         ctx.fillStyle = fade
-        if (inside > edge) ctx.fillRect(0, 0, inside, canvas.height)
-        else ctx.fillRect(inside, 0, width - inside, canvas.height)
+        if (inside > edge) ctx.fillRect(-far, -far, inside + far, 2 * far)
+        else ctx.fillRect(inside, -far, far - inside, 2 * far)
       }
-      // left of the stretch (the streaks not yet in), right of it (the last ones gone out to the left)
-      if (from > 0) wipe(from * width, from * width + soft)
-      if (to < 1) wipe(to * width, to * width - soft)
+      // behind the stretch (the streaks not yet in), ahead of it (the last ones gone out behind)
+      const at = (share) => (share - 0.5) * reach
+      if (from > 0) wipe(at(from), at(from) + soft)
+      if (to < 1) wipe(at(to), at(to) - soft)
       ctx.restore()
     },
     /** One star streak (500 x 8 units, fading out to the right), pre-rendered for the current size. */

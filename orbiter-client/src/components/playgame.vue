@@ -5,8 +5,8 @@
     <!-- waking on your ship after the intro: the intro's white, clearing as the camera eases out (stores/ui.js landArrival) -->
     <div v-if="arrival || arrivalStage === 'zoom'" class="arrival-white" :class="{ clearing: arrivalStage === 'zoom' }" aria-hidden="true"></div>
     <transaction-tray />
-    <!-- (a jump from the map: the map slides away with the system, libs/jump-slide.js) -->
-    <galaxy-map v-if="(neighborView && !jumpAnimationState) || jumpFromMap" :class="{ departing: jumpFromMap }" />
+    <!-- (the map stays up through a jump, masked to a window, and lands the arrival: stores/ui.js jumpMap) -->
+    <galaxy-map v-if="(neighborView && !jumpAnimationState) || jumpFromMap || jumpMap" :class="{ departing: jumpFromMap && !jumpMap }" />
     <black-hole-entry />
     <tech-tree v-if="techTreeOpen" class="tech-tree-over" @close="techTreeOpen = false" />
     <game-dialog />
@@ -58,7 +58,7 @@ export default {
   },
   computed: {
     ...mapState(useGameStateStore, ['haveAvatar', 'haveShip']),
-    ...mapState(useUIStore, ['arrival', 'arrivalStage', 'hudHidden', 'selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap']),
+    ...mapState(useUIStore, ['arrival', 'arrivalStage', 'hudHidden', 'selected', 'jumpAnimationState', 'jumpThroughHole', 'viewport', 'neighborView', 'neighborSwitchScale', 'menuState', 'jumpFromMap', 'jumpMap']),
     techTreeOpen: {
       get() {
         return useUIStore().techTreeOpen

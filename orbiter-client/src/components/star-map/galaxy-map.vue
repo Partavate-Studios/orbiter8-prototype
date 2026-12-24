@@ -8,7 +8,7 @@
   <div
     class="galaxy-map"
     :class="{ jumping: !!jumpMap, windowed }"
-    :style="{ '--space-center': MAP.spaceCenter, '--space-edge': MAP.spaceEdge, clipPath: clip, opacity: landFade }"
+    :style="{ '--space-center': MAP.spaceCenter, '--space-edge': MAP.spaceEdge, opacity: landFade }"
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"
@@ -214,7 +214,7 @@ import { usePortCounts, wantPortCounts } from '@/libs/port-counts'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
 import { writeAttribute } from '@/libs/dom-writes'
 import { HELIOPAUSE_RADIUS, WORLD_OFFSET_Y } from '@/constants'
-import { JUMP_DEPART_MS, JUMP_LAND_MS, jumpMapProgress } from '@/libs/jump-slide'
+import { JUMP_DEPART_MS, JUMP_LAND_MS, jumpMapProgress, slidesWanted } from '@/libs/jump-slide'
 import FleetShip from '@/components/assets/fleet-ship.svg'
 import { THREE_MODE } from '@/libs/three-mode'
 import Portal from '@/components/star-map/sprites/portal.svg.vue'
@@ -253,7 +253,7 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3)
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const clamp01 = (t) => Math.min(1, Math.max(0, t))
 // A jump under way (stores/ui.js jumpMap). On arrival the window waits UNMASK_DELAY_MS (the big ship
-// flies off first), then opens out over UNMASK_MS (the same numbers as the clip's CSS transition);
+// flies off first), then opens out over UNMASK_MS;
 // the Orbiter 8 leaves its orbit for the line, and takes up the new one, over JUMP_ORBIT_MS.
 const UNMASK_DELAY_MS = 350
 const UNMASK_MS = 1000
@@ -331,12 +331,6 @@ export default {
     windowBox() {
       const w = this.windowRect
       return { left: w.x + 'px', top: w.y + 'px', width: w.w + 'px', height: w.h + 'px' }
-    },
-    /** The mask: the window during a jump, the whole screen otherwise (always an inset, so it can ease between them). */
-    clip() {
-      if (!this.windowed) return 'inset(0px 0px 0px 0px round 0px)'
-      const w = this.windowRect
-      return `inset(${w.y}px ${this.width - w.x - w.w}px ${this.height - w.y - w.h}px ${w.x}px round 14px)`
     },
     /** Landing a jump, the map thins away at the end of its dive, onto the system under it. */
     landFade() {
@@ -811,7 +805,7 @@ export default {
         run = this.jumpRun = {
           at: now,
           // (opened in the middle of a jump: no flight to the window, it's there)
-          fresh: now - this.openedAt < 200,
+          fresh: now - this.openedAt < 200 || !slidesWanted(),
           from: { ...this.camera },
           to: { x: (x0 + x1) / 2 - (box.x + box.w / 2 - this.width / 2) / scale, y: (y0 + y1) / 2 - (box.y + box.h / 2 - this.height / 2) / (scale * FLAT), zoom },
           ms: 0,
@@ -827,6 +821,7 @@ export default {
         if (!run.landing) {
           run.landing = true
           Object.assign(this.camera, landing())
+          this.mask(0)
           this.zoomEnd = this.camera.zoom
           this.zoomStart = Math.min(MAX_ZOOM * 2, this.zoomEnd * FLY_IN)
           this.heliopauseStart = (HELIOPAUSE_RADIUS * ui.groupPixels) / ui.neighborSwitchScale
@@ -844,6 +839,19 @@ export default {
       this.camera.x = run.from.x + (run.to.x - run.from.x) * t
       this.camera.y = run.from.y + (run.to.y - run.from.y) * t
       this.camera.zoom = run.from.zoom * Math.pow(run.to.zoom / run.from.zoom, t)
+      this.mask(ui.jumpPhase === 'arrive' ? 1 - t : t)
+    },
+    /**
+     * Masks the map down to the jump's window: `share` 0 is the whole screen, 1 the window. Set here,
+     * frame by frame with the view (not a CSS transition), so the mask and what's under it can't part.
+     */
+    mask(share) {
+      const box = this.windowRect
+      const px = (value) => (value * share).toFixed(1) + 'px'
+      const clip = share <= 0 ? '' : `inset(${px(box.y)} ${px(this.width - box.x - box.w)} ${px(this.height - box.y - box.h)} ${px(box.x)} round ${px(14)})`
+      if (clip === this.clip) return
+      this.clip = clip
+      this.$el.style.clipPath = clip
     },
     /**
      * The Orbiter 8 on a jump's map: it spirals out of its orbit onto the line, eases part of the way
@@ -1173,13 +1181,11 @@ export default {
   pointer-events: none;
 }
 /* A jump under way (stores/ui.js jumpMap): the map is masked down to a window (the clip is set on the
-   element), with a dark back so the streaks don't show through; on arrival it opens out again, once
+   element, frame by frame: mask() in the script), with a dark back so the streaks don't show through; on arrival it opens out again, once
    the big ship has flown off (the delay; UNMASK_DELAY_MS and UNMASK_MS in the script). */
 .galaxy-map {
   background-color: #0d052000;
-  transition:
-    clip-path 1s cubic-bezier(0.65, 0, 0.25, 1),
-    background-color 0.8s ease;
+  transition: background-color 0.8s ease;
 }
 .galaxy-map.windowed {
   background-color: #0d0520;

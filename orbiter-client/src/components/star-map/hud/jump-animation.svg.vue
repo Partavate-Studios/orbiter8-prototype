@@ -2,7 +2,7 @@
   <g>
     <!-- The background and star streaks are drawn on canvas (background-canvas.vue). -->
     <!-- (3D trial: the ship is its model, on a canvas over this layer; see mounted) -->
-    <g v-if="!shipIn3d" :transform="`translate(${shipSlideX} -100)`">
+    <g v-if="!shipIn3d" :transform="`translate(0 -100) rotate(${headingDegrees}) translate(${shipSlideX} 0)`">
       <!-- (through a black hole the ship has echoes of itself behind it: libs/hole-passage.js) -->
       <g v-for="(layer, index) in shipLayers" :key="index" :transform="layer.transform" :opacity="layer.opacity">
         <g transform="scale(15) rotate(90)">
@@ -77,7 +77,7 @@ import { useStarMapStore } from '@/stores/starmap'
 import { useUIStore } from '@/stores/ui'
 import Ship from '../sprites/ship.svg'
 import MenuButton from './menu-button.svg'
-import { jumpSlide, slidesWanted } from '@/libs/jump-slide'
+import { jumpSlide, jumpAxis, slidesWanted } from '@/libs/jump-slide'
 import { holeShip, HOLE_ECHOES } from '@/libs/hole-passage'
 import { usePlayerStore } from '@/stores/player'
 import { onFrame, FRAME_ORDER } from '@/libs/frame-loop'
@@ -120,7 +120,7 @@ export default {
   },
   computed: {
     ...mapState(useStarMapStore, ['gameTime', 'currentStarSystemName']),
-    ...mapState(useUIStore, ['jumpStall', 'leftMostX', 'jumpPhase', 'jumpPhaseAt', 'jumpShipGone', 'jumpThroughHole', 'screenSize', 'viewport', 'baseScale']),
+    ...mapState(useUIStore, ['jumpStall', 'jumpPhase', 'jumpPhaseAt', 'jumpShipGone', 'jumpThroughHole', 'jumpHeading', 'screenSize', 'viewport', 'baseScale']),
     /** Where the slides stand (libs/jump-slide.js); gameTime makes it re-evaluate every frame. */
     slide() {
       void this.gameTime
@@ -128,7 +128,15 @@ export default {
     },
     /** The ship's slide, from screen widths to this layer's units (the layer is 1200 units tall, scaled by baseScale). */
     shipSlideX() {
-      return ((this.slide.ship ?? 0) * this.widthUnits).toFixed(1)
+      return ((this.slide.ship ?? 0) * this.reachUnits).toFixed(1)
+    },
+    /** The way the ship flies: the way you're travelling on the galaxy map (0 is to the right). */
+    headingDegrees() {
+      return ((this.jumpHeading * 180) / Math.PI).toFixed(1)
+    },
+    /** The screen's length along that way, in this layer's units. */
+    reachUnits() {
+      return jumpAxis(this.jumpHeading, this.widthUnits, this.viewport.resolution / this.baseScale).reach
     },
     /** The screen's width in this layer's units. */
     widthUnits() {
@@ -174,7 +182,7 @@ export default {
       const elapsed = Math.max(0, this.gameTime - this.jumpStall.at)
       const t = Math.min(1, elapsed / STALL_SLIDE_MS)
       // Falls behind, faster and faster, until it's past the left edge (the ship is ~250 units long).
-      const x = (this.leftMostX - 250) * t * t
+      const x = -(this.reachUnits / 2 + 250) * t * t
       const spin = STALL_SPIN * 360 * t * t
       const scale = 1 - (1 - STALL_SCALE) * t
       return {
@@ -245,16 +253,21 @@ export default {
       pen.clearRect(0, 0, canvas.width, canvas.height)
       // this layer's units to screen pixels: it's centered, `viewport.resolution / baseScale` units tall
       const unit = (height * this.baseScale) / this.viewport.resolution
-      const cx = width / 2 + Number(this.shipSlideX) * unit
-      const cy = height / 2 - 100 * unit
+      const cos = Math.cos(this.jumpHeading)
+      const sin = Math.sin(this.jumpHeading)
+      const slid = Number(this.shipSlideX)
       for (const layer of this.shipLayers) {
+        // (the layer's place is along and across the way the ship flies)
+        const along = slid + layer.x
+        const cx = width / 2 + (along * cos - layer.y * sin - layer.x) * unit
+        const cy = height / 2 + (-100 + along * sin + layer.y * cos - layer.y) * unit
         const size = Math.min(layer.along, layer.across)
         this.ship3d.draw({
           width,
           height,
           x: cx + layer.x * unit,
           y: cy + layer.y * unit,
-          heading: 90 + layer.turn,
+          heading: 90 + layer.turn + (this.jumpHeading * 180) / Math.PI,
           length: SHIP_LENGTH * SHIP_ART_SCALE * size * unit,
           stretch: { along: layer.along / size, across: layer.across / size },
           // lit from ahead and above, as the SVG ship's shine was

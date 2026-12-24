@@ -19,7 +19,7 @@ export default class Tween {
   valueAt(time) {
     if (this.method == 'ease') {
       return this.easedValueAt(time)
-    } else if (this.method == 'geometric') {
+    } else if (this.method == 'geometric' || this.method == 'geometricOut') {
       return this.geometricValueAt(time)
     } else {
       return this.linearValueAt(time)
@@ -40,8 +40,13 @@ export default class Tween {
       return this.target
     }
     const t = (time - this.start) / this.duration
-    const eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+    const eased = this.method == 'geometricOut' ? 1 - Math.pow(1 - t, 3) : t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
     return this.origin * Math.pow(this.target / this.origin, eased)
+  }
+
+  /** Geometric, but already moving at the start and easing to rest: for a zoom that carries on from another. */
+  useGeometricOut() {
+    this.method = 'geometricOut'
   }
 
   useLinear() {

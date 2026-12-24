@@ -7,7 +7,8 @@ import { useConfigStore } from '@/stores/config'
 import { useStarMapStore } from '@/stores/starmap'
 import { ART, SHIP_LENGTH, spriteScaleOf } from '@/libs/sprite-types'
 import { THREE_MODE } from '@/libs/three-mode'
-import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, slidesWanted } from '@/libs/jump-slide'
+import { JUMP_DEPART_MS, JUMP_ARRIVE_MS, JUMP_LAND_MS, JUMP_LAND_ZOOM_MS, slidesWanted } from '@/libs/jump-slide'
+import { position } from '@orbiter8/sdk/hex'
 import { useMessagesStore } from '@/stores/messages'
 
 // Camera zooms this long or longer are flights (arrivals, selections), not wheel steps (ms).
@@ -28,6 +29,7 @@ let jumpAnimationTimer = null
 // The jump's next phase change (away → cruise, arrive → done), and what waits for the cruise (a new
 // system that loaded while the old one was still sliding away).
 let jumpPhaseTimer = null
+let jumpLandTimer = null
 let onCruise = []
 
 /**
@@ -152,6 +154,8 @@ export const useUIStore = defineStore('UI', {
     zoomHomePending: false,
     /** How long that flight takes, when it isn't the usual (the arrival's slow ease out). */
     zoomHomeMs: 0,
+    /** That flight carries on from a zoom already under way (a jump's landing): no ease in. */
+    zoomHomeOut: false,
     /** The list of what's here (hud/objects/objects-panel.vue): which kind it shows, and for stations which of them. */
     listKind: readHudPrefs().listKind ?? 'all',
     listWant: readHudPrefs().listWant ?? null,
@@ -185,6 +189,17 @@ export const useUIStore = defineStore('UI', {
     jumpShipGone: false,
     // The jump left from the galaxy map: the map slides away with the system.
     jumpFromMap: false,
+    // Where the move that's been asked for goes: { from, to } (cells), set before it's sent
+    // (GameState moveToSystem, traverseBlackHole).
+    jumpTarget: null,
+    // The way the jump travels on the galaxy map, in radians (0 to the right, clockwise on screen):
+    // the ship, the streaks and the systems' slides all go this way (libs/jump-slide.js).
+    jumpHeading: 0,
+    // The galaxy map kept up through a jump (galaxy-map.vue; Koda, 2026-12-23): { from, to, stage,
+    // landAt }. stage 'window': masked down to a window, the Orbiter 8 moving along its line; on the
+    // arrival it unmasks; stage 'land' (from landAt, for JUMP_LAND_MS): it dives into the new star,
+    // and the system view carries the zoom on (jumpLanded).
+    jumpMap: null,
     // A wheel zoom with nothing selected keeps this world point under this screen point (pixels from the
     // screen's center) while its zoom tween runs: { screenX, screenY, x, y }.
     zoomAnchor: null,
@@ -280,6 +295,8 @@ export const useUIStore = defineStore('UI', {
     cameraFlying: (state) => (state.viewport.scaleTween?.duration ?? 0) >= CAMERA_FLIGHT_MS,
     minervaHistory: (state) => state.minerva.terminal.history,
     jumpAnimationState: (state) => state.hud.jumpAnimationState,
+    /** A jump's map is unmasking or diving into the new star: the system stays out of sight under it. */
+    jumpLanding: (state) => !!state.jumpMap && (state.jumpPhase === 'arrive' || state.jumpMap.stage === 'land'),
     /** Cruising between stars: the star system isn't drawn (it slides away and in around that: libs/jump-slide.js). */
     systemHidden: (state) => state.hud.jumpAnimationState && (state.jumpPhase === 'cruise' || state.jumpPhase === null),
     selected: (state) => state.selectedSprite,
@@ -496,9 +513,11 @@ export const useUIStore = defineStore('UI', {
         this.zoomHomePending = false
         if (telemetry.scale > 0 && telemetry.scale !== this.viewport.scale) {
           this.viewport.scaleTween = new Tween(this.viewport.scale, telemetry.scale, this.zoomHomeMs || CAMERA.SELECT_TWEEN_MS)
-          if (this.zoomHomeMs) this.viewport.scaleTween.useGeometric()
+          if (this.zoomHomeOut) this.viewport.scaleTween.useGeometricOut()
+          else if (this.zoomHomeMs) this.viewport.scaleTween.useGeometric()
         }
         this.zoomHomeMs = 0
+        this.zoomHomeOut = false
       }
       // The ring's menu is only up at the selection's own zoom: a zoom away from it (the wheel, the
       // keys, the rail, a pad) folds it.
@@ -905,6 +924,52 @@ export const useUIStore = defineStore('UI', {
       this.jumpFromMap = false
       this.jumpThroughHole = false
       this.hud.jumpAnimationState = false
+      this.jumpTarget = null
+      if (!this.jumpMap) return
+      if (!slidesWanted()) return this.jumpLanded()
+      // The map dives into the star you've come to (galaxy-map.vue), the HUD away until you're nearly down.
+      this.jumpMap.stage = 'land'
+      this.jumpMap.landAt = Date.now()
+      this.hudHidden = true
+      clearTimeout(jumpLandTimer)
+      jumpLandTimer = setTimeout(() => this.jumpLanded(), JUMP_LAND_MS)
+    },
+    /**
+     * The jump's map has dived into the star: the system view takes over where the map left it (the
+     * heliopause across the screen) and carries the zoom on down to your ship, without a pause.
+     */
+    jumpLanded() {
+      clearTimeout(jumpLandTimer)
+      if (!this.jumpMap) return
+      const landed = this.jumpMap.stage === 'land'
+      this.jumpMap = null
+      const starmap = useStarMapStore()
+      const ship = starmap.myShipId
+      const mine = ship != null && starmap.sprites[ship]
+      this.selectedSprite = null
+      this.selectSprite(mine ? ship : STAR_KEY)
+      this.viewport.xTween = null
+      this.viewport.yTween = null
+      this.zoomAnchor = null
+      this.viewport.scale = this.neighborSwitchScale
+      if (mine && this.ringHud) {
+        this.viewport.scaleTween = null
+        this.zoomHomeMs = landed ? JUMP_LAND_ZOOM_MS : 0
+        this.zoomHomeOut = landed
+        this.zoomHomePending = true
+      } else {
+        this.viewport.scaleTween = new Tween(this.viewport.scale, mine ? CAMERA.ARRIVAL_SHIP_SCALE : CAMERA.ARRIVAL_SYSTEM_SCALE, landed ? JUMP_LAND_ZOOM_MS : CAMERA.NEIGHBOR_ZOOM_MS)
+        if (landed) this.viewport.scaleTween.useGeometricOut()
+        else this.viewport.scaleTween.useGeometric()
+      }
+      if (!landed) return
+      setTimeout(() => {
+        this.hudHidden = false
+        this.arrivalStage = 'hud'
+      }, JUMP_LAND_ZOOM_MS * 0.6)
+      setTimeout(() => {
+        if (this.arrivalStage === 'hud') this.arrivalStage = null
+      }, JUMP_LAND_ZOOM_MS * 0.6 + ARRIVAL.hudFadeMs)
     },
     /** A jump that was already under way failed: stall the jump animation and say why. */
     jumpStalled(reason) {
@@ -929,6 +994,17 @@ export const useUIStore = defineStore('UI', {
       this.jumpStall = null
       this.jumpShipGone = false
       this.jumpFromMap = this.neighborView
+      // The way there, and the map that stays up to show it (through a black hole the passage keeps
+      // its own picture, heading 0, but the map is up all the same).
+      const target = this.jumpTarget
+      const there = target && target.from !== target.to
+      if (there && !this.jumpThroughHole) {
+        const [x0, y0] = position(target.from)
+        const [x1, y1] = position(target.to)
+        this.jumpHeading = Math.atan2(y1 - y0, x1 - x0)
+      } else this.jumpHeading = 0
+      clearTimeout(jumpLandTimer)
+      this.jumpMap = there ? { from: target.from, to: target.to, stage: 'window', landAt: 0 } : null
       this.jumpDepartScale = this.viewport.scaleTween?.target ?? this.viewport.scale
       this.neighborView = false
       this.hud.jumpAnimationState = true
@@ -954,7 +1030,8 @@ export const useUIStore = defineStore('UI', {
       this.viewport.scaleTween = null
       this.viewport.x = 0
       this.viewport.y = 0
-      this.viewport.scale = this.jumpDepartScale
+      // (under the jump's map the system waits where the map will hand over to it: jumpLanded)
+      this.viewport.scale = this.jumpMap ? this.neighborSwitchScale : this.jumpDepartScale
       const waiting = onCruise
       onCruise = []
       waiting.forEach((then) => then())

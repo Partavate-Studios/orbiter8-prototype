@@ -10,9 +10,20 @@
 // The streaks never move as a field: `streaks` is the part of the screen they show in, so they always
 // arrive from the right and leave to the left, as they fly.
 // Offsets are in screen widths (+ is to the right); the ship's is from the screen's middle.
+//
+// "Left" and "right" here are along the way you're travelling on the galaxy map (Koda, 2026-12-23):
+// the ui store's jumpHeading turns the whole picture, so "right" is ahead. `jumpAxis` gives that
+// direction and how far along it the screen reaches.
 
 export const JUMP_DEPART_MS = 1000
 export const JUMP_ARRIVE_MS = 1600
+/**
+ * After the arrival, a jump with its map up (stores/ui.js jumpMap) lands: the galaxy map dives into
+ * the new star for this long (the map's opening, backwards), then the system view carries the zoom on
+ * down to your ship for JUMP_LAND_ZOOM_MS (Koda, 2026-12-23: one clean run from above the map).
+ */
+export const JUMP_LAND_MS = 1300
+export const JUMP_LAND_ZOOM_MS = 5000
 /** How long the streaks take to fill the screen from the right once the cruise begins. */
 export const STREAKS_FILL_MS = 700
 
@@ -57,6 +68,26 @@ export function jumpSlide(phase, elapsed, { shipGone = false } = {}) {
   }
   // not jumping (or no slides wanted): everything in place
   return { system: 0, streaks: { from: 0, to: 1 }, ship: 0, words: 1 }
+}
+
+/**
+ * The way a jump travels across a screen: its unit direction, and the screen's length along it (what
+ * "one screen width" of slide is for a jump heading that way).
+ * @param {number} heading  radians, 0 to the right, clockwise on screen
+ */
+export function jumpAxis(heading, width, height) {
+  const x = Math.cos(heading)
+  const y = Math.sin(heading)
+  return { x, y, reach: Math.abs(x) * width + Math.abs(y) * height }
+}
+
+/**
+ * How far along its line the Orbiter 8 is on the jump's map, `ms` into the jump: it eases out to
+ * about half way, then creeps (nobody knows how long the move takes), and never gets there by itself.
+ */
+export function jumpMapProgress(ms) {
+  const t = Math.max(0, ms - 300)
+  return 0.5 * (1 - Math.exp(-t / 1400)) + 0.35 * (1 - Math.exp(-t / 40000))
 }
 
 /** Whether to slide at all: not for players who've asked their system for less motion. */
