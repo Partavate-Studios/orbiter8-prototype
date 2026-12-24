@@ -32,6 +32,8 @@ const LOOKBACK_BLOCKS = 20_000
 const FEED_LOOKBACK_BLOCKS = 50_000
 /** How many ships a star system shows at most: the player's own and the most recently active (Koda, 2026-12-20). */
 export const SHIPS_SHOWN = 20
+/** How much more recent (in blocks) another pilot must be to take a shown ship's place among them. */
+const SHOWN_HEAD_START_BLOCKS = 600
 /** Where an unregistered player's view sits: Sol. */
 const SOL = 0
 /** Planets.sol's name parts. */
@@ -304,17 +306,43 @@ export function createGameClient() {
   const starCount = () => discovered + 1
 
   /**
-   * The planet a pilot last traded at, if their ship is still at that star (`cell`), else null: where
-   * the ship is drawn (the contracts keep no orbit, B18).
+   * The planet a pilot's ship is drawn at, at the star `cell` (the contracts keep no orbit, B18), or null
+   * for the star itself. The planet of what the pilot last did there since arriving: a trade at its port,
+   * or a move in a siege on it (laying one, wearing one down, joining a defense); failing those, a planet
+   * of their own there, their home. Only a pilot who has just arrived and done nothing yet orbits the
+   * star (Koda, 2026-12-23: ships gathered round the sun, since only trades placed them).
    */
   let trades = []
+  /** The ships drawn at the star last loaded: they keep their places (loadSystem). */
+  let shown = { cell: null, ids: new Set() }
+  /** pilot (lowercase) → the block of their latest arrival anywhere, and the planets owned at the loaded star */
+  let arrivedAt = new Map()
+  let homes = new Map()
+  const SIEGE_MOVES = new Set(['SiegeStarted', 'DefenderJoined', 'WornDown', 'ClaimFiled'])
   function dockedAt(address, cell) {
+    const pilot = String(address).toLowerCase()
+    let traded = null
     for (let i = trades.length - 1; i >= 0; i--) {
-      if (trades[i].sender !== address) continue
-      return cellOf(trades[i].port) === cell ? trades[i].port : null
+      if (String(trades[i].sender).toLowerCase() !== pilot) continue
+      if (cellOf(trades[i].port) === cell) traded = trades[i]
+      break
     }
+    const since = arrivedAt.get(pilot) ?? -1
+    let besieged = null
+    for (let i = state.feed.length - 1; i >= 0; i--) {
+      const e = state.feed[i]
+      if (e.block < since) break
+      if (e.who === pilot && SIEGE_MOVES.has(e.event) && cellOf(e.planet) === cell) {
+        besieged = e
+        break
+      }
+    }
+    if (traded && (!besieged || traded.block >= besieged.block)) return traded.port
+    if (besieged) return besieged.planet
+    // (the player's own ship comes in at the star, and goes where they take it)
+    if (pilot === String(state.account).toLowerCase()) return null
     // null, not 0: Mercury is planet 0
-    return null
+    return homes.get(pilot) ?? null
   }
 
   async function loadPilot() {
@@ -466,12 +494,20 @@ export function createGameClient() {
     ])
     state.economy = { ...state.economy, capacity }
     trades = recentTrades
+    arrivedAt = new Map()
+    for (const a of (await recent).arrivals) arrivedAt.set(String(a.pilot).toLowerCase(), a.block)
+    homes = new Map()
+    for (const p of planets) if (p.owner && !homes.has(String(p.owner).toLowerCase())) homes.set(String(p.owner).toLowerCase(), p.id)
     // A busy star can hold any number of parked ships (Sol, in time, thousands). The system shows the
     // player's own and the SHIPS_SHOWN most recently active; the rest are there but not drawn.
+    // Ships already shown here keep their place over ones a little more recently active, so they don't
+    // warp out and in as pilots take turns being the latest (Koda: ships came and went round the sun).
+    const shownBefore = shown.cell === cell ? shown.ids : new Set()
     const ranked = everyone
-      .map((ship) => ({ ship, mine: ship.address === state.account, at: lastSeen.get(ship.address) ?? -1 }))
+      .map((ship) => ({ ship, mine: ship.address === state.account, at: (lastSeen.get(ship.address) ?? -1) + (shownBefore.has(ship.shipId) ? SHOWN_HEAD_START_BLOCKS : 0) }))
       .sort((a, b) => b.mine - a.mine || b.at - a.at || b.ship.shipId - a.ship.shipId)
     const here = ranked.slice(0, SHIPS_SHOWN).map(({ ship }) => ship)
+    shown = { cell, ids: new Set(here.map((ship) => ship.shipId)) }
     // the ships here that aren't drawn: read but past SHIPS_SHOWN, and those the events place here unread
     const shipsNotShown = ranked.length - here.length + moreShips
     onProgress(50)
