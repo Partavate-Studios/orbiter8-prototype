@@ -113,6 +113,8 @@ function portholes() {
       const out = new THREE.Vector3().crossVectors(length, round).normalize()
       if (out.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) out.negate()
       const pane = new THREE.BoxGeometry(5, 15, 10)
+      // (right-handed, or the pane is mirrored and turned inside out)
+      if (new THREE.Vector3().crossVectors(out, length).dot(round) < 0) round.negate()
       const basis = new THREE.Matrix4().makeBasis(out, length, round)
       pane.applyMatrix4(basis)
       pane.translate(p.x + out.x * 2, p.y + out.y * 2, p.z + out.z * 2)

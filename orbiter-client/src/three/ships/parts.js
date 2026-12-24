@@ -223,6 +223,8 @@ export function shipPaints({ flat = false, livery = 'plain' } = {}) {
     bell: new THREE.MeshStandardMaterial({ color: 0x241b3d, flatShading: flat, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }),
     /** The engines' light: set its opacity. */
     glow: new THREE.MeshBasicMaterial({ color: 0xcdbfff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    /** A lit window: dark glass with a pale light behind it (not yellow: yellow is the player's). */
+    window: new THREE.MeshStandardMaterial({ color: 0x1a1d26, flatShading: flat, roughness: 0.2, metalness: 0.3, emissive: 0xd8e8ff, emissiveIntensity: 0.55 }),
     /** A running lamp (pale, not yellow: yellow is the player's). */
     lamp: new THREE.MeshBasicMaterial({ color: 0xe6f4ff })
   }

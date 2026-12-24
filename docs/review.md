@@ -1497,6 +1497,13 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
   now 10 rows of small panes over the capsule's front, following its curve into the taper, about one in
   six dark (a fixed scatter), the rest with a pale light (moonbeam.js `portholes`).
 
+- **B4. Heirloom's form and windows.** Koda: it lacked form ("a glob"), its colors too close to draw lines
+  with; magenta, the complement, is pink (needs attention) and would look cartoony, so the lines are value
+  contrast in ivory: a pinstripe down each flank, the mantles' leading edges, a band round the stern, a
+  ring ahead of the nose collar. Its windshield is now an armored visor: a dark band round the nose with
+  nine narrow lit slits across its upper arc (boba.js `visorSlits`). A deep oxblood is a possible second
+  accent if ivory alone isn't enough.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
