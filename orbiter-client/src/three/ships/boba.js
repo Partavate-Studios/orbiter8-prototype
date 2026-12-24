@@ -55,9 +55,12 @@ function nosePoint(at, angle) {
 
 /**
  * The Boba, one unit long in the model's axes.
+ * @param {{ guns?: boolean }} [options]  guns: the turrets on its platforms. Off until the hull can
+ *   carry armaments (Koda, 2026-12-23: "the guns don't need to be on it until it actually has
+ *   armaments"; the turret model is kept for then)
  * @returns {{ group: THREE.Group, nozzles: { y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
  */
-export function createBobaHull() {
+export function createBobaHull({ guns = false } = {}) {
   const paints = shipPaints({ livery: 'Y' })
   const { group, add, finish } = shipGroup()
 
@@ -120,7 +123,7 @@ export function createBobaHull() {
     add(slab(outline(PLATE), { thick: 30, bevel: 9, lift: DECK.top - 12 }), paints.third)
     add(slab(outline(PLATE), { thick: 56, bevel: 14, lift: DECK.top - DECK.thick - 40 }), paints.dark)
     const deck = DECK.top + 18
-    for (const [at, out, radius, reach] of TURRETS) {
+    for (const [at, out, radius, reach] of guns ? TURRETS : []) {
       // (a cylinder stands along the ship; turned, it stands up from the deck, its first radius at the foot)
       const stand = (foot, top, from, to) => new THREE.CylinderGeometry(u(foot), u(top), u(to - from), 20).rotateZ(Math.PI / 2).translate(u((from + to) / 2), along(at), u(side * out))
       add(stand(radius * 1.06, radius, deck - 8, deck + 14), paints.dark)
