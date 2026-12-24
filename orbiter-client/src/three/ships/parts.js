@@ -191,14 +191,31 @@ function plating() {
  * The fleet's paints, in the Orbiter 8's whites and purples.
  * @param {{ flat?: boolean }} [how]  flat: shaded in facets (the Polygon), not rounded
  */
-export function shipPaints({ flat = false } = {}) {
+/**
+ * Each corporation's colors on its ship (Koda, 2026-12-23: "give each of the non-Orbiter 8 ships some
+ * color... each one its own style"), from the corporations' identity hues (libs/intro.js CORP_LOOKS),
+ * muted and never yellow or pink: hull, dark panels, trim, the glass's glow. The Orbiter 8's own
+ * lavender is `plain`.
+ */
+export const LIVERIES = {
+  plain: { hull: 0xe6e2f0, dark: 0x5b5378, trim: 0x8f7fd6, glass: 0x2a1c6a },
+  // X, the shareholder corporation (Meridian): its slate blue, navy panels, crisp white trim
+  X: { hull: 0x9aa9d4, dark: 0x27324f, trim: 0xf0f2f8, glass: 0x1c2f66 },
+  // Y, the family conglomerate (Heirloom): sage armor, green-black panels, ivory trim
+  Y: { hull: 0x7d9e8f, dark: 0x26352f, trim: 0xe6dfcc, glass: 0x1a4436 },
+  // Z, the space-born upstart (Longshot): pale hull, dark teal panels, its copper
+  Z: { hull: 0xd6e5e8, dark: 0x2a4a52, trim: 0xc49a78, glass: 0x1f5866 }
+}
+
+export function shipPaints({ flat = false, livery = 'plain' } = {}) {
   const sheet = plating()
+  const colors = LIVERIES[livery] ?? LIVERIES.plain
   const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, flatShading: flat, roughness: 0.62, metalness: 0.12, map: sheet?.skin ?? null, bumpMap: sheet?.grooves ?? null, bumpScale: 1.2, ...more })
   return {
-    hull: paint(0xe6e2f0),
-    dark: paint(0x5b5378, { roughness: 0.5 }),
-    trim: paint(0x8f7fd6, { roughness: 0.45, metalness: 0.2 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x1a1436, flatShading: flat, roughness: 0.12, metalness: 0.6, emissive: 0x2a1c6a, emissiveIntensity: 0.25 }),
+    hull: paint(colors.hull),
+    dark: paint(colors.dark, { roughness: 0.5 }),
+    trim: paint(colors.trim, { roughness: 0.45, metalness: 0.2 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x1a1436, flatShading: flat, roughness: 0.12, metalness: 0.6, emissive: colors.glass, emissiveIntensity: 0.25 }),
     bell: new THREE.MeshStandardMaterial({ color: 0x241b3d, flatShading: flat, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }),
     /** The engines' light: set its opacity. */
     glow: new THREE.MeshBasicMaterial({ color: 0xcdbfff, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),

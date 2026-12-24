@@ -80,7 +80,7 @@ function crescent({ inset = 0, rim, thick, lift }) {
  * @returns {{ group: THREE.Group, nozzles: { x?: number, y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
  */
 export function createMoonbeamHull() {
-  const paints = shipPaints()
+  const paints = shipPaints({ livery: 'Z' })
   const { group, add, finish } = shipGroup()
 
   // the capsule: long, square-shouldered, its corners cut front and back as the outline's are

@@ -1476,6 +1476,15 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
 - This machine's DNS refused every name while this was built (its resolver, 192.168.8.230, answered REFUSED); the
   pilots reach drand through DNS over HTTPS instead. If it's still so, the game's own scans can't reach drand either.
 
+## 33. Each corporation's ship in its colors (Koda, 2026-12-23)
+
+- **B1.** From the corporations' identity hues (libs/intro.js CORP_LOOKS): Meridian (X) slate blue with
+  navy panels and white trim; Heirloom (Y) sage armor, green-black panels, ivory trim; Longshot (Z) pale
+  hull, dark teal panels, copper trim. In `LIVERIES`, three/ships/parts.js. The Orbiter 8 keeps its
+  lavender; the engines' glow stays the game's lavender for every ship.
+- **For Koda:** a first pass to react to in the ship viewer (`#/ship-viewer`); engine glow per corp is an
+  option if you want them further apart.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

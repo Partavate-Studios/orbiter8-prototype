@@ -35,7 +35,7 @@ const ENGINES = [
  *   nozzles: where each engine's light leaves it (for plumes); glow: the engines' light (set its opacity).
  */
 export function createPolygonHull() {
-  const { hull: hullPaint, dark: darkPaint, trim: trimPaint, glass, bell, glow, lamp } = shipPaints({ flat: true })
+  const { hull: hullPaint, dark: darkPaint, trim: trimPaint, glass, bell, glow, lamp } = shipPaints({ flat: true, livery: 'X' })
   const { group, add, finish } = shipGroup()
   const hexAt = (x) => Math.min(HEAD.flat, Math.max(0, (x - (HEAD.center - HEAD.flat / Math.sin(Math.PI / 3))) * Math.tan(Math.PI / 3)))
 

@@ -26,7 +26,7 @@ const HANG = 13
  * @returns {{ group: THREE.Group, nozzles: { y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
  */
 export function createBobaHull() {
-  const paints = shipPaints()
+  const paints = shipPaints({ livery: 'Y' })
   const { group, add, finish } = shipGroup()
 
   // the nose: a blunt point, a little flatter below than above
