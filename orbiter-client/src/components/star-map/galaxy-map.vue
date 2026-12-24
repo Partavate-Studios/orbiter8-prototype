@@ -524,7 +524,7 @@ export default {
       const star = this.points.get(this.chosen)
       if (!star) return null
       let act
-      if (this.chosen === this.shipCell) act = { icon: 'planet', word: 'System', note: this.hereName, main: true, run: () => this.back() }
+      if (this.chosen === this.shipCell) act = { icon: 'planet', word: 'Explore', note: this.hereName, main: true, run: () => this.back() }
       else if (this.isPartnerHere)
         act = { icon: 'traverse', word: this.waiting ? 'Entering…' : 'Enter', note: 'through to ' + this.chosenName, main: true, run: () => this.enterBlackHole() }
       else if (this.canJump)

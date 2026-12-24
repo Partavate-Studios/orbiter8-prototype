@@ -1382,7 +1382,7 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
 
 - **B1. The chosen star's one move sits beside its hex**, in the ring menu's action row look: Jump (with
   the name and steps), Enter at the far side of the black hole you're at, a dim "Jump · out of range"
-  past your range, and "System" on your own star (back in). It's up while the pointer is on the star or
+  past your range, and "Explore" on your own star (back in; first "System", renamed by Koda). It's up while the pointer is on the star or
   the button, lingering 0.45 s so the pointer can cross; on touch it stays while the star is chosen.
   A failed move shows "didn't go through" on it in pink.
 - **B2. The card keeps the star's details but loses its buttons** (Jump, Enter, Cancel); a tap on empty
