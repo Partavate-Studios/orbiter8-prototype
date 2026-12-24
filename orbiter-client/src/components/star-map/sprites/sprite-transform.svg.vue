@@ -33,7 +33,7 @@
           <g transform="rotate(180)"><ship v-if="type === 'ship' && !in3d" :should-show-engines="!sprite.object.dock" :fitted="sprite.object.fitted" /></g>
           <star v-if="type === 'star' && !in3d" :black-hole="Boolean(sprite.object.blackHole)" :spectral="sprite.object.spectral" />
         </template>
-        <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseleave="pointerOn(false)" @click.prevent="spriteAction($event)">
+        <a v-if="type !== 'shell'" cursor="pointer" @mouseover="pointerOn(true)" @mouseenter="brushed" @mouseleave="pointerOn(false)" @click.prevent="spriteAction($event)">
           <circle v-if="hitRadius > sprite.selectorSize" cx="0" cy="0" :r="hitRadius" fill="#ffffff00" />
           <circle
             cx="0"
@@ -99,6 +99,8 @@ import Ship from './ship.svg'
 import Station from './station.svg'
 import Moon from './moon.svg'
 import Planet from './planet.svg'
+import { nudgeShip } from '@/libs/ship-nudges'
+import { pointerVelocity } from '@/libs/pointer-speed'
 
 // Rotations change in steps this size (degrees), and positions in whole device pixels, so a slowly
 // moving sprite only touches the DOM (and makes the browser repaint) when it visibly moves.
@@ -380,6 +382,13 @@ export default {
         return 'translate(' + (snap(x) - snap(parent.x)) + ',' + (snap(y) - snap(parent.y)) + ')'
       }
       return 'translate(' + snap(x) + ',' + snap(y) + ')'
+    },
+    /** The pointer came onto your ship quickly: it wobbles (three/bodies/ship.js nudgeShip). */
+    brushed() {
+      if (!this.isMyShip) return
+      const { vx, vy, speed } = pointerVelocity()
+      if (speed < 1) return
+      nudgeShip(this.objectIndex, 0.35 + (speed - 1) / 3, vx + vy)
     },
     /** The pointer moved onto or off the sprite: its name and selector ring show, and its orbit brightens. */
     pointerOn(over) {

@@ -15,6 +15,7 @@ import bumpUrl from '@/assets/models/ship-bump.svg?url'
 import { loadModel, loadSheet } from '../assets.js'
 import { SHAPE, createFittings, showsDamage } from '../ship-fittings.js'
 import { FLEET_HULLS } from '../ships/index.js'
+import { nudges } from '@/libs/ship-nudges'
 
 const rad = (degrees) => (degrees * Math.PI) / 180
 const clamp01 = (x) => Math.min(1, Math.max(0, x))
@@ -44,6 +45,9 @@ const lampAt = new THREE.Vector3()
 // For show: a lean into its turns (radians for each degree a second it turns, up to `most`), and the
 // selected ship's full roll while idling in orbit: one every `every` to `every + spread` seconds.
 const BANK = { perDegree: 0.012, most: 0.6, ease: 2.5 }
+// A wobble when the pointer brushes past your ship quickly (libs/ship-nudges.js): a roll about its nose
+// that rings down. most: radians at full strength; hz: how fast it rocks; fade: seconds to a third.
+const WOBBLE = { most: 0.13, hz: 2.6, fade: 0.45 }
 const ROLL_IDLE = { every: 20, spread: 25, seconds: 2.6 }
 const FORGET = 24 // a pad it has left is forgotten past this
 const ROLL_S = 0.9 // the fastest the roll turns (a visit can change where it's headed in one frame)
@@ -254,7 +258,15 @@ export function createShip(object, { look } = {}) {
       if (t >= 1) state.rollAt = null
       else roll = smooth(t) * Math.PI * 2
     }
-    return (state.bank + roll) * (1 - turned)
+    // a brush of the pointer: a roll that rings down
+    let wobble = 0
+    const nudge = nudges.get(sprite.key)
+    if (nudge) {
+      const t = (now - nudge.at) / 1000
+      if (t > WOBBLE.fade * 4) nudges.delete(sprite.key)
+      else wobble = nudge.sign * nudge.strength * WOBBLE.most * Math.exp(-t / WOBBLE.fade) * Math.sin(2 * Math.PI * WOBBLE.hz * t)
+    }
+    return (state.bank + roll + wobble) * (1 - turned)
   }
 
   /**
