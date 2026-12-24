@@ -148,6 +148,7 @@ import {
   speech,
   stepSprings
 } from './minerva-poses'
+import { pointerPosition } from '@/libs/pointer-speed'
 
 /**
  * Her eyes, after an owl's: a round iris with a hard edge and a round pupil, which is a hole (you see
@@ -664,6 +665,28 @@ export default {
      * What she does on her own, on the current state's timers: blinks, glances, tics. Her eyes jump to
      * where they look and her head turns after them, a beat late.
      */
+    /**
+     * Where to look to see the pointer, in her eyes' units ({ x, y }), while it's near her and has moved
+     * in the last two seconds; else null. Near: within about three of her widths (at least 240 px).
+     */
+    pointerSeen() {
+      const p = pointerPosition()
+      if (!p || performance.now() - p.t > 2000) return null
+      const now = performance.now()
+      if (!this.box || now - this.boxAt > 300) {
+        this.box = this.$el.getBoundingClientRect()
+        this.boxAt = now
+      }
+      const box = this.box
+      if (!box.width) return null
+      const dx = p.x - (box.left + box.width / 2)
+      const dy = p.y - (box.top + box.height / 2)
+      const reach = Math.max(240, box.width * 3)
+      if (Math.hypot(dx, dy) > reach) return null
+      // full across at about half her reach; a little less up and down, as her glances
+      const k = reach * 0.5
+      return { x: Math.max(-1, Math.min(1, dx / k)) * 5, y: Math.max(-1, Math.min(1, dy / k)) * 1.8 }
+    },
     runEvents(t, dt, motion, def) {
       if (t >= this.nextBlink) {
         this.playIfFree(def.blinkWith ?? 'blink')
@@ -677,7 +700,20 @@ export default {
       }
       const glance = def.glance
       const target = this.lookTarget
-      if (glance && t >= this.nextGlance) {
+      // The pointer near her: she looks at it, a lot (Koda, 2026-12-23), back to her own glances once it
+      // goes or rests.
+      const seen = glance ? this.pointerSeen() : null
+      if (seen) {
+        target.x = seen.x * motion
+        target.y = seen.y * motion
+        this.nextGlance = t + random(...glance.every)
+        this.glanceBack = Infinity
+        this.watching = true
+      } else if (this.watching) {
+        this.watching = false
+        target.x = 0
+        target.y = 0
+      } else if (glance && t >= this.nextGlance) {
         const before = target.x
         const center = Math.random() < 0.3
         target.x = center ? 0 : random(-glance.x, glance.x) * motion
@@ -694,7 +730,7 @@ export default {
       const eyes = 1 - Math.exp(-dt / 55)
       this.look.x += (target.x - this.look.x) * eyes
       this.look.y += (target.y - this.look.y) * eyes
-      const follow = this.reduced ? 0 : (glance?.face ?? 0)
+      const follow = this.reduced ? 0 : this.watching ? Math.max(0.5, glance?.face ?? 0) : (glance?.face ?? 0)
       this.headTurn += (this.look.x * follow - this.headTurn) * (1 - Math.exp(-dt / 260))
     },
 

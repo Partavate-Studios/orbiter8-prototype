@@ -1,5 +1,5 @@
-// How fast the pointer is moving, in CSS pixels a millisecond, smoothed over its last few moves: for
-// the wobble when it brushes past your ship (three/bodies/ship.js nudgeShip).
+// Where the pointer is and how fast it's moving (CSS pixels a millisecond, smoothed over its last few
+// moves): for the wobble when it brushes past your ship (libs/ship-nudges.js), and Minerva's eyes.
 let last = null
 let vx = 0
 let vy = 0
@@ -19,6 +19,11 @@ if (typeof window !== 'undefined') {
     },
     { passive: true }
   )
+}
+
+/** Where the pointer last was, and when (performance.now()): { x, y, t }, or null before it has moved. */
+export function pointerPosition() {
+  return last
 }
 
 /** The pointer's velocity now: { vx, vy, speed } (0 once it has rested a moment). */
