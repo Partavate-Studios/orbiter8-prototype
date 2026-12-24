@@ -23,6 +23,9 @@ asking him); and it gives where things stand, how to run and see the game, and w
 - **Play Polkadot Hub TestNet from the same dev client:** "Switch" in the title's Network panel, or
   `?network=testnet` (`?network=local` back). The dev wallet makes a key per pilot and the dev server
   tops it up with PAS from the spike key in `~/.config/orbiter8/` (`docs/polkadot-direction.md`).
+- **A lived-in world** (`orbiter-client/dev/worlds/README.md`): `npm run world -- grow lived` grows a galaxy with
+  100 simulated pilots (call signs ending `.sim`) and saves it; `WORLD=lived npm run local` plays it, from the saved
+  copy every time (`PILOTS=30` adds pilots playing along); `npm run world -- save <name>` keeps the running chain.
 - **If Koda or another session may already be running it, use other ports:**
   `CHAIN_PORT=8546 UI_PORT=8092 npm run local`. Stop only your own processes, by PID: a broad
   `pkill -f "dev/local.js"` stops theirs too.

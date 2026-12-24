@@ -1416,6 +1416,66 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
 - Heirloom's body faces pointed inward (its loft listed stations nose first); turned right side out.
 - `#/ship-viewer` (dev only, under the title): any hull, turned by hand, with modes for finding holes.
 
+## 30. A lived-in local world, saved and played again at will (Koda, 2026-12-23)
+
+Koda: "I want to start building the local copy of a fleshed out world… lots of players spread around, maybe 30… or
+100… a backup copy so if I go in and mess around and change the world, we can copy our expanded world back into
+place at any time." Built in `orbiter-client/dev/worlds/` (its README has the commands): `npm run world -- grow lived`,
+`WORLD=lived npm run local`, `npm run world -- save <name>`, `npm run world -- list`.
+
+- **W1. A world is anvil's whole state** (`anvil_dumpState`), with the deployment, the contracts' identity and the
+  pilot list, in `dev/worlds/<name>/` (gitignored). Each `WORLD=` start loads the saved copy, so what you did since is
+  gone unless you `save` it. Saving over a name needs `--force`, and keeps the one replaced as `<name>.previous`.
+- **W2. The call traces are dropped.** Anvil keeps a trace of every transaction with the called contracts' whole
+  bytecode in each frame, about 250 KB a move: 98% of a dump (12 pilots' 1,000 moves made a 78 MB save). The game
+  reads none of it, so dumps are streamed and stripped (receipts and logs stay; the client's event reads were
+  checked after a load). The grower also stops and restarts its chain from its own stripped dump every 1,500 moves,
+  or anvil's memory and the final dump would grow by gigabytes. The 100-pilot world saves in 18 MB.
+- **W3. The world grows in the past.** A scan names a drand round about 4 s after the chain's time, and a round
+  can't be proven before it's published, so the chain's clock must never run ahead of the real one (a world saved
+  ahead would stall every scan until the clock caught up). The grower starts the chain 36 hours back
+  (`anvil --timestamp`) and warps it forward 60 times faster than real time, never closer than 5 minutes to now;
+  scans then name rounds already out and resolve at once. Buildings, growth, mining, restocks and sieges follow the
+  warp. At the end the chain steps to now and is saved.
+- **W4. A saved world catches up to now when started.** Anvil resumes at the saved time; the client times things
+  by the real clock, so `WORLD=` steps the chain to now: what was under way since the save is finished (a world
+  started a week later has had a week of growth and sieges). The other way, keeping its time, would show every
+  timer wrong.
+- **W5. Accounts:** anvil now makes 130 (its default mnemonic keeps 0–29 the same). You keep 0–4; the simulated
+  pilots are 10–109. Your pilots are not in the world: you arrive as a new pilot. `?account=13` etc. shows the world
+  as one of them. (`cost-bot.mjs` defaults to accounts 21 and 22: on a saved world those are simulated pilots.)
+- **W6. Marked as simulated by name:** the contracts have no field for it, so call signs end in `.sim`
+  (`Vesper.sim`), and `pilots.json` lists them with their roles. Ships are named plainly (Long Haul, Salt Line…).
+  A badge in the client from that list would need client work: not done.
+- **W7. Their savings are minted.** Growing, the admin takes the Credits contract's game role, gives each pilot
+  savings by role (explorers 260–400k, builders 0.5–1.6M, miners 0.4–0.9M, traders 20–80k, raiders 0.5–0.8M) and
+  gives the role back. It stands in for weeks of trading; the tuning, prices and timers are the game's own. So
+  pilots on the leaderboard look rich.
+- **W8. Roles, out of 100:** 22 explorers (outward along a bearing each, buying range, claiming 1 in 8 stars they
+  find, naming some), 32 builders (a home 2–11 jumps out, built up the line from goods and colonists bought at Sol;
+  some carry a railgun and fly home when besieged), 10 miners (asteroids, mining drones), 24 traders (Sol's ports,
+  a third roaming to pilots' ports) and 12 raiders (Earth's weapons, sieges, claims, repairs). Five talk a lot.
+- **W9. Alongside you:** `WORLD=lived PILOTS=30 npm run local` starts 30 of them at a person's pace (15 s a move),
+  picking up their planets and sieges from the chain. Checked with 10 for a few minutes: about 70 moves a minute at
+  `PACE_MS=4000`, none refused.
+- **W10. Contracts changed:** `WORLD=` builds the contracts, compares each one's runtime bytecode hash (metadata
+  stripped, so comments don't count) with the world's, and warns loudly, naming them, then starts anyway.
+
+**The first world, `lived`** (100 pilots, 36 game hours at 60×, 48 minutes, about 50,000 moves): 9,881 stars
+charted, 260 bodies claimed, 350 buildings started (87 Citadels, 78 Colonies, 55 Stations, 50 Ports, 10 Yards, 36
+asteroid platforms and 34 mines, none at Armory yet), 24 sieges and 12 planets seized, 1,013 chat messages,
+38,500 trades. Its busiest system is star 12, "Miras Folly II" (8 bodies), and Sol always has dozens of ships. 1,413
+moves were refused: 1,333 were builders buying goods they couldn't pay for (fixed in `pilots.mjs` after the run:
+they now buy what their credits allow); the rest are ordinary races (first-claim windows, a siege already laid).
+
+**For Koda:**
+- Chat may be too busy: 1,013 messages in a world, so the chat badge reads over a thousand. Turn the talkers
+  down in `pilots.mjs` (`chat()`), or say how much you'd like.
+- A world 36 game hours old has no Armories or Autofactories yet; `--hours 72` (about 1.5 hours to grow) would
+  get further.
+- This machine's DNS refused every name while this was built (its resolver, 192.168.8.230, answered REFUSED); the
+  pilots reach drand through DNS over HTTPS instead. If it's still so, the game's own scans can't reach drand either.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
