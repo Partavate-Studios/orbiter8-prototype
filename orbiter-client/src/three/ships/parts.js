@@ -199,9 +199,10 @@ function plating() {
  */
 export const LIVERIES = {
   plain: { hull: 0xe6e2f0, dark: 0x5b5378, trim: 0x8f7fd6, glass: 0x2a1c6a },
-  // X, the shareholder corporation (Meridian): its slate blue, navy panels, trim lit blue (`lit`: the
-  // trim's own glow)
-  X: { hull: 0x8ea3d6, dark: 0x27324f, trim: 0x9db8ff, lit: 0x3d63ff, glass: 0x2a4cff },
+  // X, the shareholder corporation (Meridian): a steel blue, navy panels, trim lit blue (`lit`: the
+  // trim's own glow). Toned down and a little more metal (`metal`: the hull's metalness) after Koda
+  // found it cartoony beside the others (2026-12-23): every part was a rich blue.
+  X: { hull: 0x9ca9c9, dark: 0x27324f, trim: 0xb0c1e8, lit: 0x536ec6, glass: 0x3955c6, metal: 0.3 },
   // Y, the family conglomerate (Heirloom): deep green armor, its mantles teal (`second`: the hull's
   // other color, on the parts each ship names) and the armor along its back, teal-black panels, ivory trim
   // (`third`: a light chocolate brown, Koda's complement to them, for its lines: belts, plates, rims)
@@ -214,7 +215,7 @@ export const LIVERIES = {
 export function shipPaints({ flat = false, livery = 'plain' } = {}) {
   const sheet = plating()
   const colors = LIVERIES[livery] ?? LIVERIES.plain
-  const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, flatShading: flat, roughness: 0.62, metalness: 0.12, map: sheet?.skin ?? null, bumpMap: sheet?.grooves ?? null, bumpScale: 1.2, ...more })
+  const paint = (color, more = {}) => new THREE.MeshStandardMaterial({ color, flatShading: flat, roughness: 0.62, metalness: colors.metal ?? 0.12, map: sheet?.skin ?? null, bumpMap: sheet?.grooves ?? null, bumpScale: 1.2, ...more })
   return {
     hull: paint(colors.hull),
     second: paint(colors.second ?? colors.hull),
