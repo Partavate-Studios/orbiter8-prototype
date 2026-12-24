@@ -9,6 +9,7 @@
 //
 // Axes and size match the Orbiter 8's model: nose +Y, dorsal +X, sides ±Z, one unit long.
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { shipGroup, shipKit, shipPaints } from './parts.js'
 
 /** The outline: its design, its length (tail to nose) and where its axis runs. */
@@ -75,6 +76,59 @@ function crescent({ inset = 0, rim, thick, lift }) {
   return geometry
 }
 
+/** The capsule's front, two of its loft's sections (the straight side at the brow, the taper at the chin). */
+const FRONT = [
+  { at: HEAD.brow - 300, half: HEAD.half, up: 195, power: 3.4 },
+  { at: HEAD.brow, half: HEAD.half, up: 195, power: 3.4 },
+  { at: HEAD.chin, half: 112, up: 112, power: 3 }
+]
+/** A point on the capsule's upper surface at a station and an angle from straight up (outline units). */
+function frontPoint(at, angle) {
+  const k = at <= FRONT[1].at ? 0 : 1
+  const [a, b] = [FRONT[k], FRONT[k + 1]]
+  const t = Math.max(0, Math.min(1, (at - a.at) / (b.at - a.at)))
+  const ring = ({ half, up, power }) => {
+    const round = (v) => Math.sign(v) * Math.abs(v) ** (2 / power)
+    return [round(Math.cos(angle)) * up, round(Math.sin(angle)) * half]
+  }
+  const [pa, pb] = [ring(a), ring(b)]
+  return new THREE.Vector3(pa[0] + (pb[0] - pa[0]) * t, at, pa[1] + (pb[1] - pa[1]) * t)
+}
+/**
+ * The windows: small panes standing a little proud of the capsule, in rows round its upper front and
+ * along it to the taper. Two geometries, lit and unlit, in the model's axes (outline units, laid by the kit).
+ */
+function portholes() {
+  const { u } = shipKit(MOONBEAM_OUTLINE.length)
+  const lit = []
+  const unlit = []
+  const ROWS = [-76, -60, -44, -28, -12, 12, 28, 44, 60, 76].map(deg)
+  let n = 0
+  for (let at = HEAD.brow - 270; at <= HEAD.chin - 36; at += 26) {
+    for (const angle of ROWS) {
+      const p = frontPoint(at, angle)
+      // the surface's own directions here: round it, and along it
+      const round = frontPoint(at, angle + 0.01).sub(frontPoint(at, angle - 0.01)).normalize()
+      const length = frontPoint(at + 2, angle).sub(frontPoint(at - 2, angle)).normalize()
+      const out = new THREE.Vector3().crossVectors(length, round).normalize()
+      if (out.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) out.negate()
+      const pane = new THREE.BoxGeometry(5, 15, 10)
+      const basis = new THREE.Matrix4().makeBasis(out, length, round)
+      pane.applyMatrix4(basis)
+      pane.translate(p.x + out.x * 2, p.y + out.y * 2, p.z + out.z * 2)
+      // into the model's axes and size: x up (dorsal), y along, z out to the side
+      pane.applyMatrix4(new THREE.Matrix4().makeScale(u(1), u(1), u(1)))
+      pane.translate(0, -0.5, 0)
+      // (about one in six dark, on a fixed scatter so the ship looks the same every time)
+      ;((n * 7919) % 6 === 0 ? unlit : lit).push(pane)
+      n++
+    }
+  }
+  return [mergeGeometries(lit), mergeGeometries(unlit)]
+}
+/** A lit window: dark glass with a pale light behind it (not yellow: yellow is the player's). */
+const windowLight = new THREE.MeshStandardMaterial({ color: 0x1a1d26, roughness: 0.2, metalness: 0.3, emissive: 0xd8e8ff, emissiveIntensity: 0.55 })
+
 /**
  * The Moonbeam, one unit long in the model's axes.
  * @returns {{ group: THREE.Group, nozzles: { x?: number, y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
@@ -94,15 +148,11 @@ export function createMoonbeamHull() {
     ]),
     paints.hull
   )
-  // its window: a dark band round the front of it, above the waist
-  add(
-    loft([
-      { at: HEAD.brow - 70, half: HEAD.half + 5, up: 200, down: 30, power: 3.4 },
-      { at: HEAD.brow, half: HEAD.half + 5, up: 200, down: 30, power: 3.4 },
-      { at: HEAD.chin - 14, half: 131, up: 130, down: 24, power: 3 }
-    ]),
-    paints.glass
-  )
+  // its windows: rows of small ones over the front, as the Orbiter 8's (Koda, 2026-12-23: one great
+  // windshield on a ship this size looked wrong); most lit, a few dark
+  const [lit, unlit] = portholes()
+  add(lit, windowLight)
+  add(unlit, paints.glass)
   // a band round its middle, and a lamp on its back
   add(loft([{ at: 1330, half: HEAD.half + 6, up: 201, down: 176, power: 3.4 }, { at: 1380, half: HEAD.half + 6, up: 201, down: 176, power: 3.4 }]), paints.trim)
   add(new THREE.SphereGeometry(u(26), 12, 8), paints.lamp).position.set(u(196), along(1200), 0)

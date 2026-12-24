@@ -1493,6 +1493,10 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
 - **For Koda:** a first pass to react to in the ship viewer (`#/ship-viewer`); engine glow per corp is an
   option if you want them further apart.
 
+- **B3. Longshot's windows.** Koda: one great windshield on a ship that size looked wrong. Its glass band is
+  now 10 rows of small panes over the capsule's front, following its curve into the taper, about one in
+  six dark (a fixed scatter), the rest with a pale light (moonbeam.js `portholes`).
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
