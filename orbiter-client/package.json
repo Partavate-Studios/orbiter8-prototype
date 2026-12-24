@@ -24,6 +24,7 @@
     "lint": "eslint . ../sdk",
     "test": "vitest run",
     "local": "node dev/local.js",
+    "world": "node dev/worlds/world.mjs",
     "format": "prettier --write .",
     "build:local": "VITE_LOCAL_NETWORK=1 vite build --outDir dist-local",
     "abi": "node dev/abi.js"

@@ -83,7 +83,7 @@ if (onTestnet) {
 } else {
   const accounts = await rpc('eth_accounts')
   account = accounts[accountIndex]
-  // (anvil makes 30 test accounts, dev/local.js: a number past them has no address)
+  // (anvil makes 130 test accounts, dev/chain.mjs: a number past them has no address)
   if (!account) missing = `There's no test account #${accountIndex}: the local chain has accounts 0 to ${accounts.length - 1}`
 }
 

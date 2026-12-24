@@ -23,3 +23,8 @@ dev/harness/snapshot.id
 dev/local-deployment*.json
 dev/harness/.crowd/
 /dist-pages/
+# Saved worlds and what growing them leaves (dev/worlds/README.md); the scripts are tracked
+dev/worlds/*/
+dev/worlds/.drand-cache.json
+dev/worlds/.grow-*.log
+dev/worlds/.live*.log
