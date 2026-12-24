@@ -105,9 +105,11 @@
         <!-- the whole hex takes the pointer (a circle when the hexes are too small to aim at) -->
         <path v-if="scale > 30" :d="hexShape" fill="transparent" />
         <circle v-else :r="Math.max(star.r + 6, touch ? 18 : 12)" fill="transparent" />
-        <text :y="star.r + 13" class="name" :style="{ fontSize: star.label.size + 'px' }">{{ star.label.text }}</text>
+        <!-- names and ports only while the hexes are big enough to read them (Koda, 2026-12-23): zoomed
+             far out, just the stars; hovering one still names it -->
+        <text v-if="labelled" :y="star.r + 13" class="name" :style="{ fontSize: star.label.size + 'px' }">{{ star.label.text }}</text>
         <!-- its ports, where they're known (round 2, item 8): a small station and the count -->
-        <g v-if="star.ports" class="ports" :transform="`translate(${star.r + 8} ${-star.r - 5})`">
+        <g v-if="star.ports && labelled" class="ports" :transform="`translate(${star.r + 8} ${-star.r - 5})`">
           <title>{{ star.ports }} {{ star.ports === 1 ? 'port' : 'ports' }}</title>
           <rect x="-8" y="-8" :width="star.ports > 9 ? 33 : 26" height="16" rx="8" />
           <circle cx="0" cy="0" r="4.2" />
@@ -131,14 +133,6 @@
 
     <header class="title">
       <h2>Galaxy Map</h2>
-      <p v-if="touch">
-        Tap a star for its path; tap your star for every jump you can make ({{ range }}
-        {{ range === 1 ? 'step' : 'steps' }}). Drag to look around.
-      </p>
-      <p v-else>
-        Hover your star to see every jump you can make ({{ range }} {{ range === 1 ? 'step' : 'steps' }}). Drag to look
-        around.
-      </p>
       <p v-if="scanningNow" class="scanning-now">{{ scanningNow }}</p>
     </header>
 
@@ -289,6 +283,10 @@ export default {
     },
     scale() {
       return SPACING * this.camera.zoom
+    },
+    /** Whether the stars wear their names: not once the hexes are too small to read them. */
+    labelled() {
+      return this.scale >= 60
     },
     shipCell() {
       return this.player.ship?.cell ?? 0
