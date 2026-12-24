@@ -91,6 +91,16 @@ export function createPolygonHull() {
     ]),
     hullPaint
   )
+  // a lit strip down each side of the spine (X's blue)
+  for (const side of [1, -1]) {
+    add(
+      bar([
+        { at: 600, half: 14, up: 222, down: -200, cut: 0, out: side * 160 },
+        { at: 880, half: 14, up: 206, down: -186, cut: 0, out: side * 160 }
+      ]),
+      trimPaint
+    )
+  }
   // a dark deck plate each side of it, let into the slab
   for (const side of [1, -1]) {
     add(

@@ -1478,9 +1478,11 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
 
 ## 33. Each corporation's ship in its colors (Koda, 2026-12-23)
 
-- **B1.** From the corporations' identity hues (libs/intro.js CORP_LOOKS): Meridian (X) slate blue with
-  navy panels and white trim; Heirloom (Y) sage armor, green-black panels, ivory trim; Longshot (Z) pale
-  hull, dark teal panels, copper trim. In `LIVERIES`, three/ships/parts.js. The Orbiter 8 keeps its
+- **B1.** First from the corporations' identity hues (libs/intro.js CORP_LOOKS); then, Koda: sage and teal
+  too alike, one orange. Now Meridian (X) slate blue, navy panels, trim lit blue (and a lit strip down
+  each side of its spine); Heirloom (Y) deep green, green-black panels, ivory trim; Longshot (Z) burnt
+  orange, graphite panels, cream trim. Z's intro hue (teal, copper accent) is unchanged: say if the
+  console and ads should turn orange too. In `LIVERIES`, three/ships/parts.js. The Orbiter 8 keeps its
   lavender; the engines' glow stays the game's lavender for every ship.
 - **For Koda:** a first pass to react to in the ship viewer (`#/ship-viewer`); engine glow per corp is an
   option if you want them further apart.

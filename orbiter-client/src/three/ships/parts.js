@@ -199,12 +199,14 @@ function plating() {
  */
 export const LIVERIES = {
   plain: { hull: 0xe6e2f0, dark: 0x5b5378, trim: 0x8f7fd6, glass: 0x2a1c6a },
-  // X, the shareholder corporation (Meridian): its slate blue, navy panels, crisp white trim
-  X: { hull: 0x9aa9d4, dark: 0x27324f, trim: 0xf0f2f8, glass: 0x1c2f66 },
-  // Y, the family conglomerate (Heirloom): sage armor, green-black panels, ivory trim
-  Y: { hull: 0x7d9e8f, dark: 0x26352f, trim: 0xe6dfcc, glass: 0x1a4436 },
-  // Z, the space-born upstart (Longshot): pale hull, dark teal panels, its copper
-  Z: { hull: 0xd6e5e8, dark: 0x2a4a52, trim: 0xc49a78, glass: 0x1f5866 }
+  // X, the shareholder corporation (Meridian): its slate blue, navy panels, trim lit blue (`lit`: the
+  // trim's own glow)
+  X: { hull: 0x9aa9d4, dark: 0x27324f, trim: 0x9db8ff, lit: 0x3d63ff, glass: 0x2a4cff },
+  // Y, the family conglomerate (Heirloom): deep green armor, green-black panels, ivory trim
+  Y: { hull: 0x55905f, dark: 0x1d2c22, trim: 0xe6dfcc, glass: 0x1a5a32 },
+  // Z, the space-born upstart (Longshot): burnt orange, graphite panels, cream trim (Koda: one of them
+  // orange, to stand apart from the Orbiter 8's purple)
+  Z: { hull: 0xd9772f, dark: 0x2b2727, trim: 0xece4d6, glass: 0x6a2c0c }
 }
 
 export function shipPaints({ flat = false, livery = 'plain' } = {}) {
@@ -214,7 +216,7 @@ export function shipPaints({ flat = false, livery = 'plain' } = {}) {
   return {
     hull: paint(colors.hull),
     dark: paint(colors.dark, { roughness: 0.5 }),
-    trim: paint(colors.trim, { roughness: 0.45, metalness: 0.2 }),
+    trim: paint(colors.trim, { roughness: 0.45, metalness: 0.2, ...(colors.lit ? { emissive: colors.lit, emissiveIntensity: 0.7 } : {}) }),
     glass: new THREE.MeshStandardMaterial({ color: 0x1a1436, flatShading: flat, roughness: 0.12, metalness: 0.6, emissive: colors.glass, emissiveIntensity: 0.25 }),
     bell: new THREE.MeshStandardMaterial({ color: 0x241b3d, flatShading: flat, roughness: 0.5, metalness: 0.4, side: THREE.DoubleSide }),
     /** The engines' light: set its opacity. */
