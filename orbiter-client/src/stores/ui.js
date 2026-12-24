@@ -762,6 +762,10 @@ export const useUIStore = defineStore('UI', {
     zoomOutToNeighbors() {
       if (this.neighborView) return
       this.selectSprite(STAR_KEY)
+      // (quietly: no flight to the star's own zoom, which took over the zoom out and parked on the sun
+      // with its menu up before the map opened all at once; Koda, 2026-12-23)
+      this.zoomHomePending = false
+      this.ringMenuOpen = false
       // Out to where the heliopause nearly fills the screen; the galaxy map takes the zoom on from there.
       this.viewport.scaleTween = new Tween(this.viewport.scale, this.neighborSwitchScale, CAMERA.NEIGHBOR_ZOOM_MS)
       this.viewport.scaleTween.useGeometric()
@@ -788,6 +792,7 @@ export const useUIStore = defineStore('UI', {
       this.neighborViewPending = false
       this.neighborView = false
       this.selectSprite(STAR_KEY)
+      this.zoomHomePending = false
       this.neighborZoomIn = true
       this.viewport.scaleTween = new Tween(this.viewport.scale, CAMERA.ARRIVAL_SYSTEM_SCALE, CAMERA.NEIGHBOR_ZOOM_MS)
       this.viewport.scaleTween.useGeometric()
