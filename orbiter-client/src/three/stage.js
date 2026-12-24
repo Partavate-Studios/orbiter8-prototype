@@ -112,20 +112,20 @@ export function createStage(canvas) {
     // (one object for every body's update, not one each: there are a lot of bodies, sixty times a second)
     const context = { ...frame, pixels, stage, sprite: null, scale: 1 }
     for (const [key, sprite] of Object.entries(sprites)) {
-      // (not drawn here, or no longer: a jump from a star to a black hole keeps the key 'star', and the
-      // sun it had must go; Koda saw Sol's over Black Hole 2)
-      if (!isThreeBody(sprite.type, sprite.object) || !factories[sprite.type]) {
+      if (!isThreeBody(sprite.type) || !factories[sprite.type]) {
         if (bodies.has(key)) remove(key)
         continue
       }
       let entry = bodies.get(key)
-      // (another system's star under the same key: a star of another class is a new body)
-      if (entry && entry.type === 'star' && entry.object !== sprite.object && entry.object?.spectral !== sprite.object?.spectral) { remove(key); entry = null }
+      // (another system's star under the same key, 'star': a star of another class is a new body, and
+      // so is a black hole where a star was, or a star where a black hole was; Koda saw Sol's sun over
+      // Black Hole 2)
+      if (entry && entry.type === 'star' && entry.look !== starLook(sprite.object)) { remove(key); entry = null }
       // (my own ship may wear another hull: stores/config.js SHIP_LOOKS; a new look is a new body)
       const look = sprite.type === 'ship' ? (sprite.object?.isMine && frame.myLook) || 'orbiter8' : undefined
       if (entry && (entry.type !== sprite.type || (look && entry.body.look !== look))) { remove(key); entry = null }
       if (!entry) {
-        entry = { type: sprite.type, object: sprite.object, body: factories[sprite.type](sprite.object, { objects, stage, look }) }
+        entry = { type: sprite.type, object: sprite.object, look: sprite.type === 'star' ? starLook(sprite.object) : undefined, body: factories[sprite.type](sprite.object, { objects, stage, look }) }
         bodies.set(key, entry)
         world.add(entry.body.group)
       } else if (entry.object !== sprite.object) {
@@ -175,6 +175,9 @@ export function createStage(canvas) {
   }
   return stage
 }
+
+/** What a star's body is made as (bodies/star.js, bodies/black-hole.js): a change of it takes a new body. */
+const starLook = (object) => (object?.blackHole ? 'black hole' : (object?.spectral ?? 'G'))
 
 /** spriteScaleOf, remembered: an object's scale is fixed for as long as that object lasts (a reloaded system makes new ones). */
 const remembered = new WeakMap()

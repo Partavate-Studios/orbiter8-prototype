@@ -183,7 +183,7 @@ export default {
     ...mapState(useConfigStore, ['graphicsQuality']),
     /** Drawn by the 3D layer instead of its SVG art (libs/three-mode.js). */
     in3d() {
-      return drawnIn3d(this.type, this.sprite.object)
+      return drawnIn3d(this.type)
     },
     /** The sprite's group scale (world units per sprite unit): its true size, or bigger when zoomed out (MIN_RADIUS_PX). */
     spriteScale() {

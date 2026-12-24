@@ -1365,6 +1365,19 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
   "Back to title" moved there); the menus' light from Minerva's plate is the title's hologram fan (Fable),
   with the thin dashed tie line to the selection kept (Fable's call, easy to drop).
 
+## 28. The black hole in 3D (Koda, 2026-12-23: "I bet we could do a cool one using ThreeJS", built by Fable)
+
+- **B1. In the 3D system view only** (`three/bodies/black-hole.js`): a black shadow, a thin lavender-white
+  photon ring, a purple (#af6fff) accretion disc brighter on the side turning toward you, its far half bent
+  up over the top and a thin second image under the bottom. One sheet, one shader. At small sizes the ring
+  stays at least a pixel and the disc is lifted. Phones and the Efficient setting keep the SVG portal.
+- **For Koda:** it's the classic tilted view drawn facing you, though the map looks straight down (where a
+  disc would be a plain ring); the disc spans about 3 radii (`OUTER` shrinks it), not yet seen in a real
+  black-hole system's inner orbits (checked by flagging a star as a black hole in the page only); the galaxy
+  map, the ring menu's art and the Enter animation still use the SVG portal, so the look changes between views.
+- **Also:** the stage now makes a new star body when the "look" changes (star to hole, hole to star, another
+  class), following 940f273.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

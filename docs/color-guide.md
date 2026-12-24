@@ -140,7 +140,7 @@ colors always come with an icon or a picture of the thing, so they don't need to
 
 By real spectral class, in pale blackbody tints (E3): blue O and B, white A, yellow-white F, pale yellow G (Sol), orange K, red M. Each
 class has a core, a body (also its dot on the galaxy map) and a glow; the glow reaches its system a
-little (22%), so space stays purple. Black holes are drawn with Koda's portal art. Science would call
+little (22%), so space stays purple. Black holes are drawn with Koda's portal art on the galaxy map, in the menus and on phones; in the 3D system view (since 2026-12-23) as a black shadow in a lavender photon ring with a purple accretion disc bent over it (`three/bodies/black-hole.js`). Science would call
 Sol white; the game draws it yellow, as people know it.
 
 ### Planets (built: `PLANET_COLORS`)

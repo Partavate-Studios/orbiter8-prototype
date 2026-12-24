@@ -4,7 +4,7 @@
 // a lit edge that joins it to its glow. Round it, the glow and two sheets of faint rays turning slowly
 // against each other (the title's, since 2026-12-21). Colours from the star's class (palette.js
 // STAR_CLASSES): its pale tint at the rim, a deeper shade of it in the middle; Sol stays pale gold.
-// Black holes keep their SVG portal (star-map/sprites/portal.svg.vue).
+// A black hole is its own body (black-hole.js).
 import * as THREE from 'three'
 import { STAR_CLASSES } from '@/libs/palette'
 
@@ -25,7 +25,7 @@ export function starColors(spectral) {
 }
 
 // 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT)
-const NOISE = `
+export const NOISE = `
 vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
 vec4 permute(vec4 x){return mod289(((x*34.0)+10.0)*x);}
