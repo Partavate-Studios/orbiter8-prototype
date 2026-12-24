@@ -73,6 +73,16 @@ export const JITTER = 0.2
  */
 export function starTraits(seed, cell, genesis) {
   if (cell === 0) return { spectral: 'G', size: 0.5, jitter: [0, 0] }
+  // (three keccak hashes through the ABI coder each: the galaxy map asked for every star it drew on
+  // every frame of a pan or zoom, and that was most of its lag. They never change: kept.)
+  const key = `${seed}:${cell}:${genesis ?? ''}`
+  let traits = known.get(key)
+  if (!traits) known.set(key, (traits = workOutTraits(seed, cell, genesis)))
+  return traits
+}
+const known = new Map()
+
+function workOutTraits(seed, cell, genesis) {
   const spectral = REAL_STARS[genesis] ?? drawClass(seed, cell)
   const angle = rnd(seed, cell, 'jitter angle') * 2 * Math.PI
   const reach = JITTER * Math.sqrt(rnd(seed, cell, 'jitter distance'))
