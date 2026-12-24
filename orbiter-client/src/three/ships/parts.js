@@ -199,14 +199,15 @@ function plating() {
  */
 export const LIVERIES = {
   plain: { hull: 0xe6e2f0, dark: 0x5b5378, trim: 0x8f7fd6, glass: 0x2a1c6a },
-  // X, the shareholder corporation (Meridian): a steel blue, navy panels, trim lit blue (`lit`: the
-  // trim's own glow). Toned down and a little more metal (`metal`: the hull's metalness) after Koda
-  // found it cartoony beside the others (2026-12-23): every part was a rich blue.
-  X: { hull: 0x9ca9c9, dark: 0x27324f, trim: 0xb0c1e8, lit: 0x536ec6, glass: 0x3955c6, metal: 0.3 },
+  // X, the shareholder corporation (Meridian): its slate blue, navy panels, trim lit blue (`lit`: the
+  // trim's own glow)
+  X: { hull: 0x8ea3d6, dark: 0x27324f, trim: 0x9db8ff, lit: 0x3d63ff, glass: 0x2a4cff },
   // Y, the family conglomerate (Heirloom): deep green armor, its mantles teal (`second`: the hull's
   // other color, on the parts each ship names) and the armor along its back, teal-black panels, ivory trim
-  // (`third`: a light chocolate brown, Koda's complement to them, for its lines: belts, plates, rims)
-  Y: { hull: 0x548f5c, second: 0x2f9c98, third: 0x8f6446, dark: 0x16302d, trim: 0xe6dfcc, glass: 0x0f5a50 },
+  // (`third`: a light chocolate brown, Koda's complement to them, for its lines: belts, plates, rims).
+  // The green and teal toned down and a little more metal (`metal`: the paint's metalness) after Koda
+  // found it cartoony beside the others (2026-12-23).
+  Y: { hull: 0x5c8762, second: 0x379592, third: 0x8f6446, dark: 0x16302d, trim: 0xe6dfcc, glass: 0x0f5a50, metal: 0.3 },
   // Z, the space-born upstart (Longshot): burnt orange and white (Koda: one of them orange, to stand
   // apart from the Orbiter 8's purple; then, a little less of it), graphite panels, cream trim
   Z: { hull: 0xd9772f, second: 0xece8e0, dark: 0x2b2727, trim: 0xece4d6, glass: 0x6a2c0c }

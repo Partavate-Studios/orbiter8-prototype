@@ -69,22 +69,25 @@ export function createBobaHull({ guns = false } = {}) {
   // a collar where it meets the body: a brown band, a dark seam either side of it
   add(loft([{ at: 1076, half: 334, up: 268, down: 209 }, { at: 1128, half: 334, up: 268, down: 209 }]), paints.dark)
   add(loft([{ at: 1086, half: 341, up: 275, down: 214 }, { at: 1118, half: 341, up: 275, down: 214 }]), paints.third)
-  // its windows: portholes in brown rims, in rows over the top of the nose, each set into the skin
-  // (Koda, 2026-12-23: no great windshield on a ship this size; a treatment of its own)
+  // its windows: a few rows of small portholes down each side of the nose, dark glass in dark rims
+  // (Koda, 2026-12-23: no great windshield on a ship this size; then, not wrapped over the top, not that
+  // big, not white)
   const UP = new THREE.Vector3(0, 1, 0)
-  for (const [at, reach, step] of [[1168, 63, 10.5], [1236, 57.75, 10.5], [1304, 52.5, 10.5]]) {
-    for (let turn = -reach; turn <= reach + 0.01; turn += step) {
-      const angle = THREE.MathUtils.degToRad(turn)
-      const p = nosePoint(at, angle)
-      const round = nosePoint(at, angle + 0.01).sub(nosePoint(at, angle - 0.01))
-      const length = nosePoint(at + 2, angle).sub(nosePoint(at - 2, angle))
-      const out = new THREE.Vector3().crossVectors(length, round).normalize()
-      if (out.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) out.negate()
-      for (const [radius, deep, paint] of [[18, 9, paints.third], [11, 12, paints.window]]) {
-        const disc = add(new THREE.CylinderGeometry(u(radius), u(radius), u(deep), 14), paint)
-        disc.quaternion.setFromUnitVectors(UP, out)
-        // (sunk a little: the skin is in flat facets, just inside its true curve)
-        disc.position.set(u(p.x - out.x * 2), along(p.y) - u(out.y * 2), u(p.z - out.z * 2))
+  for (const side of [1, -1]) {
+    for (const [turn, from, to] of [[52, 1150, 1330], [61, 1150, 1300], [70, 1165, 1270]]) {
+      const angle = THREE.MathUtils.degToRad(side * turn)
+      for (let at = from; at <= to + 0.01; at += 30) {
+        const p = nosePoint(at, angle)
+        const round = nosePoint(at, angle + 0.01).sub(nosePoint(at, angle - 0.01))
+        const length = nosePoint(at + 2, angle).sub(nosePoint(at - 2, angle))
+        const out = new THREE.Vector3().crossVectors(length, round).normalize()
+        if (out.dot(new THREE.Vector3(p.x, 0, p.z)) < 0) out.negate()
+        for (const [radius, deep, paint] of [[9, 8, paints.dark], [6, 10, paints.glass]]) {
+          const disc = add(new THREE.CylinderGeometry(u(radius), u(radius), u(deep), 12), paint)
+          disc.quaternion.setFromUnitVectors(UP, out)
+          // (sunk a little: the skin is in flat facets, just inside its true curve)
+          disc.position.set(u(p.x - out.x * 2), along(p.y) - u(out.y * 2), u(p.z - out.z * 2))
+        }
       }
     }
   }
