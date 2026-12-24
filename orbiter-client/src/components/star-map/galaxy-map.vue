@@ -106,13 +106,23 @@
           <circle v-else :r="star.r + 8" fill="none" :stroke="BRAND_300" stroke-width="2" />
         </template>
         <portal v-if="star.blackHole" :radius="star.r * 1.15" :animate="false" />
+        <!-- zoomed out (no names), a star is one circle, its invisible outline the place to click: with
+             thousands on screen, three elements each made the map lag (Koda, 2026-12-23) -->
+        <circle
+          v-else-if="!labelled"
+          :r="star.r"
+          :fill="star.color"
+          :opacity="star.visited ? 1 : 0.7"
+          stroke="transparent"
+          :stroke-width="2 * Math.max(6, (touch ? 18 : 12) - star.r)"
+        />
         <template v-else>
           <circle :r="star.r * 2.4" :fill="star.color" opacity="0.14" />
           <circle :r="star.r" :fill="star.color" :opacity="star.visited ? 1 : 0.7" />
         </template>
-        <!-- the whole hex takes the pointer (a circle when the hexes are too small to aim at) -->
-        <path v-if="scale > 30" :d="hexShape" fill="transparent" />
-        <circle v-else :r="Math.max(star.r + 6, touch ? 18 : 12)" fill="transparent" />
+        <!-- the whole hex takes the pointer -->
+        <path v-if="labelled" :d="hexShape" fill="transparent" />
+        <circle v-else-if="star.blackHole" :r="Math.max(star.r + 6, touch ? 18 : 12)" fill="transparent" />
         <!-- names and ports only while the hexes are big enough to read them (Koda, 2026-12-23): zoomed
              far out, just the stars; hovering one still names it -->
         <text v-if="labelled" :y="star.r + 13" class="name" :style="{ fontSize: star.label.size + 'px' }">{{ star.label.text }}</text>
@@ -202,6 +212,7 @@ import { game } from '@orbiter8/sdk/client'
 import { STATE } from '@orbiter8/sdk/client'
 import { MAP, YELLOW_LIGHT, SPACE_NEBULA, SPACE_ORBIT, BRAND_300, BRAND_400, STAR_CLASSES } from '@/libs/palette'
 import { position, cellAt, distance, neighbors } from '@orbiter8/sdk/hex'
+import { REGION_RADIUS } from '@orbiter8/sdk/contracts'
 import { CARD_THEMES } from '@/libs/card-theme'
 import { fitText } from '@/libs/fit-text'
 import { timeOf } from '@orbiter8/sdk/drand'
@@ -248,6 +259,12 @@ const SHIP_3D_PX = 26
 const BACKGROUND_SHARE = 0.22
 const BACKGROUND_PARALLAX = 20 // background-canvas.vue PARALLAX
 const MAX_ZOOM = 3
+/** At most this many regions read each time the view settles (loadView), and how far apart (in cells, about) it looks for them. */
+const VIEW_REGIONS = 8
+/** The charted-space grid's hexes show from this size on screen (px a cell), fading in over the next 16:
+ * smaller, their lines are too fine to see, and they cost (Koda, 2026-12-23). */
+const GRID_FROM = 28
+const REGION_STEP = 8
 const MIN_ZOOM = 0.15
 const easeOut = (t) => 1 - Math.pow(1 - t, 3)
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
@@ -382,7 +399,7 @@ export default {
     /** Every decided cell on screen (star, black hole or empty) as one path of hexes. */
     gridPath() {
       void this.player.cellsVersion
-      if (this.scale < 12) return null
+      if (this.scale < GRID_FROM) return null
       const r = HEX_R * this.scale
       let d = ''
       for (const c of this.client.cells.values()) {
@@ -396,7 +413,7 @@ export default {
     /** Your stars' hexes: the ones you own, or discovered while nobody owns them. */
     yoursPath() {
       void this.player.cellsVersion
-      if (this.scale < 12) return null
+      if (this.scale < GRID_FROM) return null
       const me = this.player.account
       const r = HEX_R * this.scale
       let d = ''
@@ -411,7 +428,7 @@ export default {
     },
     /** The grid fades in as the cells grow big enough to read, and with the opening. */
     gridOpacity() {
-      return Math.min(1, (this.scale - 12) / 24) * (0.35 + 0.65 * this.opening)
+      return Math.min(1, Math.max(0, (this.scale - GRID_FROM) / 16)) * (0.35 + 0.65 * this.opening)
     },
     /** Your jump range's cells as one path (at most a few dozen). */
     rangePath() {
@@ -672,6 +689,10 @@ export default {
     this.seconds = setInterval(() => (this.now = Date.now()), 1000)
     this.centerOnShip()
     game.loadAround(this.shipCell)
+    // and Sol's, always: home, however far you've come (Koda: far from Earth, lost)
+    game.loadAround(0)
+    // (and what the screen shows, once the opening has pulled out)
+    this.viewTimer = setTimeout(() => this.loadView(), 2000)
     // The opening carries on the system view's zoom: the heliopause starts as big as the system drew
     // it, where it drew it (the world sits a little above the screen's center), and shrinks into the
     // star while the camera pulls out from FLY_IN times closer to the zoom that frames your range.
@@ -695,6 +716,7 @@ export default {
     window.removeEventListener('resize', this.onResize)
     clearTimeout(this.timer)
     clearTimeout(this.lingerTimer)
+    clearTimeout(this.viewTimer)
     clearInterval(this.seconds)
     this.stopFrames?.()
     useUIStore().galaxyPan = { x: 0, y: 0 }
@@ -1090,7 +1112,7 @@ export default {
       } else {
         this.drag = this.pinch = null
       }
-      if (moved && !this.pointers.size) game.loadAround(cellAt(this.camera.x, this.camera.y))
+      if (moved && !this.pointers.size) this.loadView()
       // a tap on empty space lets the chosen star go
       else if (!moved && !this.pointers.size && !event.target.closest?.('.star, .link, .act, .card') && this.chosen !== null && !this.waiting) this.chosen = null
     },
@@ -1111,7 +1133,49 @@ export default {
       }
       // Like a map: the spot under the cursor stays put.
       this.zoomTo(this.camera.zoom * factor, this.worldAt(event.clientX, event.clientY), event.clientX, event.clientY)
-      game.loadAround(cellAt(this.camera.x, this.camera.y))
+      this.loadView()
+    },
+    /**
+     * Reads the regions the screen shows that haven't been read, once the view settles: nearest the
+     * middle first, at most VIEW_REGIONS a time (each is a couple of reads), so a wide view fills in
+     * over a few looks. (Koda, 2026-12-23: only the regions round where you'd been were ever read; zoomed
+     * out far from Sol, the map was one hexagon of stars.)
+     */
+    loadView() {
+      clearTimeout(this.viewTimer)
+      this.viewTimer = setTimeout(() => this.loadViewNow(), 350)
+    },
+    async loadViewNow() {
+      if (this.loadingView) {
+        this.viewAgain = true
+        return
+      }
+      this.loadingView = true
+      try {
+        const corner = this.worldAt(0, 0)
+        const far = this.worldAt(this.width, this.height)
+        const middle = cellAt(this.camera.x, this.camera.y)
+        const read = [...(this.client.loadedCenters ?? [])]
+        const wanted = []
+        const covered = (cell) => [...read, ...wanted].some((c) => distance(c, cell) <= REGION_RADIUS - 1)
+        const candidates = []
+        for (let y = corner.y - REGION_STEP; y <= far.y + REGION_STEP; y += REGION_STEP)
+          for (let x = corner.x - REGION_STEP; x <= far.x + REGION_STEP; x += REGION_STEP) candidates.push(cellAt(x, y))
+        candidates.sort((a, b) => distance(a, middle) - distance(b, middle))
+        for (const cell of candidates) {
+          if (wanted.length >= VIEW_REGIONS) break
+          if (!covered(cell)) wanted.push(cell)
+        }
+        for (const cell of wanted) await game.loadAround(cell)
+      } catch {
+        // (a failed read: the next look tries again)
+      } finally {
+        this.loadingView = false
+        if (this.viewAgain) {
+          this.viewAgain = false
+          this.loadView()
+        }
+      }
     }
   }
 }
