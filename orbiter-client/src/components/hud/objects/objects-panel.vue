@@ -10,22 +10,22 @@
     <div class="k-stick-top">
       <div class="tabs" role="tablist" aria-label="Show">
         <button
-          v-for="tab in KINDS"
+          v-for="tab in tabs"
           :key="tab.kind"
           type="button"
           role="tab"
           class="tab"
-          :class="{ on: listKind === tab.kind, yours: tab.kind === 'yours' }"
+          :class="{ on: kind === tab.kind, yours: tab.kind === 'yours' }"
           :title="tab.title"
           :aria-label="tab.title"
-          :aria-selected="listKind === tab.kind ? 'true' : 'false'"
+          :aria-selected="kind === tab.kind ? 'true' : 'false'"
           @click="setKind(tab.kind)"
         >
           <small-icon :name="tab.icon" />
         </button>
         <span class="count" :title="shipsFull ? MORE_SHIPS : null">{{ countWords }}</span>
       </div>
-      <div v-if="listKind === 'station'" class="tabs wants" role="tablist" aria-label="Which stations">
+      <div v-if="kind === 'station'" class="tabs wants" role="tablist" aria-label="Which stations">
         <button v-for="want in WANTS" :key="want.want" type="button" role="tab" class="tab" :class="{ on: listWant === want.want }" :title="want.title" :aria-label="want.title" :aria-selected="listWant === want.want ? 'true' : 'false'" @click="setWant(want.want)">
           <small-icon :name="want.icon" />
         </button>
@@ -40,9 +40,9 @@
       <span v-if="center.key === selected" class="go" role="button" @click.stop="go">Go<small-icon name="go" /></span>
     </button>
 
-    <ports-panel v-if="listKind === 'station'" embedded :narrow="narrow" :want="listWant" />
+    <ports-panel v-if="kind === 'station'" embedded :narrow="narrow" :want="listWant" />
     <template v-else>
-      <p v-if="!rows.length" class="none">{{ listKind === 'yours' ? 'Nothing here is yours yet.' : 'None here.' }}</p>
+      <p v-if="!rows.length" class="none">{{ kind === 'yours' ? 'Nothing here is yours yet.' : 'None here.' }}</p>
       <template v-for="row in rows" :key="row.id">
         <h3 v-if="row.heading">{{ row.heading }}</h3>
         <p v-else-if="row.note" class="none note">{{ row.note }}</p>
@@ -130,7 +130,6 @@ export default {
   },
   data() {
     return {
-      KINDS,
       WANTS,
       MORE_SHIPS,
       /** Rows unfolded by hand (the selection's own planet is always unfolded). */
@@ -143,6 +142,22 @@ export default {
     ...mapState(useGameStateStore, ['avatar', 'goods']),
     cargo() {
       return this.avatar?.ship?.cargo ?? []
+    },
+    /** Only the kinds this system has (a black hole has no moons, likely ever): everything and yours always (Koda, 2026-12-23). */
+    tabs() {
+      const objects = Object.values(this.systemObjects)
+      const has = {
+        planet: this.planets.length > 0,
+        station: objects.some((o) => o.type === 'station'),
+        moon: this.planets.some((o) => o.moons?.length),
+        asteroid: this.belt.some((o) => o.type === 'asteroid'),
+        ship: this.ships.length > 0
+      }
+      return KINDS.filter((tab) => has[tab.kind] ?? true)
+    },
+    /** The kind showing: the one chosen, or everything where this system has none of it (the choice is kept for the next). */
+    kind() {
+      return this.tabs.some((tab) => tab.kind === this.listKind) ? this.listKind : 'all'
     },
     /** The selection's planet (or the belt): unfolded, so the selected row is always in the list. */
     selectedHome() {
@@ -209,7 +224,7 @@ export default {
       const stationOf = (o) => (o.hasStation ? objects[o.stationKey] : null)
       const all = [...this.planets, ...this.belt]
 
-      switch (this.listKind) {
+      switch (this.kind) {
         case 'planet':
           return this.planets.map((o) => planetRow(o))
         case 'moon':
