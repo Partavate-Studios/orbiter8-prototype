@@ -164,7 +164,22 @@ export function createGameClient() {
   }
 
   const MAX_TIME_BETWEEN_RELOADS_MS = 2 * 60 * 1000
+  /**
+   * Reloads for other pilots' moves come at most this often (ms). In a busy galaxy something changes
+   * every block, and a reload every 2 s (the whole system, every ship's data) made Firefox warn that
+   * the page was slowing it (Koda, 2026-12-23, 30 pilots playing). The player's own moves reload at once.
+   */
+  const MIN_TIME_BETWEEN_RELOADS_MS = 8000
   let lastReload = 0
+  let reloadLater = null
+  const reloadSoon = () => {
+    const wait = lastReload + MIN_TIME_BETWEEN_RELOADS_MS - Date.now()
+    if (wait <= 0) return client.refresh()
+    reloadLater ??= setTimeout(() => {
+      reloadLater = null
+      client.refresh()
+    }, wait)
+  }
   /** The reload under way, and the one to run after it (client.refresh). */
   let refreshing = null
   let queuedRefresh = null
@@ -173,7 +188,7 @@ export function createGameClient() {
     onBlock: (blockNumber, gameChanged) => {
       state.blockNumber = blockNumber
       notify('block')
-      if (gameChanged || Date.now() - lastReload > MAX_TIME_BETWEEN_RELOADS_MS) client.refresh()
+      if (gameChanged || Date.now() - lastReload > MAX_TIME_BETWEEN_RELOADS_MS) reloadSoon()
     }
   })
 
@@ -1085,6 +1100,8 @@ export function createGameClient() {
         return queuedRefresh
       }
       lastReload = Date.now()
+      clearTimeout(reloadLater)
+      reloadLater = null
       refreshing = Promise.all([client.refreshPlayer(), client.refreshEvents()])
         .then(() => client.refreshSystem())
         .finally(() => {
