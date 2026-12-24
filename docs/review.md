@@ -1416,7 +1416,7 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
 - Heirloom's body faces pointed inward (its loft listed stations nose first); turned right side out.
 - `#/ship-viewer` (dev only, under the title): any hull, turned by hand, with modes for finding holes.
 
-## 30. A lived-in local world, saved and played again at will (Koda, 2026-12-23)
+## 32. A lived-in local world, saved and played again at will (Koda, 2026-12-23)
 
 Koda: "I want to start building the local copy of a fleshed out world… lots of players spread around, maybe 30… or
 100… a backup copy so if I go in and mess around and change the world, we can copy our expanded world back into
