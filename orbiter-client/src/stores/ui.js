@@ -165,6 +165,11 @@ export const useUIStore = defineStore('UI', {
     neighborView: false,
     // Zooming out toward the neighbor view (zoomOutToNeighbors); it opens when the zoom arrives.
     neighborViewPending: false,
+    // Zooming in from the galaxy map to the system (zoomInToStar): the ring's menu waits for it to land,
+    // so it doesn't come and go through the flight (Koda, 2026-12-23).
+    neighborZoomIn: false,
+    // Asks the galaxy map to bring your ship's star to the middle (the plate's ship, Space): a counter.
+    galaxyFindShip: 0,
     /** The galaxy map's pan, in world units: the background's parallax follows it as it does the system camera. */
     galaxyPan: { x: 0, y: 0 },
     // A jump's transaction has been sent and the new system hasn't loaded yet (GameState moveToSystem).
@@ -309,6 +314,8 @@ export const useUIStore = defineStore('UI', {
     /** The ring's menu is open and showing (Esc folds it before it lets the selection go). */
     ringMenuShown() {
       if (!this.ringHud || !this.ringMenuOpen || this.selectedSprite == null || this.hudHidden || this.neighborView) return false
+      // (not through the zooms between the system and the galaxy map)
+      if (this.neighborViewPending || this.neighborZoomIn) return false
       if (this.hud.jumpAnimationState || openMenuName(this) !== null) return false
       return Boolean(useStarMapStore().sprites[this.selectedSprite])
     },
@@ -507,6 +514,7 @@ export const useUIStore = defineStore('UI', {
         if (this.viewport.scaleTween.isDone(time)) {
           this.viewport.scaleTween = null
           this.zoomAnchor = null
+          this.neighborZoomIn = false
           // zoomOutToNeighbors: arrived at the edge of the system
           if (this.neighborViewPending) {
             this.neighborViewPending = false
@@ -618,6 +626,7 @@ export const useUIStore = defineStore('UI', {
       const target = Math.min(CAMERA.MAX_SCALE, Math.max(this.closestScale, scale))
       this.zoomAnchor = null
       this.neighborViewPending = false
+      this.neighborZoomIn = false
       // (straight there too when it's there already: a tween that goes nowhere reads as "fly to the
       // selection's own zoom", setSelectedTelemetry)
       if (!time || target === this.viewport.scale) {
@@ -659,6 +668,7 @@ export const useUIStore = defineStore('UI', {
       if (this.cameraFlying) {
         this.viewport.scaleTween = null
         this.neighborViewPending = false
+        this.neighborZoomIn = false
       }
       if (this.atClosest(scale)) return
       if (this.viewport.scaleTween == null) {
@@ -778,7 +788,42 @@ export const useUIStore = defineStore('UI', {
       this.neighborViewPending = false
       this.neighborView = false
       this.selectSprite(STAR_KEY)
+      this.neighborZoomIn = true
       this.viewport.scaleTween = new Tween(this.viewport.scale, CAMERA.ARRIVAL_SYSTEM_SCALE, CAMERA.NEIGHBOR_ZOOM_MS)
+      this.viewport.scaleTween.useGeometric()
+    },
+    /**
+     * The galaxy map's own button back to the system: in to the system's zoom with your ship selected
+     * (Koda, 2026-12-23: in from the map, your ship is what you want, not the star).
+     */
+    zoomInToSystem() {
+      this.zoomInToStar()
+      const ship = useStarMapStore().myShipId
+      if (ship == null || !useStarMapStore().sprites[ship]) return
+      this.selectSprite(ship)
+      // (the system's zoom, not the ship's own: its menu waits for a press on it)
+      this.zoomHomePending = false
+      this.ringMenuOpen = false
+      this.neighborZoomIn = true
+      this.viewport.scaleTween = new Tween(this.viewport.scale, CAMERA.ARRIVAL_SYSTEM_SCALE, CAMERA.NEIGHBOR_ZOOM_MS)
+      this.viewport.scaleTween.useGeometric()
+    },
+    /**
+     * The wheel past the galaxy map's closest zoom: straight back to the system zoomed nearly all the
+     * way out, as the wheel left it, with only a small settle: a change of map, not a flight. Your
+     * ship is selected, its menu folded (Koda, 2026-12-23).
+     */
+    wheelInToSystem() {
+      this.neighborViewPending = false
+      this.neighborView = false
+      const ship = useStarMapStore().myShipId
+      this.selectSprite(ship != null && useStarMapStore().sprites[ship] ? ship : STAR_KEY)
+      this.zoomHomePending = false
+      this.ringMenuOpen = false
+      this.zoomAnchor = null
+      const from = this.neighborSwitchScale
+      this.viewport.scale = from
+      this.viewport.scaleTween = new Tween(from, from * 0.82, 320)
       this.viewport.scaleTween.useGeometric()
     },
     openMenu(menu) {

@@ -1378,6 +1378,23 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
 - **Also:** the stage now makes a new star body when the "look" changes (star to hole, hole to star, another
   class), following 940f273.
 
+## 29. The galaxy map: one button by the star, and wheeling in is a change of map (Koda, 2026-12-23)
+
+- **B1. The chosen star's one move sits beside its hex**, in the ring menu's action row look: Jump (with
+  the name and steps), Enter at the far side of the black hole you're at, a dim "Jump · out of range"
+  past your range, and "System" on your own star (back in). It's up while the pointer is on the star or
+  the button, lingering 0.45 s so the pointer can cross; on touch it stays while the star is chosen.
+  A failed move shows "didn't go through" on it in pink.
+- **B2. The card keeps the star's details but loses its buttons** (Jump, Enter, Cancel); a tap on empty
+  space lets the star go. The footer's "Back to …" and "My ship" pills are gone: the plate's ship (and
+  Space) now bring your star to the middle and choose it, so its "System" button is right there.
+- **B3. Names and port badges hide below 60 px a cell**; the hint line under the title went.
+- **B4. Wheeling in past the map's closest zoom** drops you into the system nearly all the way out
+  (82% of the switch-over zoom, with a 0.32 s settle), your ship selected and its menu folded. Only the
+  "System" button flies in to the system's zoom, also with your ship selected (the gamepad's B too).
+  The ring menu stays down through the zoom out to the map and the zoom back in.
+- **For Koda:** the old card's out-of-range line ("upgrade the engines at a shipyard") is kept in the card.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was

@@ -248,6 +248,8 @@ export default {
       useUIStore().openProfile(this.player.account)
     },
     myShip() {
+      // (over the galaxy map: to your ship's star there)
+      if (this.neighborView) return void useUIStore().galaxyFindShip++
       this.closeMenu()
       this.selectSprite(this.myShipId)
       // (the ring's HUD: to your ship's own zoom, where its menu is up)

@@ -129,7 +129,7 @@ export default {
             this.enterNeighborView()
           return
         case 'zoomInPressed':
-          if (this.neighborView) useUIStore().zoomInToStar()
+          if (this.neighborView) useUIStore().zoomInToSystem()
           return
         case 'pan':
           return this.pan(detail)

@@ -131,6 +131,28 @@
       <i>{{ tip.note }}</i>
     </div>
 
+    <!-- The chosen star's one move, beside its hex (Koda, 2026-12-23: the buttons by what they act on):
+         jump there, through the black hole, or back into the system from your own star. Up while the
+         pointer is on the star or the button; not while the map flies open. -->
+    <button
+      v-if="act"
+      type="button"
+      class="act"
+      :class="{ main: act.main, dim: !act.run, west: act.west }"
+      :style="{ left: act.x + 'px', top: act.y + 'px' }"
+      :disabled="!act.run || waiting"
+      @pointerenter="overAct = true"
+      @pointerleave="overAct = false"
+      @click.stop="act.run && act.run()"
+    >
+      <span class="gem g-med"><small-icon :name="act.icon" /></span>
+      <span class="words">
+        <span class="word">{{ act.word }}</span>
+        <small v-if="act.note" class="note" :class="{ pink: act.pink }">{{ act.note }}</small>
+      </span>
+      <i class="g-wash" />
+    </button>
+
     <header class="title">
       <h2>Galaxy Map</h2>
       <p v-if="scanningNow" class="scanning-now">{{ scanningNow }}</p>
@@ -150,23 +172,9 @@
       <p v-if="scanWords" class="scan">{{ scanWords }}</p>
       <p v-if="besieged" class="alert">A siege is under way here.</p>
       <p v-if="failed" class="alert">That didn't go through: the transaction tray says why.</p>
-      <div class="actions">
-        <button v-if="isPartnerHere" class="card-pill accent" :disabled="waiting" @click="enterBlackHole">
-          {{ waiting ? 'Entering…' : 'Enter the black hole' }}
-        </button>
-        <button v-else-if="canJump" class="card-pill accent" :disabled="waiting" @click="jump">
-          {{ waiting ? 'Waiting for the jump…' : 'Jump to ' + chosenName }}
-        </button>
-        <p v-else-if="distanceAway > range" class="sub">Out of range: upgrade the engines at a shipyard.</p>
-        <button class="card-pill" :disabled="waiting" @click="choose(null)">Cancel</button>
-      </div>
+      <p v-if="distanceAway > range && !isPartnerHere" class="sub">Out of range: upgrade the engines at a shipyard.</p>
       </div>
     </aside>
-
-    <footer class="controls">
-      <button class="card-pill back" :disabled="waiting" @click="back">Back to {{ hereName }}</button>
-      <button class="card-pill" @click="centerOnShip">My ship</button>
-    </footer>
   </div>
 </template>
 
@@ -192,6 +200,7 @@ import { HELIOPAUSE_RADIUS, WORLD_OFFSET_Y } from '@/constants'
 import FleetShip from '@/components/assets/fleet-ship.svg'
 import { THREE_MODE } from '@/libs/three-mode'
 import Portal from '@/components/star-map/sprites/portal.svg.vue'
+import SmallIcon from '@/components/hud/small-icon.vue'
 
 // Pixels between neighboring stars at zoom 1. The grid is regular, as in the color study (no squash).
 const SPACING = 64
@@ -234,10 +243,11 @@ const ownedDots = (count, r) => {
 
 export default {
   name: 'GalaxyMap',
-  components: { FleetShip, Portal },
+  components: { FleetShip, Portal, SmallIcon },
   data() {
     return {
       player: usePlayerStore(),
+      ui: useUIStore(),
       shipIn3d: THREE_MODE,
       width: window.innerWidth,
       height: window.innerHeight,
@@ -256,6 +266,9 @@ export default {
       now: Date.now(),
       /** the star under the pointer, and where the pointer is (for the tooltip) */
       hover: null,
+      /** the pointer is on the chosen star's button; and the button lingers a moment after the pointer leaves the star */
+      overAct: false,
+      actLinger: false,
       /** no hover: a touch screen (the hint says to tap) */
       touch: window.matchMedia?.('(hover: none)').matches ?? false,
       pointer: { x: 0, y: 0 },
@@ -445,6 +458,8 @@ export default {
     tip() {
       // A mouse thing: on touch the tapped star's card names it, and there's no pointer to sit beside.
       if (this.touch || this.hover === null || this.drag?.moved) return null
+      // (the chosen star's card and button already say it)
+      if (this.hover === this.chosen) return null
       const c = this.client.cells.get(this.hover)
       if (!c) return null
       const steps = distance(this.shipCell, this.hover)
@@ -502,6 +517,31 @@ export default {
     distanceAway() {
       return distance(this.shipCell, this.chosen)
     },
+    /** The chosen star's one move and where its button stands, or null when it's down. */
+    act() {
+      if (this.chosen === null || this.opening < 1 || this.drag?.moved || this.pinch) return null
+      if (!this.touch && this.hover !== this.chosen && !this.overAct && !this.actLinger) return null
+      const star = this.points.get(this.chosen)
+      if (!star) return null
+      let act
+      if (this.chosen === this.shipCell) act = { icon: 'planet', word: 'System', note: this.hereName, main: true, run: () => this.back() }
+      else if (this.isPartnerHere)
+        act = { icon: 'traverse', word: this.waiting ? 'Entering…' : 'Enter', note: 'through to ' + this.chosenName, main: true, run: () => this.enterBlackHole() }
+      else if (this.canJump)
+        act = {
+          icon: 'jump',
+          word: this.waiting ? 'Jumping…' : 'Jump',
+          note: `${this.chosenName} · ${this.distanceAway} ${this.distanceAway === 1 ? 'step' : 'steps'}`,
+          main: true,
+          run: () => this.jump()
+        }
+      else act = { icon: 'jump', word: 'Jump', note: 'out of range', run: null }
+      if (this.failed) Object.assign(act, { note: "didn't go through", pink: true })
+      // beside the hex's right edge (its left, near the screen's edge)
+      const reach = this.scale > 30 ? this.scale / 2 + 6 : star.r + 14
+      const west = star.x + reach + 190 > this.width
+      return { ...act, x: west ? star.x - reach : star.x + reach, y: star.y, west }
+    },
     canJump() {
       return this.distanceAway > 0 && this.distanceAway <= this.range
     },
@@ -533,6 +573,20 @@ export default {
     }
   },
   watch: {
+    // The button stays a moment after the pointer leaves the star, so it can be reached.
+    hover(cell) {
+      clearTimeout(this.lingerTimer)
+      if (cell === this.chosen) this.actLinger = false
+      else if (this.chosen !== null) {
+        this.actLinger = true
+        this.lingerTimer = setTimeout(() => (this.actLinger = false), 450)
+      }
+    },
+    // the plate's ship (or Space): to your star
+    'ui.galaxyFindShip'() {
+      this.centerOnShip()
+      this.choose(this.shipCell)
+    },
     // Count the ports of the visited stars on screen (read a few at a time, then remembered).
     countable: {
       handler(cells) {
@@ -576,12 +630,13 @@ export default {
     this.ship3d?.dispose()
     window.removeEventListener('resize', this.onResize)
     clearTimeout(this.timer)
+    clearTimeout(this.lingerTimer)
     clearInterval(this.seconds)
     this.stopFrames?.()
     useUIStore().galaxyPan = { x: 0, y: 0 }
   },
   methods: {
-    ...mapActions(useUIStore, ['exitNeighborView', 'zoomInToStar']),
+    ...mapActions(useUIStore, ['exitNeighborView', 'zoomInToSystem', 'wheelInToSystem']),
     ...mapActions(useGameStateStore, ['moveToSystem', 'traverseBlackHole']),
     nameOf(cell) {
       if (cell === null) return ''
@@ -714,7 +769,7 @@ export default {
     },
     back() {
       this.o8audio.playEffect('click')
-      this.zoomInToStar()
+      this.zoomInToSystem()
     },
     /** The galaxy's point (in cells) under a screen point, for the camera as it is. */
     worldAt(sx, sy) {
@@ -728,7 +783,7 @@ export default {
       this.camera.y = world.y - (sy - this.height / 2) / (this.scale * FLAT)
     },
     onDown(event) {
-      if (event.target.closest('.card, .controls, .title')) return
+      if (event.target.closest('.card, .act, .title')) return
       this.opening = 1
       this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
       this.startGesture()
@@ -782,6 +837,8 @@ export default {
         this.drag = this.pinch = null
       }
       if (moved && !this.pointers.size) game.loadAround(cellAt(this.camera.x, this.camera.y))
+      // a tap on empty space lets the chosen star go
+      else if (!moved && !this.pointers.size && !event.target.closest?.('.star, .link, .act, .card') && this.chosen !== null && !this.waiting) this.chosen = null
     },
     onWheel(event) {
       if (event.target.closest('.card')) return
@@ -790,7 +847,8 @@ export default {
       const factor = event.deltaY > 0 ? 1 / 1.15 : 1.15
       // Zooming in past the closest view, at your star: back into the system (the way you came out).
       if (factor > 1 && this.camera.zoom >= MAX_ZOOM * 0.999 && distance(cellAt(this.camera.x, this.camera.y), this.shipCell) <= 1) {
-        this.back()
+        // (a change of map, not a flight: the system as the wheel left it, nearly all the way out)
+        this.wheelInToSystem()
         return
       }
       // Like a map: the spot under the cursor stays put.
@@ -1068,18 +1126,95 @@ export default {
   align-items: center;
   margin-top: 0.4em;
 }
-.controls {
+/* the chosen star's move: the ring menu's action row (hud/ring-menu.vue), beside its hex */
+.act {
+  --c: #8b5cf6;
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 24px;
   display: flex;
-  justify-content: center;
-  gap: 0.6em;
+  align-items: center;
+  gap: 9px;
+  min-width: 150px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 12px 0 4px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 45%, #5a4c8c);
+  border-radius: 20px;
+  background:
+    linear-gradient(112deg, transparent 0 34%, #ffffff0b 34% 43%, transparent 43% 49%, #ffffff07 49% 52%, transparent 52%),
+    linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, #150f2bee), #130d27ee 55%, #0d0920f2);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 10px color-mix(in srgb, var(--c) 22%, transparent);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  text-align: left;
+  cursor: pointer;
+  transform: translate(0, -50%);
+  animation: act-in 0.14s ease-out;
 }
-.controls .card-pill,
-.actions .card-pill {
-  font-size: 0.95em;
+@keyframes act-in {
+  from {
+    opacity: 0;
+  }
+}
+.act.west {
+  flex-direction: row-reverse;
+  padding: 0 4px 0 12px;
+  text-align: right;
+  transform: translate(-100%, -50%);
+}
+.act:hover:not(:disabled) {
+  border-color: #ffffff;
+}
+.act .gem {
+  --c: #7d6bc0;
+  width: 30px;
+  height: 30px;
+  color: #ffffff;
+}
+.act .gem .small-icon {
+  width: 17px;
+  height: 17px;
+}
+.act .words {
+  flex: 1;
+}
+.act .word {
+  display: block;
+  color: #e6dcf5;
+  font-size: 13.5px;
+}
+.act.main {
+  border-color: color-mix(in srgb, var(--c) 55%, #ffffff);
+  box-shadow:
+    0 0 0 1px #08061499,
+    0 0 14px color-mix(in srgb, var(--c) 50%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--c) 18%, transparent);
+}
+.act.main .gem {
+  --c: #8b5cf6;
+  border-color: #efe7ff;
+}
+.act.main .word {
+  color: #ffffff;
+  font-weight: bold;
+}
+.act .note {
+  display: block;
+  color: #c3b3da;
+  font-size: 11px;
+  line-height: 13px;
+}
+.act .note.pink {
+  color: var(--o8-pink-light, #ff6fb0);
+}
+.act.dim {
+  cursor: default;
+}
+.act.dim .gem,
+.act.dim .word {
+  opacity: 0.45;
 }
 .tip {
   position: absolute;

@@ -223,7 +223,8 @@ export default {
           else this.back()
           break
         case ' ':
-          this.selectSprite(this.myShipId)
+          if (this.neighborView) useUIStore().galaxyFindShip++
+          else this.selectSprite(this.myShipId)
           break
         case 'Tab':
           // (it stepped through the planets; [ and ] still do)
