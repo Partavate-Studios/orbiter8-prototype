@@ -1632,6 +1632,10 @@ asked. Answered since the last list: P3–P5 and the product id (D101–D105, D1
 
 ## Open to-dos found while working (no decision needed)
 
+- **Fittings for the corporations' ships** (Koda, 2026-12-23; later, not tonight). Meridian, Heirloom and
+  Longshot show nothing fitted: they need their own shields, armor, weapons and the rest designed, as the
+  Orbiter 8 has (three/ship-fittings.js). Heirloom's turrets are kept for it (`createBobaHull({ guns: true })`).
+  Until then, `bodies/ship.js` shows nothing fitted on another corporation's hull.
 - **The title mustn't keep a weak computer out of the game** (Koda, 2026-12-23; a note for later, nothing
   done yet). The title opens straight into 3D (the observation deck), and we don't know how demanding that is
   on low-end machines. If there's a low graphics mode, the way into the game must work in it: a weak or
