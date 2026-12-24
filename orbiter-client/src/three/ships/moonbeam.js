@@ -77,7 +77,7 @@ function crescent({ inset = 0, rim, thick, lift }) {
 
 /**
  * The Moonbeam, one unit long in the model's axes.
- * @returns {{ group: THREE.Group, nozzles: { y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
+ * @returns {{ group: THREE.Group, nozzles: { x?: number, y: number, z: number, radius: number }[], glow: THREE.MeshBasicMaterial }}
  */
 export function createMoonbeamHull() {
   const paints = shipPaints()
@@ -151,6 +151,8 @@ export function createMoonbeamHull() {
   }
   // (the bells and their lights hang with the pods, under the axis)
   group.children.filter((child) => child.material === paints.bell || child.material === paints.glow).forEach((child) => (child.position.x = u(-40)))
+  // (and so do the plumes that leave them: three/bodies/ship.js and the title place them by x, as well)
+  for (const nozzle of nozzles) nozzle.x = u(-40)
 
   finish()
   return { group, nozzles, glow: paints.glow }

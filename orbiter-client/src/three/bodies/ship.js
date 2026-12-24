@@ -130,14 +130,14 @@ export function createShip(object, { look } = {}) {
   const plume = plumeMaterial.clone()
   const glow = new THREE.MeshBasicMaterial({ color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
   // (another hull's engines are where its own nozzles are, and stay put: it has no pods to lengthen)
-  const nozzles = other ? other.nozzles.map(({ y, z, radius }) => ({ y, z, radius, pod: false })) : NOZZLES
+  const nozzles = other ? other.nozzles.map(({ x = 0, y, z, radius }) => ({ x, y, z, radius, pod: false })) : NOZZLES
   const engines = nozzles.map((nozzle) => {
     const cone = new THREE.Mesh(plumeShape, plume)
     const disc = new THREE.Mesh(glowShape, glow)
     disc.scale.setScalar(nozzle.radius * 0.8)
     if (other) {
-      cone.position.set(0, nozzle.y + 0.012, nozzle.z)
-      disc.position.set(0, nozzle.y + 0.03, nozzle.z)
+      cone.position.set(nozzle.x ?? 0, nozzle.y + 0.012, nozzle.z)
+      disc.position.set(nozzle.x ?? 0, nozzle.y + 0.03, nozzle.z)
     }
     // (a still picture frames the ship without them: three/ship-portrait.js)
     cone.userData.engineLight = disc.userData.engineLight = true
@@ -170,8 +170,8 @@ export function createShip(object, { look } = {}) {
     // longer pods end further back, and their engines with them
     for (const engine of engines) {
       const y = engine.y - (engine.pod ? fittings.podsLonger : 0) + (engine.inset ?? 0)
-      engine.cone.position.set(0, y + 0.012, engine.z)
-      engine.disc.position.set(0, y + 0.03, engine.z)
+      engine.cone.position.set(engine.x ?? 0, y + 0.012, engine.z)
+      engine.disc.position.set(engine.x ?? 0, y + 0.03, engine.z)
     }
   }
   fit()

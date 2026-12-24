@@ -182,7 +182,7 @@ export function createTitleView(canvas) {
         [[1, 0.32], [0.55, 0.5]].map(([wide, bright]) => {
           const material = new THREE.MeshBasicMaterial({ color: 0xb79cff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
           const plume = new THREE.Mesh(shape, material)
-          plume.position.set(0, nozzle.y, nozzle.z)
+          plume.position.set(nozzle.x ?? 0, nozzle.y, nozzle.z)
           group.add(plume)
           return { plume, material, radius: nozzle.radius * wide, bright }
         })
