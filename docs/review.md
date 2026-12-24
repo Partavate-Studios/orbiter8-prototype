@@ -1512,6 +1512,29 @@ they now buy what their credits allow); the rest are ordinary races (first-claim
   into the skin. The ivory edge strip went with the hang. **For Koda:** the porthole and turret sizes and
   the belts' places are first guesses.
 
+## 34. Playing the lived world: slowdowns, ships at the sun, the clamp, Minerva's voice (Koda, 2026-12-23)
+
+Koda played the lived world with 30 pilots along. Calls made while fixing what he found:
+
+- **Background reloads at most every 8 s** (`sdk/src/client.js` MIN_TIME_BETWEEN_RELOADS_MS). The chain
+  answered at once; the page was busy instead, reloading everything every 2 s because some pilot always
+  moved. The player's own moves still reload at once. Another pilot's trade or siege at your star now shows
+  up to 8 s late. Long tasks over 40 s went from 3.0 s to 1.0 s.
+- **Where a ship sits:** the planet of its pilot's latest trade or siege move at that star since arriving,
+  else a planet they own there, else the star. Claims and builds aren't read as events (that would be more
+  reads every reload); owning the planet covers builders. The player's own ship still comes in at the star.
+- **Ships already drawn keep their place** among a busy star's 20 unless another pilot is 600 blocks more
+  recent. That's about 10 minutes at the local chain's 1 s blocks, longer on the testnet.
+- **Places round an orbit come from each ship's id**, pushed apart only when too close. A ship never
+  glides backwards: it slows down, or goes on round at 6° a second.
+- **"One of your planets is under siege"** counts only the player's own planets (it counted the whole
+  galaxy's sieges). The galaxy map still marks every siege.
+- **The title's docking clamp** is fitted to each hull where it holds it. Laying ships flat wouldn't have
+  helped: Longshot would rest on its wing tips, 1.6 short of the clamp.
+- **Heirloom's turrets** are off until hulls show armaments (`createBobaHull({ guns: true })` keeps them).
+- **Minerva's lines queue** rather than cut each other off (a 350 ms gap; a line waiting over 10 s is
+  dropped). A chat broadcast in the intro is a soft ping, not "incoming transmission"; on the title it's silent.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
