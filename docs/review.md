@@ -1395,6 +1395,27 @@ important thing, so top right; Recruit is seldom used, so left; the ship gets En
   The ring menu stays down through the zoom out to the map and the zoom back in.
 - **For Koda:** the old card's out-of-range line ("upgrade the engines at a shipyard") is kept in the card.
 
+## 30. The jump stays on the map (Koda, 2026-12-23, built by Fable: 534320c)
+
+- **B1. One map all the way through.** When the move is sent, the galaxy map is masked down to a window
+  (480×360 top left at 1400×900; a band across the top on phones) with "From → To"; the camera frames the
+  line, the Orbiter 8 spirals out of its orbit onto it, eases to about half way and creeps until the new
+  system loads, then finishes. On arrival the window opens out over the new star, the map dives into it
+  (1.3 s) and the system view carries the zoom down to your ship (5 s). The HUD returns at 60% of that.
+- **B2. Direction.** The ship, the streaks and the systems' slide all turn to the heading on the map
+  (`ui.jumpHeading`, `jumpAxis` in libs/jump-slide.js). Black holes from the map get the same window.
+- **For Koda:** the window is top left, and the big ship can pass under it; the line's zoom is capped at
+  1.8× the framing zoom; the new system no longer slides in (the map lands it); the speed handoff between
+  the dive and the system zoom is close, not exact (`JUMP_LAND_MS`, `JUMP_LAND_ZOOM_MS`). On phones the
+  transaction toast overlaps the window band.
+- **Unverified:** real-time smoothness (seen as stills ~500 ms apart), a stalled jump, jumps from
+  Minerva's terminal, reduced motion, and the 3D ship's path.
+
+## 31. Heirloom was see-through, and a ship viewer (Koda, 2026-12-23)
+
+- Heirloom's body faces pointed inward (its loft listed stations nose first); turned right side out.
+- `#/ship-viewer` (dev only, under the title): any hull, turned by hand, with modes for finding holes.
+
 ## For Koda to decide (updated 2026-11-24)
 
 Everything above that isn't listed here is answered, fixed or superseded, and marked where it was
