@@ -48,16 +48,17 @@ export function createBobaHull() {
     paints.glass
   )
 
-  // the body: round behind the nose, broadening and squaring off to the stern
+  // the body: round behind the nose, broadening and squaring off to the stern (its stations stern
+  // first, as every loft's: listed nose first, its faces were turned inside out and it looked see-through)
   add(
     loft([
-      { at: 1100, half: 320, up: 258, down: 200, power: 2.2 },
-      { at: 720, half: 300, up: 250, down: 200, power: 2.6 },
-      { at: 600, half: 310, up: 240, down: 195, power: 3 },
-      { at: 500, half: 400, up: 215, down: 185, power: 3.6 },
-      { at: 330, half: 465, up: 205, down: 180, power: 4 },
+      { at: 66, half: 452, up: 178, down: 160, power: 4 },
       { at: 157, half: 498, up: 200, down: 178, power: 4 },
-      { at: 66, half: 452, up: 178, down: 160, power: 4 }
+      { at: 330, half: 465, up: 205, down: 180, power: 4 },
+      { at: 500, half: 400, up: 215, down: 185, power: 3.6 },
+      { at: 600, half: 310, up: 240, down: 195, power: 3 },
+      { at: 720, half: 300, up: 250, down: 200, power: 2.6 },
+      { at: 1100, half: 320, up: 258, down: 200, power: 2.2 }
     ]),
     paints.hull
   )

@@ -209,6 +209,7 @@
       <router-link to="/title-lab">Title lab</router-link>
       <router-link to="/minerva-lab">Minerva lab</router-link>
       <router-link to="/title-flat">The flat title</router-link>
+      <router-link to="/ship-viewer">Ship viewer</router-link>
     </p>
   </div>
 </template>

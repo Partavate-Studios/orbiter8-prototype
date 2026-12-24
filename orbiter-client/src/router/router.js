@@ -39,6 +39,8 @@ export default createRouter({
       ? [
           { path: '/minerva-lab', name: 'Minerva Lab', component: () => import('@/components/minerva/minerva-lab.vue') },
           { path: '/title-lab', name: 'Title Lab', component: () => import('@/components/title/title-lab.vue') },
+          // (one ship to turn round and look at: Koda, 2026-12-23)
+          { path: '/ship-viewer', name: 'Ship Viewer', component: () => import('@/components/title/ship-viewer.vue') },
           // (the title before the observation deck: flat, the SVG scene behind its buttons)
           { path: '/title-flat', name: 'Flat Title', component: () => import('@/components/title/title-screen.vue') }
         ]
