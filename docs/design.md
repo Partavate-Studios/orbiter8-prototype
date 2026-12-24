@@ -110,6 +110,20 @@ This can also act as a mini-game, e.g. SimEarth, with a scientific/biological as
 - A branding swap in the client. Within the same game client, all of the “Orbiter 8” branding will be replaced with the new ship name. This will ultimately leave the name of our game completely ambiguous unless we come up with an overarching name.
 - New ships may have different base stats and possible configurations. For example, different ships may have different: max cargo holds, max shield capacity, max weapon capacity, max engine upgrades, etc.
 
+**The corporations' ships (Koda, 2026-12-23; direction, not yet stats).** Each corporation's ship has one
+strength, read off its look. The models are in `orbiter-client/src/three/ships/`; their colors are in
+`LIVERIES` (`parts.js`).
+
+| Ship | Corporation | Model | Looks | Strength |
+|---|---|---|---|---|
+| **Meridian** | X, the shareholder corporation | `polygon.js` | long, sleek, powerful; slate blue, lit blue trim | **Speed** |
+| **Heirloom** | Y, the family conglomerate | `boba.js` | heavy, rounded, all armor; green and teal | **Durability**: a stronger shell, and room for a few more armaments |
+| **Longshot** | Z, the space-born upstart | `moonbeam.js` | the smallest, lightest-looking and strangest; orange and white | **Something unique**, still open: perhaps a very efficient autofactory |
+
+- The intro's corporate pages (`libs/corp-database.js`, each ship's "what we're improving" line) predate
+  this: Meridian's says cargo per jump and Longshot's says range. Heirloom's ("heavier armor, faster
+  repair") already fits.
+
 **Aliens:** Similar to a new ship, only instead of being created by an Earth corporation, it’s alien technology. All of the same changes that come along with a new ship apply plus:
 
 - Once the upgrade is live, one of the next “newly explored” systems will generate a fully populated start system just like Sol.
