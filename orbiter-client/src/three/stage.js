@@ -20,9 +20,21 @@ import { ART, spriteScaleOf } from '@/libs/sprite-types'
 import { STAR_CLASSES } from '@/libs/palette'
 import { isThreeBody } from '@/libs/three-mode'
 import { factories } from './bodies/index.js'
+import { SHIP_LOOKS } from '@/stores/config'
 import { createSpots } from './spots.js'
 import { createRings } from './rings.js'
 
+
+/**
+ * Another pilot's ship's hull: the four in turn by its number (1 the Orbiter 8, 2 Meridian, 3 Heirloom,
+ * 4 Longshot, 5 the Orbiter 8…), so every model is out in the world (Koda, 2026-12-23: "I just wanna see
+ * the different models in the world at the same time"). For now: in time a ship's hull is its pilot's
+ * corporation's.
+ */
+function otherLook(ship) {
+  const id = Number(ship?.id)
+  return Number.isFinite(id) && id > 0 ? SHIP_LOOKS[(id - 1) % SHIP_LOOKS.length].key : 'orbiter8'
+}
 export const LIFT = 15
 export const STRENGTH = 3
 export const NIGHT = { color: 0x3c285a, strength: 0.15 } // the purple that fills the side away from the star
@@ -122,7 +134,7 @@ export function createStage(canvas) {
       // Black Hole 2)
       if (entry && entry.type === 'star' && entry.look !== starLook(sprite.object)) { remove(key); entry = null }
       // (my own ship may wear another hull: stores/config.js SHIP_LOOKS; a new look is a new body)
-      const look = sprite.type === 'ship' ? (sprite.object?.isMine && frame.myLook) || 'orbiter8' : undefined
+      const look = sprite.type === 'ship' ? (sprite.object?.isMine ? frame.myLook || 'orbiter8' : otherLook(sprite.object)) : undefined
       if (entry && (entry.type !== sprite.type || (look && entry.body.look !== look))) { remove(key); entry = null }
       if (!entry) {
         entry = { type: sprite.type, object: sprite.object, look: sprite.type === 'star' ? starLook(sprite.object) : undefined, body: factories[sprite.type](sprite.object, { objects, stage, look }) }
