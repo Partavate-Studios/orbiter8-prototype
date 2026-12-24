@@ -28,7 +28,11 @@ function announceBroadcasts(chatEvents, account) {
       )
     : []
   heardBroadcasts = new Set([...(heardBroadcasts ?? []), ...keys])
-  if (fresh.length) gameAudio().speak('transmission')
+  if (!fresh.length) return
+  // Minerva says it in the game; in the apartment (the intro) it's a ping, and on the title nothing
+  const where = typeof location !== 'undefined' ? location.hash : ''
+  if (where.startsWith('#/play')) gameAudio().speak('transmission')
+  else if (where.startsWith('#/intro')) gameAudio().playPing()
 }
 
 /** @param {ReturnType<import('@orbiter8/sdk/client').createGameClient>} game */

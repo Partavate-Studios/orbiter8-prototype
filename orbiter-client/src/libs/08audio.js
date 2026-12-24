@@ -73,6 +73,10 @@ function loadRadio() {
 
 /** A line isn't repeated sooner than this (ms), so a burst of chat or failures speaks once. */
 const VOICE_REPEAT_MS = 30000
+/** A line waits for the one being said, then this long (ms) before it starts. */
+const VOICE_GAP_MS = 350
+/** A line that has waited longer than this (ms) is dropped: it no longer fits the moment. */
+const VOICE_STALE_MS = 10000
 
 /** A saved volume (a fraction, as a string from the cookie) as the nearest step; `fallback` if unset. */
 function savedLevel(cookie, fallback) {
@@ -131,6 +135,8 @@ export default class Sound {
     this.voices = {}
     this.voiceSpoken = {}
     this.speaking = null
+    /** Lines waiting for the one being said: [{ voice, at }] (Koda: one cut "a car has come..." off). */
+    this.voiceQueue = []
   }
 
   get musicVolume() {
@@ -167,11 +173,11 @@ export default class Sound {
   setVoiceLevel(level) {
     this.levels.voice = Math.max(0, Math.min(LEVELS, Math.round(level)))
     Cookies.set('voiceVolume', this.voiceVolume, { expires: 30 })
-    if (this.levels.voice == 0) this.speaking?.pause()
+    if (this.levels.voice == 0) { this.speaking?.pause(); this.voiceQueue = [] }
   }
 
   /**
-   * Minerva says one of VOICE_LINES. A new line cuts off the one she's saying; the same line isn't
+   * Minerva says one of VOICE_LINES. A new line waits for the one she's saying; the same line isn't
    * repeated within VOICE_REPEAT_MS. Lines the browser blocks (before the first click) are skipped.
    * @param {keyof typeof VOICE_LINES} line
    * @returns {HTMLAudioElement | null} the line playing (to follow it with another), or null if it isn't
@@ -183,12 +189,35 @@ export default class Sound {
     this.voiceSpoken[line] = now
     this.voices[line] ??= new Audio(`./audio/voice/${VOICE_LINES[line]}.mp3`)
     const voice = this.voices[line]
-    if (this.speaking && this.speaking !== voice) this.speaking.pause()
+    // Minerva finishes what she's saying first: the line waits its turn (returned all the same, so a
+    // caller can still wait for its 'ended').
+    const busy = this.speaking && this.speaking !== voice && !this.speaking.paused && !this.speaking.ended
+    if (busy || this.voiceQueue.length) {
+      if (!this.voiceQueue.some((q) => q.voice === voice)) this.voiceQueue.push({ voice, at: now })
+      return voice
+    }
+    this.say(voice)
+    return voice
+  }
+
+  /** Says one line now, and the next waiting one after it. */
+  say(voice) {
     this.speaking = voice
     voice.currentTime = 0
     voice.volume = this.voiceVolume
-    voice.play()?.catch?.(() => {})
-    return voice
+    voice.addEventListener('ended', () => this.sayNext(), { once: true })
+    // (a line the browser won't play, before any click, mustn't hold up the rest)
+    voice.play()?.catch?.(() => this.sayNext())
+  }
+
+  sayNext() {
+    clearTimeout(this.voiceTimer)
+    this.voiceTimer = setTimeout(() => {
+      this.voiceQueue = this.voiceQueue.filter((q) => Date.now() - q.at < VOICE_STALE_MS)
+      const next = this.voiceQueue.shift()
+      if (next && this.voiceVolume > 0) this.say(next.voice)
+      else this.speaking = null
+    }, VOICE_GAP_MS)
   }
 
   playMusic(song) {
@@ -344,6 +373,31 @@ export default class Sound {
    * radio telescope's tone settling. (Minerva's "LIDAR scan complete" didn't fit: nobody finds
    * stars with lidar.)
    */
+  /**
+   * A message came in: a soft ping, made on the spot (Web Audio). In the apartment, where Minerva's
+   * "incoming transmission" wouldn't play (Koda, 2026-12-23).
+   */
+  playPing() {
+    if (this.effectsVolume === 0 || typeof AudioContext === 'undefined') return
+    try {
+      this.chimeContext ??= new AudioContext()
+      const ctx = this.chimeContext
+      const now = ctx.currentTime
+      const tone = ctx.createOscillator()
+      const level = ctx.createGain()
+      tone.type = 'sine'
+      tone.frequency.setValueAtTime(1318.5, now)
+      level.gain.setValueAtTime(0.0001, now)
+      level.gain.exponentialRampToValueAtTime(0.12 * this.effectsVolume, now + 0.01)
+      level.gain.exponentialRampToValueAtTime(0.0001, now + 0.45)
+      tone.connect(level).connect(ctx.destination)
+      tone.start(now)
+      tone.stop(now + 0.5)
+    } catch {
+      // no audio here: fine
+    }
+  }
+
   playChime() {
     if (this.effectsVolume === 0 || typeof AudioContext === 'undefined') return
     try {
