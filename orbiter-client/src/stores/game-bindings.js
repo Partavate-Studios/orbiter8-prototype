@@ -16,8 +16,12 @@ const FAILURE_MESSAGES = {
 // Broadcasts already heard of: the first load only fills it, so only new ones are announced.
 let heardBroadcasts = null
 
-/** Minerva announces a broadcast from another pilot that arrived since the last load. */
-function announceBroadcasts(chatEvents, account) {
+/**
+ * Minerva announces a broadcast from another pilot that arrived since the last load, if it names the
+ * player (their call sign or their ship's name). Galaxy chat is everyone's: in a busy galaxy she was
+ * announcing every line (Koda, 2026-12-23: "incoming transmission" with no messages for him).
+ */
+function announceBroadcasts(chatEvents, account, names = []) {
   if (!chatEvents) return
   const keys = chatEvents.map((event) => event.transactionHash)
   const fresh = heardBroadcasts
@@ -28,11 +32,22 @@ function announceBroadcasts(chatEvents, account) {
       )
     : []
   heardBroadcasts = new Set([...(heardBroadcasts ?? []), ...keys])
-  if (!fresh.length) return
+  if (!fresh.some((event) => namesYou(event.returnValues._message, names))) return
   // Minerva says it in the game; in the apartment (the intro) it's a ping, and on the title nothing
   const where = typeof location !== 'undefined' ? location.hash : ''
   if (where.startsWith('#/play')) gameAudio().speak('transmission')
   else if (where.startsWith('#/intro')) gameAudio().playPing()
+}
+
+/** Whether a message names one of `names`, as a whole word, in any case (an @ before it or not). */
+export function namesYou(message, names) {
+  const text = String(message ?? '').toLowerCase()
+  return names.some((name) => {
+    const wanted = String(name ?? '').trim().toLowerCase()
+    if (!wanted) return false
+    const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}($|[^\\p{L}\\p{N}])`, 'u').test(text)
+  })
 }
 
 /** @param {ReturnType<import('@orbiter8/sdk/client').createGameClient>} game */
@@ -85,7 +100,7 @@ export function bindStoresToGame(game) {
         break
       case 'events':
         gameState.events = state.events
-        announceBroadcasts(state.events.chatEvents, chain.account)
+        announceBroadcasts(state.events.chatEvents, chain.account, [state.pilot?.callsign, state.pilot?.ship?.name])
         break
       case 'systemProgress':
         starMap.loadProgress = state.systemProgress
