@@ -65,7 +65,7 @@ export const ACTION_LOOK = {
   siege: { icon: 'siege', word: 'Siege' },
   recruit: { icon: 'recruit', word: 'Recruit' },
   jump: { icon: 'jump', word: 'Jump' },
-  traverse: { icon: 'traverse', word: 'Enter' },
+  traverse: { icon: 'traverse', word: 'Traverse' },
   nameStar: { icon: 'nameStar', word: 'Name' },
   market: { icon: 'market', word: 'Market' },
   rename: { icon: 'rename', word: 'Rename' },

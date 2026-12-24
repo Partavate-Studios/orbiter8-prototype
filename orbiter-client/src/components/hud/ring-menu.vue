@@ -270,7 +270,7 @@ export default {
       if (o.type === 'ship' && o.key === useStarMapStore().myShipId) {
         const star = this.systemObjects[STAR_KEY]
         const enter = star && actionsFor(star).find((option) => option.command === 'traverse')
-        if (enter) extra.push({ option: enter, key: 99, icon: 'traverse', word: 'Enter', note: enter.enabled ? 'black hole' : 'Not now', target: star })
+        if (enter) extra.push({ option: enter, key: 99, icon: 'traverse', word: 'Traverse', note: enter.enabled ? 'black hole' : 'Not now', target: star })
         extra.push({ option: { command: 'goTo', text: 'Go to: everything here', enabled: true }, key: 99, icon: 'go', word: 'Go to', note: '' })
         // (after Jump, the ship's action)
         const jump = rows.findIndex((row) => row.option.command === 'jump' || row.option.command === 'owner')

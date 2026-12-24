@@ -588,7 +588,7 @@ export default {
       const star = this.points.get(this.chosen)
       if (!star) return []
       const acts = []
-      const enter = () => ({ icon: 'traverse', word: this.waiting ? 'Entering…' : 'Enter', note: 'through to ' + this.nameOf(this.partnerHere), main: true, run: () => this.enterBlackHole() })
+      const enter = () => ({ icon: 'traverse', word: this.waiting ? 'Traversing…' : 'Traverse', note: 'to ' + this.nameOf(this.partnerHere), main: true, run: () => this.enterBlackHole() })
       if (this.chosen === this.shipCell) {
         // (at a black hole: in, or through)
         acts.push({ icon: 'planet', word: 'Explore', note: this.hereName, main: !this.partnerHere, run: () => this.back() })
