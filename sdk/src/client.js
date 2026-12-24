@@ -115,6 +115,8 @@ export function createGameClient() {
     deeds: 0,
     /** the stars where the pilot owns planets, and how many: cell → count (read when the deed count changes) */
     ownedAt: new Map(),
+    /** the ids of the planets the pilot owns (read with ownedAt) */
+    ownedPlanets: [],
     ports: [],
     planets: [],
     sieges: [],
@@ -319,7 +321,7 @@ export function createGameClient() {
     state.pilot = (await game.pilot(state.account)) ?? false
     // Not registered, or registered with no ship yet (the job not accepted): nothing aboard to read
     if (!state.pilot || !state.pilot.shipId) {
-      Object.assign(state, { credits: 0, cargo: [], condition: null, deeds: 0, session: null, ownedAt: new Map() })
+      Object.assign(state, { credits: 0, cargo: [], condition: null, deeds: 0, session: null, ownedAt: new Map(), ownedPlanets: [] })
       ownedFor = null
       keyGame = keyWallet = null
       return
@@ -340,6 +342,7 @@ export function createGameClient() {
       const at = new Map()
       for (const id of ids) at.set(cellOf(id), (at.get(cellOf(id)) ?? 0) + 1)
       state.ownedAt = at
+      state.ownedPlanets = ids.map(Number)
       notify('cells')
     }
     resumeSession()

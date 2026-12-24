@@ -151,7 +151,7 @@ export default {
       return Object.values(this.systemObjects).filter((o) => o.type !== 'section').length
     },
     besieged() {
-      return this.player.besiegedCells.size > 0
+      return this.player.myBesiegedCells.size > 0
     },
     /** First steps not done yet: a badge on Help (none once they're all done). */
     stepsLeft() {

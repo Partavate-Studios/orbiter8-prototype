@@ -22,6 +22,7 @@ export const usePlayerStore = defineStore('Player', {
     cargo: [],
     /** the pilot owns a planet somewhere */
     ownsPlanets: false,
+    ownedPlanets: [],
     ports: [],
     /** the planets at the ship's star (sdk/contracts.js toPlanet) */
     planets: [],
@@ -62,6 +63,20 @@ export const usePlayerStore = defineStore('Player', {
       }
       return new Set([...live].map((p) => cellOf(p)))
     },
+    /**
+     * Stars where a planet of the player's own is under siege: for what needs them (the feed covers the
+     * whole galaxy; Koda, 2026-12-23: "it says one of my planets is under siege but I don't have any").
+     */
+    myBesiegedCells: (state) => {
+      const mine = new Set(state.ownedPlanets)
+      const live = new Set()
+      for (const e of [...state.feed].reverse()) {
+        if (!mine.has(e.planet)) continue
+        if (e.event === 'SiegeStarted') live.add(e.planet)
+        if (e.event === 'SiegeEnded') live.delete(e.planet)
+      }
+      return new Set([...live].map((p) => cellOf(p)))
+    },
     planetById: (state) => (id) => state.planets.find((p) => p.id === Number(id)) ?? null,
     siegeAt: (state) => (id) => state.sieges.find((s) => s.planet === Number(id)) ?? null
   },
@@ -83,6 +98,7 @@ export const usePlayerStore = defineStore('Player', {
         credits: s.credits,
         cargo: s.cargo,
         ownsPlanets: s.deeds > 0,
+        ownedPlanets: s.ownedPlanets ?? [],
         ports: s.ports,
         planets: s.planets,
         sieges: s.sieges,

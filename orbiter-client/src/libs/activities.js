@@ -42,7 +42,7 @@ export function activities({ player, transactions, now, myShip }) {
     })
   }
   // one of your planets under siege: it needs you
-  for (const cell of player.besiegedCells ?? []) {
+  for (const cell of player.myBesiegedCells ?? []) {
     list.push({ id: 'siege' + cell, kind: 'needs', icon: 'siege', words: 'One of your planets is under siege', where: game.starName(cell), left: '', menu: 'feed' })
   }
   // a long-range scan of the star you arrived at
